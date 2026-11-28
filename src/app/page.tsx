@@ -1,11 +1,5 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  CalendarCheck2,
-  Check,
-  MessageCircle,
-  Store,
-} from "lucide-react";
+import { CalendarCheck2, Check, MessageCircle, Store } from "lucide-react";
 import { ConfeitaLogo } from "@/components/BrandMark";
 import { formatBRL } from "@/lib/format";
 import { getActiveTenant } from "@/lib/tenant";
@@ -17,10 +11,10 @@ export default async function LandingPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Editorial Top Header */}
-      <header className="sticky top-0 z-30 bg-[var(--bg-page)]/90 backdrop-blur-md border-b border-[var(--border-soft)]">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-4 flex items-center justify-between gap-4">
-          <Link href="/" className="focus:outline-none">
+      {/* Header translúcido Papel Manteiga */}
+      <header className="sticky top-0 z-30 bg-[var(--bg-page)]/92 backdrop-blur-md border-b border-[var(--border-warm)]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+          <Link href="/" className="rounded-xl">
             <ConfeitaLogo size="md" />
           </Link>
 
@@ -48,101 +42,99 @@ export default async function LandingPage() {
           <div className="flex items-center gap-2.5">
             <Link
               href={`/${tenant.slug}`}
-              className="hidden sm:inline-flex btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold"
+              className="hidden sm:inline-flex btn-ghost px-4 py-2 min-h-[40px] rounded-full text-xs font-bold items-center"
             >
-              Ver Vitrine
+              Ver vitrine
             </Link>
             <Link
               href="/painel"
-              className="btn-brand px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
+              className="btn-brand px-4 py-2 min-h-[40px] rounded-full text-xs font-bold inline-flex items-center"
             >
-              <span>Abrir Painel</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              Abrir painel
             </Link>
           </div>
         </div>
       </header>
 
       <main className="flex-1">
-        {/* ==================== EDITORIAL HERO ==================== */}
-        <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-12 pb-16 sm:pt-18 sm:pb-24">
+        {/* ==================== HERO ==================== */}
+        <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-10 pb-16 sm:pt-16 sm:pb-22">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Left Copy */}
             <div className="lg:col-span-6 space-y-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--brand)]">
-                Feito para confeiteiras artesanais
+              <p className="text-sm font-semibold text-[var(--brand)]">
+                Feito para quem vende doces por encomenda
               </p>
 
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.35rem] font-semibold tracking-[-0.025em] leading-[1.08] text-[var(--ink)]">
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-[-0.025em] leading-[1.08] text-[var(--ink)]">
                 Sua confeitaria organizada do orçamento à entrega.
               </h1>
 
-              <p className="text-base sm:text-lg text-[var(--ink-muted)] leading-relaxed max-w-xl">
+              <p className="text-base sm:text-lg text-[var(--ink-soft)] leading-relaxed max-w-xl">
                 Chega de caçar recheio, data e comprovante de sinal perdidos no
-                WhatsApp. No <strong className="text-[var(--ink)]">Confeita</strong>,
-                sua cliente escolhe no seu link da bio e a encomenda já cai
-                pronta na sua agenda de produção.
+                WhatsApp. No <strong className="font-semibold text-[var(--ink)]">Confeita</strong>,
+                sua cliente escolhe no seu link e a encomenda já cai organizada na
+                sua agenda de produção.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/painel"
-                  className="btn-brand px-6 py-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 shadow-sm"
+                  className="btn-brand px-6 min-h-[48px] rounded-full text-sm font-bold inline-flex items-center"
                 >
-                  <span>Explorar o Painel da Confeiteira</span>
-                  <ArrowRight className="w-4 h-4" />
+                  Explorar o painel
                 </Link>
                 <Link
                   href={`/${tenant.slug}`}
-                  className="btn-ghost px-5 py-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2"
+                  className="btn-ghost px-5 min-h-[48px] rounded-full text-sm font-bold inline-flex items-center gap-2"
                 >
-                  <Store className="w-4 h-4" style={{ color: "var(--brand)" }} />
-                  <span>Ver Catálogo Exemplo</span>
+                  <Store className="w-4 h-4 text-[var(--brand)]" />
+                  <span>Ver catálogo exemplo</span>
                 </Link>
               </div>
 
-              <div className="pt-4 border-t border-[var(--border-warm)] flex flex-wrap gap-x-6 gap-y-2 text-xs text-[var(--ink-muted)]">
+              <div className="pt-4 border-t border-[var(--border-warm)] flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-[var(--ink-soft)]">
                 <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[var(--brand)]" />
+                  <Check className="w-4 h-4 text-[var(--success)]" />
                   Limite diário de produção
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[var(--brand)]" />
+                  <Check className="w-4 h-4 text-[var(--success)]" />
                   Controle de sinal Pix (50%)
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[var(--brand)]" />
+                  <Check className="w-4 h-4 text-[var(--success)]" />
                   Histórico de alergias e sabores
                 </span>
               </div>
             </div>
 
-            {/* Right Editorial Visual Composition */}
+            {/* Foto do ateliê + cartão limpo de encomenda */}
             <div className="lg:col-span-6 relative">
-              <div className="relative rounded-[28px] overflow-hidden surface-editorial">
+              <div className="relative rounded-[24px] overflow-hidden surface-editorial">
                 <img
                   src="/images/hero-atelie.jpg"
                   alt="Confeiteira finalizando bolo artesanal com framboesas frescas e suspiros"
                   className="w-full aspect-[4/3] object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#24191C]/45 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#161D2B]/40 via-transparent to-transparent" />
                 <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
-                  <div className="bg-[var(--surface)]/95 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-[var(--border-warm)] max-w-sm w-full">
+                  <div className="bg-[var(--surface)]/96 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-[var(--border-warm)] max-w-sm w-full">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-mono font-semibold text-[var(--ink-muted)]">
-                        #CF-1042 · Hoje, 15:00
+                      <span className="font-semibold tabular-nums text-[var(--ink-muted)]">
+                        Hoje, 15:00 · #CF-1042
                       </span>
-                      <span className="px-2 py-0.5 rounded-full font-semibold badge-pronto">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold badge-pronto">
+                        <span className="tag-dot" />
                         Sinal 50% pago
                       </span>
                     </div>
-                    <p className="font-display text-base font-semibold mt-1 text-[var(--ink)]">
+                    <p className="font-display text-base font-bold mt-1.5 text-[var(--ink)]">
                       Camila Ferreira — Bolo 2 kg
                     </p>
                     <p className="text-xs text-[var(--ink-muted)] mt-0.5">
                       Baunilha Amanteigada · Ninho com Morango Fresco
                     </p>
-                    <div className="mt-2.5 pt-2 border-t border-[var(--border-soft)] flex items-center justify-between text-xs">
+                    <div className="mt-2.5 pt-2 border-t border-[var(--border-warm)] flex items-center justify-between text-xs">
                       <span className="text-[var(--ink-muted)]">
                         Entrega · Vila Madalena
                       </span>
@@ -157,17 +149,17 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        {/* ==================== 3-STEP EDITORIAL SPREAD ==================== */}
+        {/* ==================== FLUXO EM 3 ETAPAS ==================== */}
         <section
           id="como-funciona"
-          className="border-y border-[var(--border-warm)] bg-[var(--surface)]/75"
+          className="border-y border-[var(--border-warm)] bg-[var(--surface)]"
         >
           <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
             <div className="max-w-xl mb-12">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--brand)]">
-                Fluxo sem atrito
+              <p className="text-sm font-semibold text-[var(--brand)]">
+                Da encomenda à entrega
               </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] mt-2">
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.02em] mt-1.5">
                 Do link na bio até a entrega sem perder um detalhe.
               </h2>
             </div>
@@ -175,17 +167,17 @@ export default async function LandingPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12">
               {[
                 {
-                  num: "01",
+                  num: "1",
                   title: "Sua vitrine com a sua cara",
-                  body: "Coloque confeita.app/sua-doceria na bio do Instagram. A cliente escolhe peso, massa, recheio, tema e a data desejada sem você digitar a tabela 20 vezes por dia.",
+                  body: "Coloque o link da sua confeitaria na bio do Instagram. A cliente escolhe tamanho, massa, recheio, tema e a data desejada sem você digitar a tabela 20 vezes por dia.",
                 },
                 {
-                  num: "02",
+                  num: "2",
                   title: "Pedido organizado no WhatsApp",
-                  body: "Ao finalizar, o pedido chega estruturado no seu WhatsApp e entra automaticamente na coluna Orçamento do painel — pronto para você enviar o Pix do sinal em 1 clique.",
+                  body: "Ao finalizar, o pedido chega estruturado no seu WhatsApp e entra automaticamente em Orçamento no painel — pronto para você enviar o Pix do sinal em 1 toque.",
                 },
                 {
-                  num: "03",
+                  num: "3",
                   title: "Agenda com limite de cozinha",
                   body: "Defina quantas encomendas cabem no seu dia. O Confeita mostra os dias cheios, alertas de alergias e o histórico completo de sabores de cada cliente.",
                 },
@@ -194,13 +186,13 @@ export default async function LandingPage() {
                   key={step.num}
                   className="pt-5 border-t border-[var(--border-warm)] space-y-2.5"
                 >
-                  <span className="font-mono text-xs font-semibold text-[var(--brand)]">
+                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] font-display text-sm font-bold tabular-nums">
                     {step.num}
                   </span>
-                  <h3 className="font-display text-xl font-semibold">
+                  <h3 className="font-display text-xl font-bold">
                     {step.title}
                   </h3>
-                  <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
+                  <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
                     {step.body}
                   </p>
                 </div>
@@ -212,44 +204,43 @@ export default async function LandingPage() {
         {/* ==================== POR DENTRO DO PRODUTO ==================== */}
         <section
           id="por-dentro"
-          className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-24 space-y-12"
+          className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-22 space-y-10"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--brand)]">
+              <p className="text-sm font-semibold text-[var(--brand)]">
                 Por dentro do Confeita
               </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] mt-2">
-                Pensado para a rotina real de quem vive entre forno e atendimento.
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.02em] mt-1.5">
+                Pensado para a rotina real entre forno e atendimento.
               </h2>
             </div>
             <Link
               href="/painel"
-              className="text-sm font-semibold text-[var(--brand)] hover:underline inline-flex items-center gap-1"
+              className="btn-tonal px-4 py-2 min-h-[40px] rounded-full text-xs font-bold inline-flex items-center"
             >
-              <span>Testar tudo ao vivo agora</span>
-              <ArrowRight className="w-4 h-4" />
+              Testar ao vivo no painel
             </Link>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Feature 1: Wide Spotlight */}
+            {/* Agenda & Produção */}
             <div className="lg:col-span-7 surface-editorial rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
               <div className="space-y-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand)]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--brand)]">
                   <CalendarCheck2 className="w-4 h-4" />
-                  Agenda & Produção
+                  Agenda e produção
                 </span>
-                <h3 className="font-display text-2xl font-semibold">
+                <h3 className="font-display text-2xl font-bold">
                   Saiba exatamente o que assar hoje e o quanto falta receber.
                 </h3>
-                <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
-                  Visualize os próximos 7 dias com barra de lotação, filtre por
+                <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
+                  Visualize os próximos 7 dias com lotação diária, filtre por
                   entrega ou retirada e avance encomendas de Orçamento até
                   Entregue sem planilhas.
                 </p>
               </div>
-              <div className="grid grid-cols-3 gap-3 pt-2">
+              <div className="grid grid-cols-3 gap-3 pt-1">
                 {[
                   { day: "Hoje", count: "2/5", label: "Camila · Patrícia", active: true },
                   { day: "Amanhã", count: "1/5", label: "Lucas (Kit M)", active: false },
@@ -259,13 +250,15 @@ export default async function LandingPage() {
                     key={d.day}
                     className={`rounded-2xl p-3.5 border ${
                       d.active
-                        ? "border-[var(--brand)] bg-[var(--brand-soft)]/50"
+                        ? "border-[var(--ink)] bg-[var(--surface)] shadow-xs"
                         : "border-[var(--border-warm)] bg-[var(--bg-page)]"
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold">{d.day}</span>
-                      <span className="font-mono text-[var(--ink-muted)]">
+                      <span className={`font-bold ${d.active ? "text-[var(--ink)]" : "text-[var(--ink-soft)]"}`}>
+                        {d.day}
+                      </span>
+                      <span className="tabular-nums font-semibold text-[var(--ink-muted)]">
                         {d.count}
                       </span>
                     </div>
@@ -277,46 +270,46 @@ export default async function LandingPage() {
               </div>
             </div>
 
-            {/* Feature 2: WhatsApp & Signals */}
-            <div className="lg:col-span-5 surface-spotlight rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+            {/* Mensagens prontas (Porcelana limpa, sem cartão escuro gradiente) */}
+            <div className="lg:col-span-5 surface-workbench rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
               <div className="space-y-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F3D6DE]">
-                  <MessageCircle className="w-4 h-4" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[var(--success-soft)] text-[var(--zap)]">
+                  <MessageCircle className="w-3.5 h-3.5" />
                   Mensagens prontas
                 </span>
-                <h3 className="font-display text-2xl font-semibold text-[#FAF6F1]">
-                  Cobrança de sinal e aviso de bolo pronto em 1 clique.
+                <h3 className="font-display text-2xl font-bold text-[var(--ink)]">
+                  Cobrança de sinal e aviso de bolo pronto em 1 toque.
                 </h3>
-                <p className="text-sm text-[#E7D8DD] leading-relaxed">
+                <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
                   O Confeita gera a mensagem certa para cada etapa — já com sua
                   chave Pix, valor exato do sinal de 50% e horário combinado.
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-white/10 border border-white/15 p-4 text-xs text-[#FAF6F1]/90 leading-relaxed space-y-1.5">
-                <p className="font-semibold text-[#F3D6DE]">
-                  Mensagem pronta · Orçamento #CF-1045
+              <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 text-xs text-[var(--ink-soft)] leading-relaxed space-y-1.5">
+                <p className="font-bold text-[var(--ink)]">
+                  Orçamento #CF-1045 · Fernanda Costa
                 </p>
                 <p>
                   “Olá Fernanda! Para garantir sua vaga na agenda, o sinal de
-                  50% é de <strong>R$ 148,00</strong>. Assim que enviar o
-                  comprovante já deixo confirmadinho!”
+                  50% é de <strong className="text-[var(--ink)]">R$ 148,00</strong>.
+                  Assim que enviar o comprovante já deixo confirmadinho!”
                 </p>
               </div>
             </div>
 
-            {/* Feature 3: Storefront Showcase */}
+            {/* Vitrine Personalizável */}
             <div className="lg:col-span-12 surface-editorial rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
               <div className="md:col-span-5 p-6 sm:p-8 flex flex-col justify-center space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--brand)]">
-                  Catálogo Personalizável
+                <p className="text-xs font-bold text-[var(--brand)]">
+                  Catálogo personalizável
                 </p>
-                <h3 className="font-display text-2xl sm:text-3xl font-semibold">
+                <h3 className="font-display text-2xl sm:text-3xl font-bold">
                   Sua vitrine com a sua paleta, suas fotos e seu link.
                 </h3>
-                <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
-                  Quando sua cliente entra em{" "}
-                  <span className="font-mono text-xs text-[var(--ink)]">
+                <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
+                  Quando sua cliente abre{" "}
+                  <span className="font-semibold text-[var(--ink)]">
                     /{tenant.slug}
                   </span>
                   , quem brilha é o seu trabalho. Pause itens esgotados ou ajuste
@@ -325,14 +318,13 @@ export default async function LandingPage() {
                 <div className="pt-2">
                   <Link
                     href={`/${tenant.slug}`}
-                    className="btn-brand px-5 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="btn-tonal px-5 py-2.5 min-h-[44px] rounded-full text-xs font-bold inline-flex items-center"
                   >
-                    <span>Abrir vitrine da {tenant.name}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    Abrir vitrine da {tenant.name}
                   </Link>
                 </div>
               </div>
-              <div className="md:col-span-7 grid grid-cols-3 gap-2 p-3 bg-[var(--surface-subtle)]/70">
+              <div className="md:col-span-7 grid grid-cols-3 gap-2.5 p-3.5 bg-[var(--surface-subtle)]">
                 <img
                   src="/images/bolo-artesanal.jpg"
                   alt="Bolo artesanal decorado"
@@ -356,39 +348,36 @@ export default async function LandingPage() {
         {/* ==================== CLOSING CTA ==================== */}
         <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-20">
           <div className="surface-card rounded-3xl px-6 py-12 sm:px-12 sm:py-14 text-center space-y-5">
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] max-w-xl mx-auto">
+            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.02em] max-w-xl mx-auto">
               Pronta para tirar as encomendas do caderninho?
             </h2>
-            <p className="text-sm sm:text-base text-[var(--ink-muted)] max-w-lg mx-auto">
-              Experimente agora mesmo com a confeitaria de demonstração já
-              carregada — crie um pedido no catálogo e acompanhe ele cair na
-              agenda em tempo real.
+            <p className="text-sm sm:text-base text-[var(--ink-soft)] max-w-lg mx-auto">
+              Experimente agora com a confeitaria de demonstração já carregada —
+              crie um pedido no catálogo e acompanhe ele cair na agenda na hora.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link
                 href="/painel"
-                className="btn-brand px-6 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2"
+                className="btn-brand px-6 min-h-[48px] rounded-full text-sm font-bold inline-flex items-center"
               >
-                <span>Entrar no Painel</span>
-                <ArrowRight className="w-4 h-4" />
+                Abrir painel
               </Link>
               <Link
                 href={`/${tenant.slug}`}
-                className="btn-ghost px-5 py-3 rounded-xl text-sm font-semibold"
+                className="btn-ghost px-5 min-h-[48px] rounded-full text-sm font-bold inline-flex items-center"
               >
-                Montar Pedido no Catálogo
+                Montar pedido no catálogo
               </Link>
             </div>
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-[var(--border-warm)] bg-[var(--surface)]/70">
+      <footer className="border-t border-[var(--border-warm)] bg-[var(--surface)]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--ink-muted)]">
           <ConfeitaLogo size="sm" />
           <p>
-            Gestão de encomendas e catálogo online para confeiteiras artesanais.
+            Confeita · gestão de encomendas e catálogo para confeiteiras artesanais.
           </p>
         </div>
       </footer>

@@ -55,11 +55,11 @@ export function NewOrderModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-[#161D2B]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
       <form
         method="POST"
         action="/api/actions"
-        className="surface-card w-full sm:max-w-xl rounded-t-2xl sm:rounded-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl"
+        className="surface-card w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl"
       >
         <input type="hidden" name="intent" value="create_order" />
         <input type="hidden" name="returnTo" value={closeHref} />
@@ -67,8 +67,8 @@ export function NewOrderModal({
 
         <div className="flex items-center justify-between pb-3 border-b border-[var(--border-warm)]">
           <div>
-            <h2 className="font-display text-xl font-semibold">
-              Nova Encomenda
+            <h2 className="font-display text-2xl font-bold">
+              Nova encomenda
             </h2>
             <p className="text-xs text-[var(--ink-muted)]">
               Lançamento rápido direto na agenda da confeitaria.
@@ -77,7 +77,7 @@ export function NewOrderModal({
           <Link
             href={closeHref}
             onClick={onClose}
-            className="btn-ghost p-2 rounded-xl cursor-pointer inline-flex items-center justify-center"
+            className="btn-ghost w-10 h-10 rounded-full cursor-pointer inline-flex items-center justify-center"
             aria-label="Fechar"
           >
             <X className="w-4 h-4" />
@@ -86,13 +86,13 @@ export function NewOrderModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
+            <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
               Cliente
             </label>
             <select
               name="customerId"
               defaultValue={preselectedCustomerId || customers[0]?.id || ""}
-              className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
+              className="input-field w-full px-3 min-h-[44px] rounded-xl text-xs sm:text-sm"
             >
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -102,14 +102,14 @@ export function NewOrderModal({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
+            <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
               Produto
             </label>
             <select
               name="productId"
               value={productId}
               onChange={(e) => handleProductChange(e.target.value)}
-              className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
+              className="input-field w-full px-3 min-h-[44px] rounded-xl text-xs sm:text-sm"
             >
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -122,13 +122,13 @@ export function NewOrderModal({
 
         {activeProduct && activeProduct.sizes.length > 0 && (
           <div>
-            <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
+            <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
               Tamanho / Porção
             </label>
             <select
               value={sizeIdx}
               onChange={(e) => handleSizeChange(Number(e.target.value))}
-              className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
+              className="input-field w-full px-3 min-h-[44px] rounded-xl text-xs sm:text-sm"
             >
               {activeProduct.sizes.map((s, idx) => (
                 <option key={s.label} value={idx}>
@@ -141,13 +141,13 @@ export function NewOrderModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
+            <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
               Massa
             </label>
             <select
               name="massa"
               defaultValue={MASSAS[0]}
-              className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
+              className="input-field w-full px-3 min-h-[44px] rounded-xl text-xs sm:text-sm"
             >
               {MASSAS.map((m) => (
                 <option key={m} value={m}>
@@ -157,13 +157,13 @@ export function NewOrderModal({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
+            <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
               Recheio
             </label>
             <select
               name="recheio"
               defaultValue={RECHEIOS[0]}
-              className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
+              className="input-field w-full px-3 min-h-[44px] rounded-xl text-xs sm:text-sm"
             >
               {RECHEIOS.map((r) => (
                 <option key={r} value={r}>
@@ -176,7 +176,7 @@ export function NewOrderModal({
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
+            <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
               Data
             </label>
             <input
@@ -184,11 +184,11 @@ export function NewOrderModal({
               name="deliveryDate"
               defaultValue={addDaysISO(initialToday, 2)}
               required
-              className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
+              className="input-field w-full px-3 min-h-[44px] rounded-xl text-xs sm:text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
+            <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
               Horário
             </label>
             <input
@@ -196,17 +196,17 @@ export function NewOrderModal({
               name="deliveryTime"
               defaultValue="15:00"
               required
-              className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
+              className="input-field w-full px-3 min-h-[44px] rounded-xl text-xs sm:text-sm"
             />
           </div>
           <div className="col-span-2 sm:col-span-1">
-            <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
+            <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
               Modalidade
             </label>
             <select
               name="deliveryType"
               defaultValue={"retirada" as DeliveryType}
-              className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
+              className="input-field w-full px-3 min-h-[44px] rounded-xl text-xs sm:text-sm"
             >
               <option value="retirada">Retirada</option>
               <option value="entrega">Entrega</option>
@@ -216,8 +216,8 @@ export function NewOrderModal({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-              Valor Total (R$)
+            <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+              Valor total (R$)
             </label>
             <input
               type="number"
@@ -227,11 +227,11 @@ export function NewOrderModal({
               value={totalAmount}
               onChange={(e) => setTotalAmount(Number(e.target.value))}
               required
-              className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold tabular-nums"
+              className="input-field w-full px-3 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold tabular-nums"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
+            <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
               Sinal já pago (R$)
             </label>
             <input
@@ -240,20 +240,20 @@ export function NewOrderModal({
               min="0"
               step="0.01"
               defaultValue={0}
-              className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm tabular-nums"
+              className="input-field w-full px-3 min-h-[44px] rounded-xl text-xs sm:text-sm tabular-nums"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
+          <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
             Tema, frase no bolo ou alergias
           </label>
           <textarea
             name="notes"
             rows={2}
             placeholder="Ex.: Chantininho off-white com framboesas frescas, escrever Parabéns Clara!"
-            className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
+            className="input-field w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm"
           />
         </div>
 
@@ -261,15 +261,15 @@ export function NewOrderModal({
           <Link
             href={closeHref}
             onClick={onClose}
-            className="btn-ghost px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+            className="btn-ghost px-4 min-h-[44px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
           >
             Cancelar
           </Link>
           <button
             type="submit"
-            className="btn-brand px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+            className="btn-brand px-5 min-h-[44px] rounded-full text-xs font-bold cursor-pointer"
           >
-            Salvar Encomenda
+            Salvar encomenda
           </button>
         </div>
       </form>

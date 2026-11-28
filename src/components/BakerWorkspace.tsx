@@ -13,6 +13,7 @@ import {
   LayoutGrid,
   List,
   MapPin,
+  MessageCircle,
   Plus,
   Search,
   Settings2,
@@ -49,6 +50,7 @@ type BakerTab = "agenda" | "orders" | "customers" | "menu";
 type AgendaFilter = "all" | "today" | "pending" | "entrega" | "retirada";
 
 const PRESET_COLORS = [
+  { name: "Azul Louça", hex: "#1D449B" },
   { name: "Framboesa", hex: "#8E2A48" },
   { name: "Cacau", hex: "#5C3A2E" },
   { name: "Terracota", hex: "#A84A32" },
@@ -425,22 +427,26 @@ export function BakerWorkspace({
                   key={item.id}
                   href={buildPainelHref({ tab: item.id })}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm cursor-pointer transition-all ${
+                  className={`w-full flex items-center justify-between px-3.5 min-h-[42px] rounded-xl text-sm cursor-pointer transition-all ${
                     isActive
-                      ? "bg-[var(--surface)] text-[var(--brand)] font-semibold shadow-xs border border-[var(--border-warm)]"
-                      : "text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface)]/60 font-medium border border-transparent"
+                      ? "bg-[var(--surface)] text-[var(--ink)] font-bold shadow-xs border border-[var(--border-warm)]"
+                      : "text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-[var(--surface)]/65 font-medium border border-transparent"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4" />
+                    <Icon
+                      className={`w-4 h-4 ${
+                        isActive ? "text-[var(--brand)]" : "text-[var(--ink-muted)]"
+                      }`}
+                    />
                     <span>{item.label}</span>
                   </span>
                   {item.badge !== undefined && (
                     <span
-                      className={`px-2 py-0.5 rounded-full text-xs tabular-nums ${
+                      className={`px-2 py-0.5 rounded-full text-xs tabular-nums font-bold ${
                         isActive
-                          ? "badge-confirmado font-semibold"
-                          : "bg-[var(--border-warm)]/60 text-[var(--ink-muted)]"
+                          ? "bg-[var(--brand-soft)] text-[var(--brand)]"
+                          : "bg-[var(--border-warm)] text-[var(--ink-soft)]"
                       }`}
                     >
                       {item.badge}
@@ -458,13 +464,14 @@ export function BakerWorkspace({
                 setActiveTab("orders");
                 setOrdersStatusFilter("orcamento");
               }}
-              className="block w-full text-left rounded-2xl p-3.5 badge-orcamento cursor-pointer transition-opacity hover:opacity-90"
+              className="block w-full text-left rounded-2xl p-3.5 bg-[#FEF8E7] border border-[#E9D6A7] text-[var(--ink)] cursor-pointer transition-colors hover:bg-[#FEF2D4]"
             >
-              <div className="text-xs font-bold">
-                {pendingQuotes.length} orçamento(s) aguardando
+              <div className="flex items-center gap-2 text-xs font-bold">
+                <span className="w-2 h-2 rounded-full bg-[var(--warning)] shrink-0" />
+                <span>{pendingQuotes.length} orçamento(s) aguardando</span>
               </div>
-              <p className="text-xs opacity-85 mt-0.5">
-                Clique para revisar e enviar o Pix de 50%.
+              <p className="text-xs text-[var(--ink-soft)] mt-1">
+                Revisar pedido e enviar Pix de 50%.
               </p>
             </Link>
           )}
@@ -474,10 +481,10 @@ export function BakerWorkspace({
         <div className="space-y-2.5">
           <Link
             href="/mobile"
-            className="btn-ghost w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
+            className="btn-ghost w-full min-h-[38px] px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5"
           >
             <Smartphone className="w-3.5 h-3.5 text-[var(--brand)]" />
-            <span>Ver no modo Mobile</span>
+            <span>Ver no modo mobile</span>
           </Link>
 
           <div className="surface-card rounded-2xl p-3.5 space-y-3">
@@ -494,7 +501,7 @@ export function BakerWorkspace({
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: tenant.primaryColor }}
                   />
-                  <span className="font-mono truncate">/{tenant.slug}</span>
+                  <span className="truncate">/{tenant.slug}</span>
                 </div>
               </div>
             </div>
@@ -502,7 +509,7 @@ export function BakerWorkspace({
               <button
                 type="button"
                 onClick={handleCopyStorefrontLink}
-                className="btn-ghost py-1.5 px-2 rounded-lg text-xs font-semibold cursor-pointer flex items-center justify-center gap-1"
+                className="btn-ghost min-h-[36px] px-2 rounded-full text-xs font-bold cursor-pointer flex items-center justify-center gap-1"
               >
                 {copiedSlug ? (
                   <>
@@ -516,7 +523,7 @@ export function BakerWorkspace({
               </button>
               <Link
                 href={`/${tenant.slug}`}
-                className="btn-brand py-1.5 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1"
+                className="btn-tonal min-h-[36px] px-2 rounded-full text-xs font-bold flex items-center justify-center gap-1"
               >
                 <span>Vitrine</span>
                 <ExternalLink className="w-3 h-3" />
@@ -527,22 +534,22 @@ export function BakerWorkspace({
       </aside>
 
       {/* ==================== MOBILE TOP BAR ==================== */}
-      <header className="lg:hidden sticky top-0 z-30 bg-[var(--surface)]/95 backdrop-blur border-b border-[var(--border-warm)] px-4 py-3 flex items-center justify-between gap-2">
+      <header className="lg:hidden sticky top-0 z-30 bg-[var(--bg-page)]/92 backdrop-blur-md border-b border-[var(--border-warm)] px-4 py-2.5 flex items-center justify-between gap-2">
         <Link href="/">
           <ConfeitaLogo size="sm" />
         </Link>
         <div className="flex items-center gap-2">
           <Link
             href={`/${tenant.slug}`}
-            className="btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1"
+            className="btn-ghost px-3 min-h-[40px] rounded-full text-xs font-bold flex items-center gap-1.5"
           >
-            <Store className="w-3.5 h-3.5" style={{ color: "var(--brand)" }} />
+            <Store className="w-3.5 h-3.5 text-[var(--brand)]" />
             <span>Vitrine</span>
           </Link>
           <Link
             href={newOrderHref}
             onClick={() => setActiveModal("new-order")}
-            className="btn-brand px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1"
+            className="btn-brand px-3.5 min-h-[40px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Encomenda</span>
@@ -554,7 +561,7 @@ export function BakerWorkspace({
       <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-5 sm:py-8 pb-24 lg:pb-10">
         {/* Feedback Notice Banner (from 303 action redirects) */}
         {notice && (
-          <div className="mb-5 surface-card rounded-2xl px-4 py-3 border border-[var(--success)]/30 bg-[var(--success-soft)]/70 flex items-center justify-between gap-3 text-xs font-semibold text-[var(--success)]">
+          <div className="mb-5 surface-card rounded-2xl px-4 py-3 border border-[var(--success)]/30 bg-[var(--success-soft)]/80 flex items-center justify-between gap-3 text-xs font-bold text-[var(--success)]">
             <span className="flex items-center gap-2">
               <Check className="w-4 h-4 shrink-0" />
               <span>{notice}</span>
@@ -562,7 +569,7 @@ export function BakerWorkspace({
             <Link
               href={currentBaseHref}
               onClick={() => setNotice(null)}
-              className="text-xs underline opacity-80 hover:opacity-100"
+              className="text-xs underline opacity-85 hover:opacity-100"
             >
               OK
             </Link>
@@ -572,20 +579,17 @@ export function BakerWorkspace({
         {/* Contextual Workspace Header */}
         <div className="flex flex-wrap items-end justify-between gap-4 pb-5 mb-6 border-b border-[var(--border-warm)]">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--brand)]">
-              {activeTab === "agenda" && `${tenant.name} · Cozinha & Agenda`}
-              {activeTab === "orders" && `${tenant.name} · Fluxo de Produção`}
-              {activeTab === "customers" && `${tenant.name} · Relacionamento`}
-              {activeTab === "menu" && `${tenant.name} · Vitrine Pública`}
+            <p className="text-xs font-semibold text-[var(--ink-muted)]">
+              {tenant.name}
             </p>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] mt-1">
-              {activeTab === "agenda" && "Hoje na Cozinha"}
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] mt-0.5">
+              {activeTab === "agenda" && "Hoje na cozinha"}
               {activeTab === "orders" && "Encomendas"}
-              {activeTab === "customers" && "Clientes & Histórico"}
-              {activeTab === "menu" && "Cardápio & Identidade"}
+              {activeTab === "customers" && "Clientes e histórico"}
+              {activeTab === "menu" && "Cardápio e loja"}
             </h1>
             {activeTab === "agenda" && (
-              <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1 tabular-nums">
+              <p className="text-xs sm:text-sm text-[var(--ink-soft)] mt-1 tabular-nums">
                 {todayOrders.length} entrega(s) hoje · {weekOrders.length} nos
                 próximos 7 dias · {formatBRL(weekPending)} de saldo a receber
               </p>
@@ -597,19 +601,19 @@ export function BakerWorkspace({
               <Link
                 href={newCustomerHref}
                 onClick={() => setActiveModal("new-customer")}
-                className="btn-brand px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                className="btn-brand px-5 min-h-[44px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
-                <span>Novo Cliente</span>
+                <span>Novo cliente</span>
               </Link>
             ) : (
               <Link
                 href={newOrderHref}
                 onClick={() => setActiveModal("new-order")}
-                className="hidden lg:inline-flex btn-brand px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer items-center gap-1.5"
+                className="hidden lg:inline-flex btn-brand px-5 min-h-[44px] rounded-full text-xs font-bold cursor-pointer items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
-                <span>Nova Encomenda</span>
+                <span>Nova encomenda</span>
               </Link>
             )}
           </div>
@@ -621,11 +625,11 @@ export function BakerWorkspace({
             {/* Left Main Column (8 cols) */}
             <div className="xl:col-span-8 space-y-6">
               {/* 7-Day Editorial Rhythm Strip */}
-              <section className="surface-card rounded-2xl p-4 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <section className="pb-4 border-b border-[var(--border-warm)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
-                    <h2 className="font-display text-lg font-semibold">
-                      Ritmo dos Próximos 7 Dias
+                    <h2 className="font-display text-lg font-bold">
+                      Ritmo dos próximos 7 dias
                     </h2>
                     <p className="text-xs text-[var(--ink-muted)]">
                       Limite: {tenant.dailyOrderLimit}/dia — toque em um dia
@@ -639,7 +643,7 @@ export function BakerWorkspace({
                         filter: agendaFilter,
                       })}
                       onClick={() => setSelectedAgendaDate(null)}
-                      className="btn-ghost px-3 py-1 rounded-xl text-xs font-semibold cursor-pointer"
+                      className="btn-ghost px-3.5 min-h-[36px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
                     >
                       Semana toda
                     </Link>
@@ -676,26 +680,34 @@ export function BakerWorkspace({
                         onClick={() =>
                           setSelectedAgendaDate(isSel ? null : iso)
                         }
-                        className={`block rounded-xl p-1.5 sm:p-3 text-center sm:text-left transition-all cursor-pointer border ${
+                        className={`block rounded-2xl p-2 sm:p-3 text-center transition-all cursor-pointer border ${
                           isSel
-                            ? "border-[var(--brand)] bg-[var(--brand-soft)]/70"
-                            : "border-transparent bg-[var(--bg-page)] hover:border-[var(--border-warm)]"
+                            ? "border-[var(--brand)] bg-[var(--brand-soft)]"
+                            : isToday
+                            ? "border-[var(--border-warm)] bg-[var(--surface)] shadow-xs"
+                            : "border-transparent hover:bg-[var(--surface)]/80"
                         }`}
                       >
                         <div className="text-[11px] sm:text-xs font-semibold truncate text-[var(--ink-muted)]">
                           {isToday ? (
-                            <span className="text-[var(--brand)]">Hoje</span>
+                            <span className="text-[var(--ink)] font-bold">Hoje</span>
                           ) : (
                             getWeekdayShort(iso)
                           )}
                         </div>
-                        <div className="text-[11px] sm:text-xs font-mono text-[var(--ink-muted)] tabular-nums">
-                          {formatShortDateBR(iso)}
+                        <div
+                          className={`mt-1 mx-auto w-7 h-7 rounded-full grid place-items-center font-display text-sm font-bold tabular-nums ${
+                            isToday
+                              ? "bg-[var(--ink)] text-white"
+                              : "text-[var(--ink)]"
+                          }`}
+                        >
+                          {formatShortDateBR(iso).split("/")[0]}
                         </div>
-                        <div className="mt-1.5 sm:mt-2 font-display text-lg sm:text-2xl font-semibold tabular-nums">
-                          {dayOrders.length}
+                        <div className="mt-1.5 text-[11px] font-bold tabular-nums text-[var(--ink-soft)]">
+                          {dayOrders.length}/{tenant.dailyOrderLimit}
                         </div>
-                        <div className="mt-1.5 w-full h-1.5 rounded-full overflow-hidden bg-[var(--border-warm)]/70">
+                        <div className="mt-1 w-full h-1.5 rounded-full overflow-hidden bg-[var(--border-warm)]">
                           <div
                             className="h-full rounded-full"
                             style={{
@@ -713,13 +725,13 @@ export function BakerWorkspace({
               {/* Kitchen Timeline */}
               <section className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-display text-xl font-semibold">
+                  <h2 className="font-display text-xl font-bold">
                     {selectedAgendaDate
                       ? `Programação de ${relativeDayLabel(
                           selectedAgendaDate,
                           tISO
                         )} (${formatDateBR(selectedAgendaDate)})`
-                      : "Programação de Entregas & Retiradas"}
+                      : "Entregas e retiradas"}
                   </h2>
                   <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
                     {(
@@ -739,8 +751,8 @@ export function BakerWorkspace({
                           date: selectedAgendaDate,
                         })}
                         onClick={() => setAgendaFilter(f.id)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer whitespace-nowrap ${
-                          agendaFilter === f.id ? "btn-brand" : "btn-ghost"
+                        className={`px-3.5 min-h-[36px] rounded-full text-xs font-bold cursor-pointer whitespace-nowrap inline-flex items-center ${
+                          agendaFilter === f.id ? "btn-ink" : "btn-ghost"
                         }`}
                       >
                         {f.label}
@@ -760,13 +772,13 @@ export function BakerWorkspace({
                         setAgendaFilter("all");
                         setSelectedAgendaDate(null);
                       }}
-                      className="inline-block btn-ghost px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center btn-ghost px-4 min-h-[40px] rounded-full text-xs font-bold cursor-pointer"
                     >
                       Limpar filtros
                     </Link>
                   </div>
                 ) : (
-                  <div className="surface-card rounded-2xl divide-y divide-[var(--border-soft)]">
+                  <div className="surface-card rounded-2xl divide-y divide-[var(--border-warm)]">
                     {agendaFilteredOrders.map((order) => {
                       const cust = getCustomer(order.customerId);
                       const st = getStatusMeta(order.status);
@@ -786,34 +798,39 @@ export function BakerWorkspace({
                       return (
                         <div
                           key={order.id}
-                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 hover:bg-[var(--bg-page)]/50 transition-colors"
+                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 hover:bg-[var(--bg-page)]/60 transition-colors"
                         >
                           <Link
                             href={orderHref}
                             onClick={() => setActiveOrderId(order.id)}
                             className="flex items-start gap-3.5 min-w-0 flex-1 cursor-pointer"
                           >
+                            <div className="w-12 shrink-0 pt-0.5">
+                              <div className="font-display text-base font-bold tabular-nums text-[var(--ink)] leading-tight">
+                                {order.deliveryTime}
+                              </div>
+                              <div className="text-[11px] font-semibold text-[var(--ink-muted)] truncate">
+                                {relativeDayLabel(order.deliveryDate, tISO)}
+                              </div>
+                            </div>
                             <img
                               src={getOrderThumb(order)}
                               alt={first?.itemName || "Encomenda"}
-                              className="w-14 h-14 rounded-xl object-cover border border-[var(--border-warm)] shrink-0"
+                              className="w-12 h-12 rounded-xl object-cover border border-[var(--border-warm)] shrink-0"
                             />
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-xs font-bold tabular-nums text-[var(--brand)]">
-                                  {relativeDayLabel(order.deliveryDate, tISO)} ·{" "}
-                                  {order.deliveryTime}
-                                </span>
-                                <span className="font-mono text-xs text-[var(--ink-muted)]">
-                                  {order.code}
-                                </span>
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-xs font-semibold ${st.badgeClass}`}
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${st.badgeClass}`}
                                 >
+                                  <span className="tag-dot" />
                                   {st.label}
                                 </span>
+                                <span className="text-xs font-semibold tabular-nums text-[var(--ink-muted)]">
+                                  {order.code}
+                                </span>
                                 {allergy && (
-                                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold badge-danger inline-flex items-center gap-1">
+                                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold badge-danger inline-flex items-center gap-1">
                                     <AlertTriangle className="w-3 h-3" />
                                     Restrição
                                   </span>
@@ -821,7 +838,7 @@ export function BakerWorkspace({
                               </div>
                               <p className="text-sm font-bold mt-1 truncate">
                                 {cust.name}{" "}
-                                <span className="font-normal text-[var(--ink-muted)]">
+                                <span className="font-normal text-[var(--ink-soft)]">
                                   —{" "}
                                   {first
                                     ? `${first.quantity}x ${first.itemName} (${first.sizeLabel})`
@@ -840,19 +857,16 @@ export function BakerWorkspace({
                                     ? "Entrega"
                                     : "Retirada"}
                                 </span>
-                                <span className="tabular-nums font-semibold text-[var(--ink)]">
+                                <span className="tabular-nums font-bold text-[var(--ink)]">
                                   {formatBRL(order.totalAmount)}
                                 </span>
                                 {bal > 0 ? (
-                                  <span
-                                    className="tabular-nums"
-                                    style={{ color: "var(--warning)" }}
-                                  >
+                                  <span className="tabular-nums font-semibold text-[var(--warning)]">
                                     Falta {formatBRL(bal)}
                                   </span>
                                 ) : (
-                                  <span style={{ color: "var(--success)" }}>
-                                    Quitado
+                                  <span className="font-semibold text-[var(--success)]">
+                                    Pago
                                   </span>
                                 )}
                               </div>
@@ -863,7 +877,7 @@ export function BakerWorkspace({
                             <Link
                               href={orderHref}
                               onClick={() => setActiveOrderId(order.id)}
-                              className="btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+                              className="btn-ghost px-3.5 min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
                             >
                               Ficha
                             </Link>
@@ -891,10 +905,9 @@ export function BakerWorkspace({
                                 />
                                 <button
                                   type="submit"
-                                  className="btn-brand px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
+                                  className="btn-tonal px-3.5 min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
                                 >
-                                  <span>{nextSt.shortLabel}</span>
-                                  <ArrowRight className="w-3.5 h-3.5" />
+                                  {nextSt.shortLabel}
                                 </button>
                               </form>
                             )}
@@ -909,39 +922,41 @@ export function BakerWorkspace({
 
             {/* Right Asymmetric Editorial Column (4 cols) */}
             <aside className="xl:col-span-4 space-y-5">
-              {/* Spotlight Next Delivery */}
+              {/* Spotlight Next Delivery (Porcelana limpa com filete Azul Louça) */}
               {nextUpcomingOrder && (
-                <section className="surface-spotlight rounded-3xl p-5 sm:p-6 space-y-4 shadow-lg">
-                  <div className="flex items-center justify-between text-xs text-[#F3D6DE]">
-                    <span className="font-semibold uppercase tracking-[0.12em]">
+                <section className="surface-workbench rounded-3xl p-5 sm:p-6 space-y-4">
+                  <div className="flex items-center justify-between text-xs text-[var(--ink-muted)]">
+                    <span className="font-bold text-[var(--brand)]">
                       Próxima saída
                     </span>
-                    <span className="font-mono">{nextUpcomingOrder.code}</span>
+                    <span className="font-semibold tabular-nums">
+                      {nextUpcomingOrder.code}
+                    </span>
                   </div>
 
                   <div>
-                    <div className="font-display text-2xl font-semibold text-[#FAF6F1]">
+                    <div className="font-display text-2xl font-bold text-[var(--ink)] tabular-nums">
                       {relativeDayLabel(nextUpcomingOrder.deliveryDate, tISO)}{" "}
                       às {nextUpcomingOrder.deliveryTime}
                     </div>
-                    <p className="text-sm font-medium text-[#F3D6DE] mt-1">
+                    <p className="text-sm font-semibold text-[var(--ink-soft)] mt-1">
                       {getCustomer(nextUpcomingOrder.customerId).name}
                     </p>
                   </div>
 
-                  <div className="rounded-2xl bg-white/10 border border-white/15 p-3.5 space-y-1 text-xs text-[#FAF6F1]/90">
-                    <p className="font-semibold">
+                  <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-3.5 space-y-1 text-xs text-[var(--ink-soft)]">
+                    <p className="font-bold text-[var(--ink)]">
                       {nextUpcomingOrder.items[0]?.quantity}x{" "}
                       {nextUpcomingOrder.items[0]?.itemName} (
                       {nextUpcomingOrder.items[0]?.sizeLabel})
                     </p>
                     {nextUpcomingOrder.items[0]?.customization?.recheio && (
-                      <p className="text-[#E7D8DD]">
+                      <p>
                         {nextUpcomingOrder.items[0].customization.massa} ·{" "}
                         {nextUpcomingOrder.items[0].customization.recheio}
                       </p>
                     )}
-                    <p className="text-[#E7D8DD] flex items-center gap-1 pt-1">
+                    <p className="flex items-center gap-1 pt-1 text-[var(--ink-muted)]">
                       <MapPin className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">
                         {nextUpcomingOrder.address || "Retirada no Ateliê"}
@@ -955,9 +970,9 @@ export function BakerWorkspace({
                       order: nextUpcomingOrder.id,
                     })}
                     onClick={() => setActiveOrderId(nextUpcomingOrder.id)}
-                    className="block text-center w-full py-2.5 rounded-xl text-xs font-semibold bg-[#FAF6F1] text-[#24191C] hover:bg-white transition-colors cursor-pointer"
+                    className="btn-tonal flex items-center justify-center w-full min-h-[42px] rounded-full text-xs font-bold cursor-pointer"
                   >
-                    Abrir ficha & avisar no WhatsApp
+                    Abrir ficha e avisar no WhatsApp
                   </Link>
                 </section>
               )}
@@ -965,13 +980,10 @@ export function BakerWorkspace({
               {/* Financial Ledger */}
               <section className="surface-card rounded-2xl p-5 space-y-4">
                 <div className="flex items-baseline justify-between">
-                  <h2 className="font-display text-lg font-semibold">
-                    Caixa da Semana
+                  <h2 className="font-display text-lg font-bold">
+                    Caixa da semana
                   </h2>
-                  <span
-                    className="text-xs font-semibold tabular-nums"
-                    style={{ color: "var(--success)" }}
-                  >
+                  <span className="text-xs font-bold tabular-nums text-[var(--success)]">
                     {paidPct}% recebido
                   </span>
                 </div>
@@ -986,12 +998,12 @@ export function BakerWorkspace({
                   />
                 </div>
 
-                <dl className="divide-y divide-[var(--border-soft)] text-sm">
+                <dl className="divide-y divide-[var(--border-warm)] text-sm">
                   <div className="py-2.5 flex items-center justify-between">
                     <dt className="text-xs text-[var(--ink-muted)]">
                       Confirmado (7 dias)
                     </dt>
-                    <dd className="font-display text-lg font-semibold tabular-nums">
+                    <dd className="font-display text-lg font-bold tabular-nums">
                       {formatBRL(weekTotal)}
                     </dd>
                   </div>
@@ -999,10 +1011,7 @@ export function BakerWorkspace({
                     <dt className="text-xs text-[var(--ink-muted)]">
                       Sinais recebidos
                     </dt>
-                    <dd
-                      className="font-semibold tabular-nums text-xs sm:text-sm"
-                      style={{ color: "var(--success)" }}
-                    >
+                    <dd className="font-bold tabular-nums text-xs sm:text-sm text-[var(--success)]">
                       {formatBRL(weekPaid)}
                     </dd>
                   </div>
@@ -1010,10 +1019,7 @@ export function BakerWorkspace({
                     <dt className="text-xs text-[var(--ink-muted)]">
                       Saldo na entrega/retirada
                     </dt>
-                    <dd
-                      className="font-semibold tabular-nums text-xs sm:text-sm"
-                      style={{ color: "var(--warning)" }}
-                    >
+                    <dd className="font-bold tabular-nums text-xs sm:text-sm text-[var(--warning)]">
                       {formatBRL(weekPending)}
                     </dd>
                   </div>
@@ -1031,9 +1037,9 @@ export function BakerWorkspace({
                           setActiveTab("orders");
                           setOrdersStatusFilter("orcamento");
                         }}
-                        className="text-xs font-semibold text-[var(--brand)] hover:underline cursor-pointer tabular-nums"
+                        className="text-xs font-bold text-[var(--brand)] hover:underline cursor-pointer tabular-nums"
                       >
-                        {pendingQuotes.length} pedido(s) →
+                        Ver {pendingQuotes.length} pedido(s)
                       </Link>
                     </dd>
                   </div>
@@ -1078,13 +1084,13 @@ export function BakerWorkspace({
                   </div>
                   <button
                     type="submit"
-                    className="btn-ghost px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                    className="btn-ghost px-4 min-h-[40px] rounded-full text-xs font-bold cursor-pointer"
                   >
                     Buscar
                   </button>
                 </form>
 
-                <div className="flex items-center p-1 rounded-xl surface-subtle">
+                <div className="flex items-center p-1 rounded-full surface-subtle">
                   <Link
                     href={buildPainelHref({
                       tab: "orders",
@@ -1093,9 +1099,9 @@ export function BakerWorkspace({
                       q: ordersSearch,
                     })}
                     onClick={() => setOrdersView("kanban")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-3.5 min-h-[34px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5 ${
                       ordersView === "kanban"
-                        ? "btn-brand"
+                        ? "bg-[var(--surface)] text-[var(--ink)] shadow-xs"
                         : "text-[var(--ink-muted)]"
                     }`}
                   >
@@ -1110,9 +1116,9 @@ export function BakerWorkspace({
                       q: ordersSearch,
                     })}
                     onClick={() => setOrdersView("list")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-3.5 min-h-[34px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5 ${
                       ordersView === "list"
-                        ? "btn-brand"
+                        ? "bg-[var(--surface)] text-[var(--ink)] shadow-xs"
                         : "text-[var(--ink-muted)]"
                     }`}
                   >
@@ -1132,8 +1138,8 @@ export function BakerWorkspace({
                     q: ordersSearch,
                   })}
                   onClick={() => setOrdersStatusFilter("all")}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                    ordersStatusFilter === "all" ? "btn-brand" : "btn-ghost"
+                  className={`px-3.5 min-h-[36px] rounded-full text-xs font-bold whitespace-nowrap cursor-pointer inline-flex items-center ${
+                    ordersStatusFilter === "all" ? "btn-ink" : "btn-ghost"
                   }`}
                 >
                   Todos ({orders.length})
@@ -1151,8 +1157,8 @@ export function BakerWorkspace({
                         q: ordersSearch,
                       })}
                       onClick={() => setOrdersStatusFilter(s.id)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer tabular-nums ${
-                        active ? "btn-brand" : "btn-ghost"
+                      className={`px-3.5 min-h-[36px] rounded-full text-xs font-bold whitespace-nowrap cursor-pointer tabular-nums inline-flex items-center ${
+                        active ? "btn-ink" : "btn-ghost"
                       }`}
                     >
                       {s.shortLabel} ({cnt})
@@ -1178,12 +1184,13 @@ export function BakerWorkspace({
                   return (
                     <div
                       key={col.id}
-                      className="rounded-2xl p-3 space-y-2.5 min-w-0 bg-[var(--surface-sidebar)]/80 border border-[var(--border-soft)]"
+                      className="rounded-2xl p-3 space-y-2.5 min-w-0 bg-[var(--surface-subtle)] border border-[var(--border-warm)]"
                     >
                       <div className="flex items-center justify-between pb-2 border-b border-[var(--border-warm)]">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${col.badgeClass}`}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${col.badgeClass}`}
                         >
+                          <span className="tag-dot" />
                           {col.label}
                         </span>
                         <span className="text-xs font-bold text-[var(--ink-muted)] tabular-nums">
@@ -1192,7 +1199,7 @@ export function BakerWorkspace({
                       </div>
 
                       {colOrders.length === 0 ? (
-                        <div className="py-8 text-center text-xs text-[var(--ink-muted)] opacity-70">
+                        <div className="py-8 text-center text-xs text-[var(--ink-muted)] opacity-75">
                           Sem pedidos
                         </div>
                       ) : (
@@ -1213,7 +1220,7 @@ export function BakerWorkspace({
                           return (
                             <article
                               key={order.id}
-                              className="surface-card rounded-xl p-3.5 space-y-2.5 hover:border-[var(--brand)] transition-colors"
+                              className="surface-card rounded-xl p-3.5 space-y-2.5 hover:border-[var(--border-input)] transition-colors"
                             >
                               <Link
                                 href={orderHref}
@@ -1221,10 +1228,10 @@ export function BakerWorkspace({
                                 className="block cursor-pointer space-y-1.5"
                               >
                                 <div className="flex items-center justify-between gap-1">
-                                  <span className="font-mono text-xs font-semibold text-[var(--ink-muted)]">
+                                  <span className="text-xs font-semibold tabular-nums text-[var(--ink-muted)]">
                                     {order.code}
                                   </span>
-                                  <span className="text-xs font-semibold tabular-nums text-[var(--brand)]">
+                                  <span className="text-xs font-bold tabular-nums text-[var(--ink)]">
                                     {relativeDayLabel(order.deliveryDate, tISO)}{" "}
                                     · {order.deliveryTime}
                                   </span>
@@ -1245,43 +1252,41 @@ export function BakerWorkspace({
                                   </div>
                                 </div>
                                 {first?.customization?.recheio && (
-                                  <p className="text-xs font-medium truncate text-[var(--ink)]">
+                                  <p className="text-xs font-medium truncate text-[var(--ink-soft)]">
                                     {first.customization.recheio}
                                   </p>
                                 )}
                                 {allergy && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold badge-danger">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold badge-danger">
                                     <AlertTriangle className="w-3 h-3" />
                                     Restrição alimentar
                                   </span>
                                 )}
                               </Link>
-                              <div className="flex items-center justify-between pt-2.5 border-t border-[var(--border-soft)] text-xs">
+                              <div className="flex items-center justify-between pt-2.5 border-t border-[var(--border-warm)] text-xs">
                                 <div>
                                   <div className="font-bold tabular-nums">
                                     {formatBRL(order.totalAmount)}
                                   </div>
                                   <div
-                                    className="tabular-nums font-medium"
-                                    style={{
-                                      color:
-                                        bal > 0
-                                          ? "var(--warning)"
-                                          : "var(--success)",
-                                    }}
+                                    className={`tabular-nums font-semibold ${
+                                      bal > 0
+                                        ? "text-[var(--warning)]"
+                                        : "text-[var(--success)]"
+                                    }`}
                                   >
                                     {order.depositPaid === 0
                                       ? "Sem sinal"
                                       : bal > 0
                                       ? `Falta ${formatBRL(bal)}`
-                                      : "Quitado"}
+                                      : "Pago"}
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-1.5">
                                   <Link
                                     href={orderHref}
                                     onClick={() => setActiveOrderId(order.id)}
-                                    className="btn-ghost px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                                    className="btn-ghost px-3 min-h-[34px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
                                   >
                                     Abrir
                                   </Link>
@@ -1311,7 +1316,7 @@ export function BakerWorkspace({
                                         type="submit"
                                         title={`Mover para ${nextSt.label}`}
                                         aria-label={`Mover ${cust.name} para ${nextSt.label}`}
-                                        className="btn-brand p-1.5 rounded-lg cursor-pointer inline-flex items-center justify-center"
+                                        className="btn-tonal w-8 h-8 rounded-full cursor-pointer inline-flex items-center justify-center"
                                       >
                                         <ArrowRight className="w-3.5 h-3.5" />
                                       </button>
@@ -1332,20 +1337,20 @@ export function BakerWorkspace({
                 <table className="w-full text-left border-collapse min-w-[700px]">
                   <thead>
                     <tr className="border-b border-[var(--border-warm)] text-xs text-[var(--ink-muted)]">
-                      <th className="py-3 px-4 font-semibold">Código</th>
-                      <th className="py-3 px-4 font-semibold">Cliente</th>
-                      <th className="py-3 px-4 font-semibold">Itens</th>
-                      <th className="py-3 px-4 font-semibold">Data / Hora</th>
-                      <th className="py-3 px-4 font-semibold">Status</th>
-                      <th className="py-3 px-4 font-semibold text-right">
+                      <th className="py-3 px-4 font-bold">Código</th>
+                      <th className="py-3 px-4 font-bold">Cliente</th>
+                      <th className="py-3 px-4 font-bold">Itens</th>
+                      <th className="py-3 px-4 font-bold">Data / Hora</th>
+                      <th className="py-3 px-4 font-bold">Status</th>
+                      <th className="py-3 px-4 font-bold text-right">
                         Total / Saldo
                       </th>
-                      <th className="py-3 px-4 font-semibold text-right">
+                      <th className="py-3 px-4 font-bold text-right">
                         Ação
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-soft)] text-xs sm:text-sm">
+                  <tbody className="divide-y divide-[var(--border-warm)] text-xs sm:text-sm">
                     {ordersFiltered.map((o) => {
                       const c = getCustomer(o.customerId);
                       const st = getStatusMeta(o.status);
@@ -1361,12 +1366,12 @@ export function BakerWorkspace({
                           key={o.id}
                           className="hover:bg-[var(--bg-page)]/60 transition-colors"
                         >
-                          <td className="py-3 px-4 font-mono text-xs font-semibold">
+                          <td className="py-3 px-4 text-xs font-bold tabular-nums text-[var(--ink-muted)]">
                             {o.code}
                           </td>
                           <td className="py-3 px-4">
-                            <div className="font-semibold">{c.name}</div>
-                            <div className="text-xs text-[var(--ink-muted)]">
+                            <div className="font-bold">{c.name}</div>
+                            <div className="text-xs text-[var(--ink-muted)] tabular-nums">
                               {c.phone}
                             </div>
                           </td>
@@ -1376,7 +1381,7 @@ export function BakerWorkspace({
                               .join(", ")}
                           </td>
                           <td className="py-3 px-4 text-xs tabular-nums">
-                            <div className="font-semibold">
+                            <div className="font-bold">
                               {formatDateBR(o.deliveryDate)} · {o.deliveryTime}
                             </div>
                             <div className="text-[var(--ink-muted)]">
@@ -1387,8 +1392,9 @@ export function BakerWorkspace({
                           </td>
                           <td className="py-3 px-4">
                             <span
-                              className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${st.badgeClass}`}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${st.badgeClass}`}
                             >
+                              <span className="tag-dot" />
                               {st.label}
                             </span>
                           </td>
@@ -1397,22 +1403,20 @@ export function BakerWorkspace({
                               {formatBRL(o.totalAmount)}
                             </div>
                             <div
-                              className="text-xs font-medium"
-                              style={{
-                                color:
-                                  bal > 0
-                                    ? "var(--warning)"
-                                    : "var(--success)",
-                              }}
+                              className={`text-xs font-semibold ${
+                                bal > 0
+                                  ? "text-[var(--warning)]"
+                                  : "text-[var(--success)]"
+                              }`}
                             >
-                              {bal > 0 ? `Saldo ${formatBRL(bal)}` : "Quitado"}
+                              {bal > 0 ? `Falta ${formatBRL(bal)}` : "Pago"}
                             </div>
                           </td>
                           <td className="py-3 px-4 text-right">
                             <Link
                               href={orderHref}
                               onClick={() => setActiveOrderId(o.id)}
-                              className="btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+                              className="btn-ghost px-3.5 min-h-[36px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
                             >
                               Ficha
                             </Link>
@@ -1450,13 +1454,13 @@ export function BakerWorkspace({
                 </div>
                 <button
                   type="submit"
-                  className="btn-ghost px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                  className="btn-ghost px-3.5 min-h-[40px] rounded-full text-xs font-bold cursor-pointer"
                 >
                   Ir
                 </button>
               </form>
 
-              <div className="divide-y divide-[var(--border-soft)]">
+              <div className="divide-y divide-[var(--border-warm)]">
                 {customersFiltered.map((c) => {
                   const custOrders = orders.filter(
                     (o) => o.customerId === c.id
@@ -1476,7 +1480,7 @@ export function BakerWorkspace({
                       onClick={() => setSelectedCustomerId(c.id)}
                       className={`w-full text-left py-3 px-3 rounded-xl transition-colors cursor-pointer flex items-center justify-between gap-3 ${
                         isSel
-                          ? "bg-[var(--brand-soft)]/70"
+                          ? "bg-[var(--brand-soft)]"
                           : "hover:bg-[var(--bg-page)]"
                       }`}
                     >
@@ -1532,19 +1536,19 @@ export function BakerWorkspace({
                       <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--border-warm)]">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="font-display text-2xl font-semibold">
+                            <h2 className="font-display text-2xl font-bold">
                               {c.name}
                             </h2>
                             {c.tags.map((t) => (
                               <span
                                 key={t}
-                                className="px-2.5 py-0.5 rounded-full text-xs font-semibold badge-confirmado"
+                                className="px-2.5 py-0.5 rounded-full text-xs font-semibold surface-subtle text-[var(--ink-soft)]"
                               >
                                 {t}
                               </span>
                             ))}
                           </div>
-                          <p className="text-xs text-[var(--ink-muted)] mt-1">
+                          <p className="text-xs text-[var(--ink-muted)] mt-1 tabular-nums">
                             {c.phone}
                             {c.birthday
                               ? ` · Aniversário: ${formatDateBR(c.birthday)}`
@@ -1561,9 +1565,10 @@ export function BakerWorkspace({
                             href={`https://wa.me/${cleanPhone(c.phone)}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold"
+                            className="btn-zap px-3.5 min-h-[38px] rounded-full text-xs font-bold inline-flex items-center gap-1.5"
                           >
-                            WhatsApp
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>WhatsApp</span>
                           </a>
                           <Link
                             href={buildPainelHref({
@@ -1572,9 +1577,9 @@ export function BakerWorkspace({
                               modal: "new-order",
                             })}
                             onClick={() => setActiveModal("new-order")}
-                            className="btn-brand px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+                            className="btn-brand px-4 min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
                           >
-                            + Nova Encomenda
+                            + Nova encomenda
                           </Link>
                         </div>
                       </div>
@@ -1633,27 +1638,28 @@ export function BakerWorkspace({
                                 order: o.id,
                               });
                               return (
-                                <Link
+                                  <Link
                                   key={o.id}
                                   href={orderHref}
                                   onClick={() => setActiveOrderId(o.id)}
-                                  className="surface-subtle rounded-xl p-3.5 cursor-pointer hover:border-[var(--brand)] transition-colors flex flex-wrap items-center justify-between gap-2"
+                                  className="surface-subtle rounded-xl p-3.5 cursor-pointer hover:border-[var(--border-input)] transition-colors flex flex-wrap items-center justify-between gap-2"
                                 >
                                   <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-2">
-                                      <span className="font-mono text-xs font-semibold text-[var(--ink-muted)]">
+                                      <span className="text-xs font-semibold tabular-nums text-[var(--ink-muted)]">
                                         {o.code}
                                       </span>
                                       <span
-                                        className={`px-2 py-0.5 rounded-full text-xs font-semibold ${st.badgeClass}`}
+                                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${st.badgeClass}`}
                                       >
+                                        <span className="tag-dot" />
                                         {st.label}
                                       </span>
                                       <span className="text-xs text-[var(--ink-muted)] tabular-nums">
                                         {formatDateBR(o.deliveryDate)}
                                       </span>
                                     </div>
-                                    <p className="text-xs sm:text-sm font-semibold mt-1 truncate">
+                                    <p className="text-xs sm:text-sm font-bold mt-1 truncate">
                                       {o.items
                                         .map(
                                           (i) =>
@@ -1662,7 +1668,7 @@ export function BakerWorkspace({
                                         .join(" · ")}
                                     </p>
                                     {o.items[0]?.customization?.recheio && (
-                                      <p className="text-xs text-[var(--ink-muted)] truncate">
+                                      <p className="text-xs text-[var(--ink-soft)] truncate">
                                         Recheio:{" "}
                                         {o.items[0].customization.recheio}
                                       </p>
@@ -1672,8 +1678,8 @@ export function BakerWorkspace({
                                     <div className="text-sm font-bold tabular-nums">
                                       {formatBRL(o.totalAmount)}
                                     </div>
-                                    <div className="text-xs font-semibold text-[var(--brand)]">
-                                      Abrir ficha →
+                                    <div className="text-xs font-bold text-[var(--brand)]">
+                                      Abrir ficha
                                     </div>
                                   </div>
                                 </Link>
@@ -1701,18 +1707,18 @@ export function BakerWorkspace({
                   </h2>
                   <p className="text-xs text-[var(--ink-muted)]">
                     Alterações de preço e disponibilidade atualizam{" "}
-                    <span className="font-mono">/{tenant.slug}</span> na hora.
+                    <span className="font-semibold text-[var(--ink)]">/{tenant.slug}</span> na hora.
                   </p>
                 </div>
                 <Link
                   href={`/${tenant.slug}`}
-                  className="btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold"
+                  className="btn-ghost px-4 min-h-[38px] rounded-full text-xs font-bold inline-flex items-center"
                 >
-                  Ver Catálogo →
+                  Ver catálogo
                 </Link>
               </div>
 
-              <div className="divide-y divide-[var(--border-soft)]">
+              <div className="divide-y divide-[var(--border-warm)]">
                 {products.map((p) => (
                   <div
                     key={p.id}
@@ -1729,7 +1735,7 @@ export function BakerWorkspace({
                           <span className="text-sm font-bold truncate">
                             {p.name}
                           </span>
-                          <span className="px-2 py-0.5 rounded-full text-xs surface-subtle text-[var(--ink-muted)]">
+                          <span className="px-2 py-0.5 rounded-full text-xs surface-subtle text-[var(--ink-soft)]">
                             {p.category}
                           </span>
                         </div>
@@ -1764,11 +1770,11 @@ export function BakerWorkspace({
                           min="1"
                           step="1"
                           defaultValue={p.basePrice}
-                          className="input-field w-18 px-2 py-1 rounded-lg text-xs font-semibold tabular-nums"
+                          className="input-field w-18 px-2 min-h-[34px] rounded-xl text-xs font-bold tabular-nums"
                         />
                         <button
                           type="submit"
-                          className="btn-ghost px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer"
+                          className="btn-ghost px-3 min-h-[34px] rounded-full text-xs font-bold cursor-pointer"
                         >
                           OK
                         </button>
@@ -1787,10 +1793,11 @@ export function BakerWorkspace({
                         />
                         <button
                           type="submit"
-                          className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-full text-xs font-bold cursor-pointer ${
                             p.active ? "badge-pronto" : "badge-entregue"
                           }`}
                         >
+                          <span className="tag-dot" />
                           {p.active ? "Ativo" : "Pausado"}
                         </button>
                       </form>
@@ -1803,8 +1810,8 @@ export function BakerWorkspace({
             {/* Tenant Settings — Native POST form */}
             <section className="lg:col-span-5 surface-card rounded-2xl p-5 space-y-4">
               <div>
-                <h2 className="font-display text-lg font-semibold">
-                  Identidade & Regras da Confeitaria
+                <h2 className="font-display text-lg font-bold">
+                  Identidade e regras da confeitaria
                 </h2>
                 <p className="text-xs text-[var(--ink-muted)]">
                   Personalize cor da vitrine, link público e limite diário de
@@ -1825,32 +1832,32 @@ export function BakerWorkspace({
                 />
 
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                    Nome da Confeitaria
+                  <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                    Nome da confeitaria
                   </label>
                   <input
                     type="text"
                     name="name"
                     required
                     defaultValue={tenant.name}
-                    className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
+                    className="input-field w-full px-3 min-h-[42px] rounded-xl text-xs sm:text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                    Link público do Catálogo (slug)
+                  <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                    Link público do catálogo (slug)
                   </label>
-                  <div className="flex items-center input-field rounded-xl overflow-hidden">
-                    <span className="px-3 text-xs text-[var(--ink-muted)] bg-[var(--surface-subtle)] py-2 border-r border-[var(--border-warm)]">
-                      confeita.app/
+                  <div className="flex items-center input-field rounded-xl overflow-hidden min-h-[42px]">
+                    <span className="px-3 text-xs font-bold text-[var(--ink-muted)] bg-[var(--surface-subtle)] py-2.5 border-r border-[var(--border-warm)]">
+                      /
                     </span>
                     <input
                       type="text"
                       name="slug"
                       required
                       defaultValue={tenant.slug}
-                      className="bg-transparent px-3 py-2 text-xs sm:text-sm w-full focus:outline-none font-mono"
+                      className="bg-transparent px-3 py-2 text-xs sm:text-sm w-full focus:outline-none font-medium"
                     />
                   </div>
                 </div>
@@ -1955,9 +1962,9 @@ export function BakerWorkspace({
 
                 <button
                   type="submit"
-                  className="btn-brand w-full py-2.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer"
+                  className="btn-brand w-full min-h-[44px] rounded-full text-xs sm:text-sm font-bold cursor-pointer"
                 >
-                  Salvar Configurações
+                  Salvar configurações
                 </button>
               </form>
             </section>
@@ -1966,7 +1973,7 @@ export function BakerWorkspace({
       </main>
 
       {/* ==================== MOBILE BOTTOM NAV ==================== */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--surface)]/95 backdrop-blur border-t border-[var(--border-warm)] px-2 py-1.5 grid grid-cols-4 gap-1">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--surface)]/95 backdrop-blur-md border-t border-[var(--border-warm)] px-2 py-1.5 grid grid-cols-4 gap-1">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -1975,13 +1982,17 @@ export function BakerWorkspace({
               key={item.id}
               href={buildPainelHref({ tab: item.id })}
               onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-xs cursor-pointer ${
+              className={`flex flex-col items-center justify-center min-h-[46px] py-1 rounded-xl text-xs cursor-pointer ${
                 isActive
-                  ? "text-[var(--brand)] font-semibold bg-[var(--brand-soft)]/60"
-                  : "text-[var(--ink-muted)]"
+                  ? "text-[var(--ink)] font-bold"
+                  : "text-[var(--ink-muted)] font-medium"
               }`}
             >
-              <Icon className="w-4 h-4 mb-0.5" />
+              <Icon
+                className={`w-4 h-4 mb-0.5 ${
+                  isActive ? "text-[var(--brand)]" : ""
+                }`}
+              />
               <span>{item.shortLabel}</span>
             </Link>
           );

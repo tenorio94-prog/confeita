@@ -25,10 +25,10 @@ export default async function MobilePreviewPage({
     { id: "pedidos", label: "Painel · Pedidos", src: "/painel?tab=orders" },
     {
       id: "catalogo",
-      label: "Catálogo da Cliente",
+      label: "Catálogo da cliente",
       src: `/${tenant.slug}`,
     },
-    { id: "landing", label: "Landing Page", src: "/" },
+    { id: "landing", label: "Landing page", src: "/" },
   ];
 
   const active = screens.find((s) => s.id === screen) || screens[0];
@@ -40,10 +40,10 @@ export default async function MobilePreviewPage({
           <div className="flex items-center gap-3">
             <Link
               href="/painel"
-              className="btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
+              className="btn-ghost px-4 min-h-[40px] rounded-full text-xs font-bold inline-flex items-center gap-1.5"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Voltar ao Desktop</span>
+              <span>Voltar ao painel</span>
             </Link>
             <div className="hidden sm:block">
               <ConfeitaLogo size="sm" />
@@ -55,8 +55,8 @@ export default async function MobilePreviewPage({
               <Link
                 key={s.id}
                 href={`/mobile?screen=${s.id}`}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${
-                  active.id === s.id ? "btn-brand" : "btn-ghost"
+                className={`px-3.5 min-h-[38px] rounded-full text-xs font-bold whitespace-nowrap inline-flex items-center ${
+                  active.id === s.id ? "btn-ink" : "btn-ghost"
                 }`}
               >
                 {s.label}
@@ -70,13 +70,12 @@ export default async function MobilePreviewPage({
         <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)]">
           <Smartphone className="w-4 h-4 text-[var(--brand)]" />
           <span>
-            Simulador Mobile interativo (390 × 780 px) — você pode navegar e
-            clicar normalmente dentro do aparelho
+            Simulador mobile interativo (390 × 780 px) — navegue normalmente
+            dentro do aparelho
           </span>
         </div>
 
-        {/* Clean Minimal Device Frame */}
-        <div className="rounded-[44px] p-3 bg-[#24191C] shadow-2xl border border-[#3E2C32]">
+        <div className="rounded-[44px] p-3 bg-[#161D2B] shadow-2xl border border-[#354052]">
           <div className="w-[390px] max-w-[calc(100vw-2.5rem)] h-[780px] max-h-[82vh] rounded-[34px] overflow-hidden bg-[var(--bg-page)] relative">
             <iframe
               key={active.src}
