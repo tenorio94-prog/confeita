@@ -24,6 +24,10 @@ export const metadata: Metadata = {
   title: "Confeita — Gestão de Encomendas & Catálogo para Confeiteiras",
   description:
     "Organize agenda de entregas, encomendas personalizadas, histórico de clientes e catálogo online com pedidos no WhatsApp.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function RootLayout({

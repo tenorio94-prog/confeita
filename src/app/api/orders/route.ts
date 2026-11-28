@@ -70,44 +70,49 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
     }
 
-    const created = await prisma.$transaction(async (tx) => {
-      const updatedTenant = await tx.tenant.update({
-        where: { id: tenant.id },
-        data: { nextOrderSeq: { increment: 1 } },
-      });
-      const code = `#CF-${updatedTenant.nextOrderSeq - 1}`;
-
-      return tx.order.create({
-        data: {
-          tenantId: tenant.id,
-          customerId: customer.id,
-          code,
-          status: data.depositPaid > 0 ? "confirmado" : "orcamento",
-          deliveryDate: data.deliveryDate,
-          deliveryTime: data.deliveryTime,
-          deliveryType: data.deliveryType,
-          address:
-            data.deliveryType === "entrega"
-              ? data.address || customer.address || "Endereço a confirmar"
-              : "Retirada no Ateliê",
-          totalAmount: data.totalAmount,
-          depositPaid: Math.min(data.totalAmount, data.depositPaid),
-          notes: data.notes,
-          source: data.source,
-          items: {
-            create: data.items.map((it) => ({
-              productId: it.productId ?? null,
-              itemName: it.itemName,
-              sizeLabel: it.sizeLabel,
-              quantity: it.quantity,
-              unitPrice: it.unitPrice,
-              customizationJson: JSON.stringify(it.customization ?? {}),
-            })),
-          },
-        },
-        include: { items: true },
-      });
+    const updatedTenant = await prisma.tenant.update({
+      where: { id: tenant.id },
+      data: { nextOrderSeq: { increment: 1 } },
     });
+    const code = `#CF-${updatedTenant.nextOrderSeq - 1}`;
+
+    const createdBase = await prisma.order.create({
+      data: {
+        tenantId: tenant.id,
+        customerId: customer.id,
+        code,
+        status: data.depositPaid > 0 ? "confirmado" : "orcamento",
+        deliveryDate: data.deliveryDate,
+        deliveryTime: data.deliveryTime,
+        deliveryType: data.deliveryType,
+        address:
+          data.deliveryType === "entrega"
+            ? data.address || customer.address || "Endereço a confirmar"
+            : "Retirada no Ateliê",
+        totalAmount: data.totalAmount,
+        depositPaid: Math.min(data.totalAmount, data.depositPaid),
+        notes: data.notes,
+        source: data.source,
+      },
+    });
+
+    const createdItems = [];
+    for (const it of data.items) {
+      const item = await prisma.orderItem.create({
+        data: {
+          orderId: createdBase.id,
+          productId: it.productId ?? null,
+          itemName: it.itemName,
+          sizeLabel: it.sizeLabel,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          customizationJson: JSON.stringify(it.customization ?? {}),
+        },
+      });
+      createdItems.push(item);
+    }
+
+    const created = { ...createdBase, items: createdItems };
 
     return NextResponse.json({ order: serializeOrder(created) }, { status: 201 });
   } catch (err) {

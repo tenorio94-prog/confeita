@@ -6,32 +6,54 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "wrangler dev --config dist/server/wrangler.json",
+    "deploy:vinext": "vinext-cloudflare deploy --config dist/server/wrangler.json",
+    "postinstall": "prisma generate",
+    "build:workers": "prisma generate && vite build",
+    "deploy:preview": "npm run build:workers && wrangler deploy --config dist/server/wrangler.json"
   },
   "dependencies": {
+    "@prisma/adapter-d1": "^6.19.3",
     "@prisma/client": "^6.19.3",
     "lucide-react": "^1.82.0",
     "next": "16.4.6",
     "prisma": "^6.19.3",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tsx": "^4.23.15",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@vinext/cloudflare": "latest"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "1",
+    "@cloudflare/workers-types": "^5.20261128.1",
     "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-rsc": "^0.5.39",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "react-server-dom-webpack": "^19.3.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vinext": "^1.4.7",
+    "vite": "^8.4.0",
+    "wrangler": "^4.169.0",
+    "@tailwindcss/postcss": "latest"
   },
   "allowScripts": {
     "@prisma/engines@6.19.3": true,
     "prisma@6.19.3": true,
     "@prisma/client@6.19.3": true,
-    "esbuild@0.28.2": true
-  }
+    "esbuild@0.28.2": true,
+    "workerd@1.20261123.1": true,
+    "workerd@1.20261127.1": true
+  },
+  "type": "module"
 }

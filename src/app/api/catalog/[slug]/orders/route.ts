@@ -80,44 +80,49 @@ export async function POST(
       });
     }
 
-    const createdOrder = await prisma.$transaction(async (tx) => {
-      const updatedTenant = await tx.tenant.update({
-        where: { id: tenant.id },
-        data: { nextOrderSeq: { increment: 1 } },
-      });
-      const code = `#CF-${updatedTenant.nextOrderSeq - 1}`;
-
-      return tx.order.create({
-        data: {
-          tenantId: tenant.id,
-          customerId: customer.id,
-          code,
-          status: "orcamento",
-          deliveryDate: d.deliveryDate,
-          deliveryTime: d.deliveryTime,
-          deliveryType: d.deliveryType,
-          address:
-            d.deliveryType === "entrega"
-              ? d.address.trim() || "Endereço a combinar"
-              : "Retirada no Ateliê",
-          totalAmount: total,
-          depositPaid: 0,
-          notes: d.notes.trim() || "Pedido enviado pelo Catálogo Online.",
-          source: "catalogo",
-          items: {
-            create: d.items.map((it) => ({
-              productId: it.productId,
-              itemName: it.itemName,
-              sizeLabel: it.sizeLabel,
-              quantity: it.quantity,
-              unitPrice: it.unitPrice,
-              customizationJson: JSON.stringify(it.customization ?? {}),
-            })),
-          },
-        },
-        include: { items: true },
-      });
+    const updatedTenant = await prisma.tenant.update({
+      where: { id: tenant.id },
+      data: { nextOrderSeq: { increment: 1 } },
     });
+    const code = `#CF-${updatedTenant.nextOrderSeq - 1}`;
+
+    const createdOrderBase = await prisma.order.create({
+      data: {
+        tenantId: tenant.id,
+        customerId: customer.id,
+        code,
+        status: "orcamento",
+        deliveryDate: d.deliveryDate,
+        deliveryTime: d.deliveryTime,
+        deliveryType: d.deliveryType,
+        address:
+          d.deliveryType === "entrega"
+            ? d.address.trim() || "Endereço a combinar"
+            : "Retirada no Ateliê",
+        totalAmount: total,
+        depositPaid: 0,
+        notes: d.notes.trim() || "Pedido enviado pelo Catálogo Online.",
+        source: "catalogo",
+      },
+    });
+
+    const createdItems = [];
+    for (const it of d.items) {
+      const item = await prisma.orderItem.create({
+        data: {
+          orderId: createdOrderBase.id,
+          productId: it.productId,
+          itemName: it.itemName,
+          sizeLabel: it.sizeLabel,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          customizationJson: JSON.stringify(it.customization ?? {}),
+        },
+      });
+      createdItems.push(item);
+    }
+
+    const createdOrder = { ...createdOrderBase, items: createdItems };
 
     const tenantDTO = serializeTenant(tenant);
     const whatsappMessage = buildCatalogCheckoutMessage({

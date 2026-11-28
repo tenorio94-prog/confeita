@@ -72,6 +72,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Encomenda não encontrada." }, { status: 404 });
     }
 
+    await prisma.orderItem.deleteMany({ where: { orderId: existing.id } });
     await prisma.order.delete({ where: { id: existing.id } });
     return NextResponse.json({ deleted: true });
   } catch (err) {

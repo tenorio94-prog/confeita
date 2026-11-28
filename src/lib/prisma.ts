@@ -1,15 +1,28 @@
-import { PrismaClient } from "@prisma/client";
+import { env } from "cloudflare:workers";
+import { PrismaD1 } from "@prisma/adapter-d1";
+import { PrismaClient } from "@/generated/prisma/client";
 
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
-};
+type WorkerEnv = { DB: D1Database };
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
-  });
+const clientsByBinding = new WeakMap<object, PrismaClient>();
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+export function getPrisma(): PrismaClient {
+  const db = (env as unknown as WorkerEnv).DB;
+  if (!db) {
+    throw new Error("Binding D1 'DB' não encontrado em cloudflare:workers env.");
+  }
+  let client = clientsByBinding.get(db);
+  if (!client) {
+    client = new PrismaClient({ adapter: new PrismaD1(db) });
+    clientsByBinding.set(db, client);
+  }
+  return client;
 }
+
+export const prisma = new Proxy({} as PrismaClient, {
+  get(_target, prop, receiver) {
+    const client = getPrisma();
+    const value = Reflect.get(client, prop, receiver);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});
