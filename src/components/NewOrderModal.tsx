@@ -101,7 +101,7 @@ export function NewOrderModal({
             ariaLabel="Cliente"
             options={customers.map((c) => ({
               value: c.id,
-              label: `${c.name} (${c.phone})`,
+              label: `${c.name} · ${c.phone}`,
             }))}
           />
         </div>

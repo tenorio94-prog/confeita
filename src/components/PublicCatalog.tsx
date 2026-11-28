@@ -320,7 +320,7 @@ export function PublicCatalog({
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
                   disabled={qty <= 1}
                   aria-label="Diminuir quantidade"
-                  className="btn-ghost w-10 h-10 rounded-full inline-flex items-center justify-center cursor-pointer"
+                  className="btn-ghost w-11 h-11 rounded-full inline-flex items-center justify-center cursor-pointer"
                 >
                   <Minus className="w-4 h-4" />
                 </button>
@@ -332,7 +332,7 @@ export function PublicCatalog({
                   onClick={() => setQty((q) => Math.min(20, q + 1))}
                   disabled={qty >= 20}
                   aria-label="Aumentar quantidade"
-                  className="btn-ghost w-10 h-10 rounded-full inline-flex items-center justify-center cursor-pointer"
+                  className="btn-ghost w-11 h-11 rounded-full inline-flex items-center justify-center cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                 </button>

@@ -565,7 +565,7 @@ export function BakerWorkspace({
         <div className="flex items-center gap-2">
           <Link
             href={`/${tenant.slug}`}
-            className="btn-ghost px-3 min-h-[40px] rounded-full text-xs font-bold flex items-center gap-1.5"
+            className="btn-ghost px-3.5 min-h-[44px] rounded-full text-xs font-bold flex items-center gap-1.5"
           >
             <Store className="w-3.5 h-3.5 text-[var(--brand)]" />
             <span>Vitrine</span>
@@ -573,7 +573,7 @@ export function BakerWorkspace({
           <Link
             href={newOrderHref}
             onClick={() => setActiveModal("new-order")}
-            className="btn-brand px-3.5 min-h-[40px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1"
+            className="btn-brand px-4 min-h-[44px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Encomenda</span>
@@ -841,7 +841,7 @@ export function BakerWorkspace({
                             date: selectedAgendaDate,
                           })}
                           onClick={() => setAgendaFilter(f.id)}
-                          className={`px-3.5 min-h-[38px] rounded-full text-xs font-bold cursor-pointer whitespace-nowrap inline-flex items-center ${
+                          className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-full text-xs font-bold cursor-pointer whitespace-nowrap inline-flex items-center ${
                             agendaFilter === f.id ? "btn-ink" : "btn-ghost"
                           }`}
                         >
@@ -896,11 +896,11 @@ export function BakerWorkspace({
                             onClick={() => setActiveOrderId(order.id)}
                             className="flex items-start gap-3.5 min-w-0 flex-1 cursor-pointer"
                           >
-                            <div className="w-12 shrink-0 pt-0.5">
-                              <div className="font-display text-base font-bold tabular-nums text-[var(--ink)] leading-tight">
+                            <div className="min-w-[68px] shrink-0 pt-0.5">
+                              <div className="font-display text-base font-bold tabular-nums text-[var(--ink)] leading-tight whitespace-nowrap">
                                 {order.deliveryTime}
                               </div>
-                              <div className="text-[11px] font-semibold text-[var(--ink-muted)] truncate">
+                              <div className="text-[11px] font-semibold text-[var(--ink-muted)] whitespace-nowrap">
                                 {relativeDayLabel(order.deliveryDate, tISO)}
                               </div>
                             </div>
@@ -1028,9 +1028,9 @@ export function BakerWorkspace({
 
                   <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-3.5 space-y-1 text-xs text-[var(--ink-soft)]">
                     <p className="font-bold text-[var(--ink)]">
-                      {nextUpcomingOrder.items[0]?.quantity}x{" "}
-                      {nextUpcomingOrder.items[0]?.itemName} (
-                      {nextUpcomingOrder.items[0]?.sizeLabel})
+                      {nextUpcomingOrder.items[0]
+                        ? formatOrderItemSummary(nextUpcomingOrder.items[0])
+                        : ""}
                     </p>
                     {nextUpcomingOrder.items[0]?.customization?.recheio && (
                       <p>

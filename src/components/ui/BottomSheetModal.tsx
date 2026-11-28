@@ -40,10 +40,12 @@ export function BottomSheetModal({
 }: BottomSheetModalProps) {
   const [submitting, setSubmitting] = useState(false);
 
-  // Lock background scroll and support Escape key
+  // Lock background scroll on both <html> and <body> and support Escape key
   useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
 
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -51,7 +53,8 @@ export function BottomSheetModal({
     window.addEventListener("keydown", handleKey);
 
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
       window.removeEventListener("keydown", handleKey);
     };
   }, [onClose]);
@@ -111,7 +114,7 @@ export function BottomSheetModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[oklch(0.22_0.02_255_/_45%)] backdrop-blur-[2px] flex items-end md:items-center justify-center p-0 md:p-4"
+      className="fixed inset-0 z-50 bg-[oklch(0.22_0.02_255_/_45%)] backdrop-blur-[2px] flex items-end md:items-center justify-center p-0 md:p-4 overscroll-contain overflow-hidden"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
