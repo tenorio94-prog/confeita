@@ -96,7 +96,7 @@ export function PtBrDateField({
         />
       </div>
       {showQuickChips && todayISO && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-nowrap items-center gap-1">
           {[
             { label: "Hoje", offset: 0 },
             { label: "Amanhã", offset: 1 },
@@ -109,7 +109,7 @@ export function PtBrDateField({
                 key={preset.label}
                 type="button"
                 onClick={() => applyQuick(target)}
-                className={`px-2.5 min-h-[28px] rounded-full text-[11px] font-bold cursor-pointer ${
+                className={`px-2 min-h-[28px] rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer ${
                   active ? "btn-ink" : "btn-ghost"
                 }`}
               >

@@ -96,7 +96,7 @@ export function CustomSelect({
         <ul
           id={listboxId}
           role="listbox"
-          className="absolute z-50 left-0 right-0 mt-1.5 max-h-60 overflow-y-auto overscroll-contain rounded-2xl surface-editorial p-1.5 space-y-0.5"
+          className="absolute z-[70] left-0 right-0 mt-1.5 max-h-60 overflow-y-auto overscroll-contain rounded-2xl modal-surface bg-[#FEFCF9] p-1.5 space-y-0.5"
         >
           {options.map((opt) => {
             const isSel = opt.value === currentValue;

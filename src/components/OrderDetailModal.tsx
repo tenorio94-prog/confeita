@@ -52,10 +52,31 @@ export function OrderDetailModal({
       : "Sem sinal";
 
   function handleCopy() {
-    navigator.clipboard?.writeText(waMsg).then(() => {
+    const done = () => {
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    });
+      setTimeout(() => setCopied(false), 2000);
+    };
+    const fallback = () => {
+      const ta = document.createElement("textarea");
+      ta.value = waMsg;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        done();
+      } catch {
+        /* noop */
+      }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(waMsg).then(done, fallback);
+    } else {
+      fallback();
+    }
   }
 
   return (
@@ -297,11 +318,15 @@ export function OrderDetailModal({
             <button
               type="button"
               onClick={handleCopy}
-              className="btn-ghost px-3.5 min-h-[40px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5"
+              className={`px-3.5 min-h-[44px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-colors duration-150 ease-out ${
+                copied
+                  ? "bg-[var(--success-soft)] text-[var(--success)] border-[1.5px] border-[var(--success)]/35"
+                  : "btn-ghost"
+              }`}
             >
               {copied ? (
                 <>
-                  <Check className="w-3.5 h-3.5" /> Copiado!
+                  <Check className="w-3.5 h-3.5" /> Copiado
                 </>
               ) : (
                 <>

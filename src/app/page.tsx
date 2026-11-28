@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { CalendarCheck2, Check, MessageCircle, Store } from "lucide-react";
 import { ConfeitaLogo } from "@/components/BrandMark";
+import { HeroParallaxCard } from "@/components/ui/HeroParallaxCard";
+import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { formatBRL } from "@/lib/format";
 import { getActiveTenant } from "@/lib/tenant";
 
@@ -61,22 +63,33 @@ export default async function LandingPage() {
         <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-10 pb-16 sm:pt-16 sm:pb-22">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-6 space-y-6">
-              <p className="text-sm font-semibold text-[var(--brand)]">
+              <p
+                className="hero-reveal text-sm font-semibold text-[var(--brand)]"
+                style={{ "--delay": "0ms" } as React.CSSProperties}
+              >
                 Feito para quem vende doces por encomenda
               </p>
 
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-[-0.025em] leading-[1.08] text-[var(--ink)]">
+              <h1
+                style={{ "--delay": "70ms" } as React.CSSProperties}
+                className="hero-reveal font-display text-4xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-[-0.025em] leading-[1.08] text-[var(--ink)]">
                 Sua confeitaria organizada do orçamento à entrega.
               </h1>
 
-              <p className="text-base sm:text-lg text-[var(--ink-soft)] leading-relaxed max-w-xl">
+              <p
+                style={{ "--delay": "140ms" } as React.CSSProperties}
+                className="hero-reveal text-base sm:text-lg text-[var(--ink-soft)] leading-relaxed max-w-xl"
+              >
                 Chega de caçar recheio, data e comprovante de sinal perdidos no
                 WhatsApp. No <strong className="font-semibold text-[var(--ink)]">Confeita</strong>,
                 sua cliente escolhe no seu link e a encomenda já cai organizada na
                 sua agenda de produção.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div
+                style={{ "--delay": "210ms" } as React.CSSProperties}
+                className="hero-reveal flex flex-wrap items-center gap-3 pt-1"
+              >
                 <Link
                   href="/painel"
                   className="btn-brand px-6 min-h-[48px] rounded-full text-sm font-bold inline-flex items-center"
@@ -92,7 +105,10 @@ export default async function LandingPage() {
                 </Link>
               </div>
 
-              <div className="pt-4 border-t border-[var(--border-warm)] flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-[var(--ink-soft)]">
+              <div
+                style={{ "--delay": "280ms" } as React.CSSProperties}
+                className="hero-reveal pt-4 border-t border-[var(--border-warm)] flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-[var(--ink-soft)]"
+              >
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="w-4 h-4 text-[var(--success)]" />
                   Limite diário de produção
@@ -109,7 +125,10 @@ export default async function LandingPage() {
             </div>
 
             {/* Foto do ateliê + cartão limpo (empilhado no mobile para não cortar o rosto; sobreposto suavemente no sm+) */}
-            <div className="lg:col-span-6">
+            <div
+              className="hero-reveal lg:col-span-6"
+              style={{ "--delay": "140ms" } as React.CSSProperties}
+            >
               <div className="rounded-3xl overflow-hidden surface-editorial bg-[var(--surface)]">
                 <div className="relative">
                   <img
@@ -119,6 +138,7 @@ export default async function LandingPage() {
                   />
                   <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-[oklch(0.22_0.02_255_/_38%)] via-transparent to-transparent" />
                   <div className="hidden sm:flex absolute bottom-4 left-4 right-4 items-end justify-between gap-3">
+                    <HeroParallaxCard className="max-w-sm w-full">
                     <div className="bg-[var(--surface)]/96 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-[var(--border-warm)] max-w-sm w-full">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
@@ -144,6 +164,7 @@ export default async function LandingPage() {
                         </span>
                       </div>
                     </div>
+                    </HeroParallaxCard>
                   </div>
                 </div>
 
@@ -184,14 +205,14 @@ export default async function LandingPage() {
           className="border-y border-[var(--border-warm)] bg-[var(--surface)]"
         >
           <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
-            <div className="max-w-xl mb-12">
+            <RevealOnScroll className="max-w-xl mb-12">
               <p className="text-sm font-semibold text-[var(--brand)]">
                 Da encomenda à entrega
               </p>
               <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.02em] mt-1.5">
                 Do link na bio até a entrega sem perder um detalhe.
               </h2>
-            </div>
+            </RevealOnScroll>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12">
               {[
@@ -210,9 +231,10 @@ export default async function LandingPage() {
                   title: "Agenda com limite de cozinha",
                   body: "Defina quantas encomendas cabem no seu dia. O Confeita mostra os dias cheios, alertas de alergias e o histórico completo de sabores de cada cliente.",
                 },
-              ].map((step) => (
-                <div
+              ].map((step, idx) => (
+                <RevealOnScroll
                   key={step.num}
+                  delay={idx * 60}
                   className="pt-5 border-t border-[var(--border-warm)] space-y-2.5"
                 >
                   <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] font-display text-sm font-bold tabular-nums">
@@ -224,7 +246,7 @@ export default async function LandingPage() {
                   <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
                     {step.body}
                   </p>
-                </div>
+                </RevealOnScroll>
               ))}
             </div>
           </div>
@@ -235,7 +257,7 @@ export default async function LandingPage() {
           id="por-dentro"
           className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-22 space-y-10"
         >
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <RevealOnScroll className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-xl">
               <p className="text-sm font-semibold text-[var(--brand)]">
                 Por dentro do Confeita
@@ -250,18 +272,18 @@ export default async function LandingPage() {
             >
               Testar ao vivo no painel
             </Link>
-          </div>
+          </RevealOnScroll>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Agenda & Produção */}
-            <div className="lg:col-span-7 surface-editorial rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <RevealOnScroll className="lg:col-span-7 surface-editorial rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
               <div className="space-y-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--brand)]">
                   <CalendarCheck2 className="w-4 h-4" />
                   Agenda e produção
                 </span>
                 <h3 className="font-display text-2xl font-bold">
-                  Saiba exatamente o que assar hoje e o quanto falta receber.
+                  Saiba exatamente o que assar hoje e quanto falta receber.
                 </h3>
                 <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
                   Visualize os próximos 7 dias com lotação diária, filtre por
@@ -271,10 +293,10 @@ export default async function LandingPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
                 {[
-                  { day: "Hoje", count: "2/5", label: "Camila · Patrícia", active: true },
-                  { day: "Amanhã", count: "1/5", label: "Lucas (Kit M)", active: false },
-                  { day: "Segunda", count: "2/5", label: "Fernanda · Juliana", active: false },
-                ].map((d) => (
+                  { day: "Hoje", count: "2/5", pct: 40, label: "Camila · Patrícia", active: true },
+                  { day: "Amanhã", count: "1/5", pct: 20, label: "Lucas (Kit M)", active: false },
+                  { day: "Segunda", count: "2/5", pct: 40, label: "Fernanda · Juliana", active: false },
+                ].map((d, i) => (
                   <div
                     key={d.day}
                     className={`rounded-2xl p-3.5 border ${
@@ -298,13 +320,22 @@ export default async function LandingPage() {
                     <p className="text-xs text-[var(--ink-muted)] mt-1.5 truncate">
                       {d.label}
                     </p>
+                    <div className="mt-2.5 h-1.5 w-full rounded-full overflow-hidden bg-[var(--border-warm)]">
+                      <div
+                        className="bar-reveal h-full rounded-full bg-[var(--brand)]"
+                        style={{
+                          width: `${d.pct}%`,
+                          "--bar-delay": `${120 + i * 70}ms`,
+                        } as React.CSSProperties}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
-            </div>
+            </RevealOnScroll>
 
             {/* Mensagens prontas (Porcelana limpa sem borda decorativa espessa) */}
-            <div className="lg:col-span-5 surface-workbench rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <RevealOnScroll delay={60} className="lg:col-span-5 surface-workbench rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
               <div className="space-y-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[var(--success-soft)] text-[var(--zap)]">
                   <MessageCircle className="w-3.5 h-3.5" />
@@ -329,10 +360,10 @@ export default async function LandingPage() {
                   Assim que enviar o comprovante já deixo confirmadinho!”
                 </p>
               </div>
-            </div>
+            </RevealOnScroll>
 
             {/* Vitrine Personalizável */}
-            <div className="lg:col-span-12 surface-editorial rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
+            <RevealOnScroll delay={120} className="lg:col-span-12 surface-editorial rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
               <div className="md:col-span-5 p-6 sm:p-8 flex flex-col justify-center space-y-3">
                 <p className="text-xs font-bold text-[var(--brand)]">
                   Catálogo personalizável
@@ -357,30 +388,30 @@ export default async function LandingPage() {
                   </Link>
                 </div>
               </div>
-              <div className="md:col-span-7 grid grid-cols-3 gap-2.5 p-3.5 bg-[var(--surface-subtle)]">
+              <div className="md:col-span-7 grid grid-cols-3 gap-3 p-4 sm:p-5 bg-[var(--surface-subtle)] items-stretch">
                 <img
                   src="/images/bolo-artesanal.jpg"
                   alt="Bolo artesanal decorado"
-                  className="w-full aspect-[4/3] object-cover rounded-2xl ring-1 ring-black/5"
+                  className="w-full aspect-[4/3] md:aspect-auto md:h-full md:min-h-[270px] object-cover rounded-2xl ring-1 ring-black/5"
                 />
                 <img
                   src="/images/brigadeiros-gourmet.jpg"
                   alt="Caixa de brigadeiros gourmet"
-                  className="w-full aspect-[4/3] object-cover rounded-2xl ring-1 ring-black/5"
+                  className="w-full aspect-[4/3] md:aspect-auto md:h-full md:min-h-[270px] object-cover rounded-2xl ring-1 ring-black/5"
                 />
                 <img
                   src="/images/bento-cake.jpg"
                   alt="Bento cake artesanal"
-                  className="w-full aspect-[4/3] object-cover rounded-2xl ring-1 ring-black/5"
+                  className="w-full aspect-[4/3] md:aspect-auto md:h-full md:min-h-[270px] object-cover rounded-2xl ring-1 ring-black/5"
                 />
               </div>
-            </div>
+            </RevealOnScroll>
           </div>
         </section>
 
         {/* ==================== CLOSING CTA ==================== */}
         <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-20">
-          <div className="surface-card rounded-3xl px-6 py-12 sm:px-12 sm:py-14 text-center space-y-5">
+          <RevealOnScroll className="surface-card rounded-3xl px-6 py-12 sm:px-12 sm:py-14 text-center space-y-5">
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.02em] max-w-xl mx-auto">
               Pronta para tirar as encomendas do caderninho?
             </h2>
@@ -402,7 +433,7 @@ export default async function LandingPage() {
                 Montar pedido no catálogo
               </Link>
             </div>
-          </div>
+          </RevealOnScroll>
         </section>
       </main>
 

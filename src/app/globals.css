@@ -42,6 +42,14 @@
   /* Exclusivo para WhatsApp */
   --zap: oklch(0.50 0.135 152);
   --zap-hover: oklch(0.43 0.125 152);
+
+  /* Motion tokens (apenas transform + opacity) */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 140ms;
+  --dur-sheet: 165ms;
+  --dur-editorial: 560ms;
+  --dur-bar: 680ms;
 }
 
 @theme inline {
@@ -293,21 +301,102 @@ body {
   background: linear-gradient(90deg, transparent, var(--surface));
 }
 
-/* Motion funcional (120ms-180ms ease-out) */
-@keyframes sheetSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* ==========================================================================
+   MODAIS 100% OPACOS
+   ========================================================================== */
+.modal-backdrop {
+  background-color: rgba(24, 27, 36, 0.56);
+  background-color: oklch(0.18 0.02 255 / 56%);
+  backdrop-filter: blur(3px);
+}
+.modal-surface {
+  background-color: #fefcf9;
+  background-color: var(--surface);
+  border: 1px solid var(--border-warm);
+  isolation: isolate;
+  box-shadow: 0 24px 60px -12px oklch(0.18 0.02 255 / 26%), 0 8px 20px -6px oklch(0.18 0.02 255 / 12%);
 }
 
-.sheet-enter {
-  animation: sheetSlideUp 160ms ease-out both;
+/* ==========================================================================
+   MOTION (somente transform + opacity)
+   ========================================================================== */
+@keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes backdropOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sheetIn {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
+@keyframes sheetOut {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to { opacity: 0; transform: translate3d(0, 16px, 0); }
+}
+@keyframes sheetInDesktop {
+  from { opacity: 0; transform: scale(0.98) translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+}
+@keyframes sheetOutDesktop {
+  from { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+  to { opacity: 0; transform: scale(0.98) translate3d(0, 6px, 0); }
+}
+
+.modal-backdrop-enter { animation: backdropIn 150ms ease-out both; }
+.modal-backdrop-exit { animation: backdropOut 130ms ease-out both; }
+.sheet-enter { animation: sheetIn var(--dur-sheet) ease-out both; }
+.sheet-exit { animation: sheetOut 130ms ease-out both; }
+@media (min-width: 768px) {
+  .sheet-enter { animation-name: sheetInDesktop; }
+  .sheet-exit { animation-name: sheetOutDesktop; }
+}
+
+@keyframes editorialReveal {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.hero-reveal {
+  animation: editorialReveal var(--dur-editorial) var(--ease-editorial) var(--delay, 0ms) both;
+}
+
+.reveal-item {
+  transition: opacity var(--dur-editorial) var(--ease-editorial) var(--reveal-delay, 0ms),
+    transform var(--dur-editorial) var(--ease-editorial) var(--reveal-delay, 0ms);
+}
+.reveal-item[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+}
+.reveal-item[data-reveal="visible"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@keyframes barGrowX {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.bar-grow-x {
+  transform-origin: left;
+  animation: barGrowX 540ms var(--ease-editorial) var(--bar-delay, 0ms) both;
+}
+.bar-reveal {
+  transform-origin: left;
+  transform: scaleX(1);
+  transition: transform var(--dur-bar) var(--ease-editorial) var(--bar-delay, 120ms);
+}
+[data-reveal="hidden"] .bar-reveal { transform: scaleX(0); }
+[data-reveal="visible"] .bar-reveal { transform: scaleX(1); }
+
+@keyframes filterFade {
+  from { opacity: 0.35; transform: translate3d(0, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.filter-fade { animation: filterFade 150ms ease-out both; }
+
+.collapse-row {
+  display: grid;
+  transition: grid-template-rows 180ms ease-out, opacity 180ms ease-out;
+}
+.collapse-row[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.collapse-row[data-open="false"] { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -316,9 +405,12 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
   }
+  .reveal-item[data-reveal="hidden"] { opacity: 1 !important; transform: none !important; }
+  [data-reveal="hidden"] .bar-reveal { transform: scaleX(1) !important; }
 }
-
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -329,4 +421,24 @@ body {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Alvos de toque >= 44px em telas de toque / mobile */
+@media (max-width: 1023px) {
+  .btn-brand,
+  .btn-ghost,
+  .btn-tonal,
+  .btn-ink,
+  .btn-zap,
+  button.badge-pronto,
+  button.badge-entregue {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  header a,
+  footer a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
 }

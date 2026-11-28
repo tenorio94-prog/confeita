@@ -25,6 +25,7 @@ import type { ProductDTO, TenantDTO } from "@/lib/types";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { CustomSelect } from "./ui/CustomSelect";
 import { PtBrDateField, PtBrTimeField } from "./ui/PtBrDateTimeFields";
+import { RevealOnScroll } from "./ui/RevealOnScroll";
 
 interface PublicCatalogProps {
   tenant: TenantDTO;
@@ -88,12 +89,33 @@ export function PublicCatalog({
 
   function handleCopyConfirmation() {
     if (!initialConfirmation) return;
-    navigator.clipboard
-      ?.writeText(initialConfirmation.whatsappMessage)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1800);
-      });
+    const text = initialConfirmation.whatsappMessage;
+    const done = () => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text: string, done: () => void) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      done();
+    } catch {
+      /* noop */
+    }
+    document.body.removeChild(ta);
   }
 
   // Dynamic tenant brand color override on the storefront wrapper
@@ -204,7 +226,7 @@ export function PublicCatalog({
                   key={cat}
                   href={href}
                   onClick={() => setCategory(cat)}
-                  className={`min-h-[44px] inline-flex items-center text-sm cursor-pointer whitespace-nowrap border-b-2 transition-colors ${
+                  className={`min-h-[44px] inline-flex items-center text-sm cursor-pointer whitespace-nowrap border-b-2 transition-colors duration-150 ease-out ${
                     active
                       ? "border-[var(--brand)] text-[var(--ink)] font-bold"
                       : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)] font-medium"
@@ -218,8 +240,11 @@ export function PublicCatalog({
         </div>
 
         {/* Editorial Menu Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
-          {filteredProducts.map((p) => {
+        <div
+          key={category}
+          className="filter-fade grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6"
+        >
+          {filteredProducts.map((p, idx) => {
             const minPrice = Math.min(
               ...p.sizes.map((s) => p.basePrice + s.delta)
             );
@@ -228,15 +253,17 @@ export function PublicCatalog({
                 ? `/${tenant.slug}?cat=${encodeURIComponent(category)}&product=${p.id}`
                 : `/${tenant.slug}?product=${p.id}`;
             return (
-              <article
+              <RevealOnScroll
                 key={p.id}
-                className="surface-card rounded-2xl overflow-hidden flex flex-col hover:border-[var(--border-input)] transition-all group"
+                as="article"
+                delay={(idx % 4) * 60}
+                className="surface-card rounded-2xl overflow-hidden flex flex-col hover:border-[var(--border-input)] hover:shadow-[0_10px_26px_-10px_oklch(0.22_0.02_255_/_14%)] group"
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--surface-subtle)]">
                   <img
                     src={p.imageUrl}
                     alt={p.name}
-                    className="w-full h-full object-cover ring-1 ring-black/5 group-hover:scale-[1.02] transition-transform duration-200"
+                    className="w-full h-full object-cover ring-1 ring-black/5 group-hover:scale-[1.03] transition-transform duration-[350ms] ease-out"
                   />
                 </div>
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
@@ -275,7 +302,7 @@ export function PublicCatalog({
                     </Link>
                   </div>
                 </div>
-              </article>
+              </RevealOnScroll>
             );
           })}
         </div>
@@ -320,7 +347,7 @@ export function PublicCatalog({
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
                   disabled={qty <= 1}
                   aria-label="Diminuir quantidade"
-                  className="btn-ghost w-11 h-11 rounded-full inline-flex items-center justify-center cursor-pointer"
+                  className="btn-ghost w-11 h-11 rounded-full inline-flex items-center justify-center cursor-pointer active:scale-[0.97] transition-transform duration-[120ms] ease-out"
                 >
                   <Minus className="w-4 h-4" />
                 </button>
@@ -332,7 +359,7 @@ export function PublicCatalog({
                   onClick={() => setQty((q) => Math.min(20, q + 1))}
                   disabled={qty >= 20}
                   aria-label="Aumentar quantidade"
-                  className="btn-ghost w-11 h-11 rounded-full inline-flex items-center justify-center cursor-pointer"
+                  className="btn-ghost w-11 h-11 rounded-full inline-flex items-center justify-center cursor-pointer active:scale-[0.97] transition-transform duration-[120ms] ease-out"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -506,21 +533,29 @@ export function PublicCatalog({
               </div>
             )}
 
-            {deliveryType === "entrega" && (
-              <div>
-                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-                  Endereço para entrega
-                </label>
-                <input
-                  type="text"
-                  name="address"
-                  required
-                  placeholder="Rua, número, complemento e bairro"
-                  className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
-                />
+            <div
+              className="collapse-row"
+              data-open={deliveryType === "entrega" ? "true" : "false"}
+              aria-hidden={deliveryType !== "entrega"}
+              style={{ gridTemplateRows: deliveryType === "entrega" ? "1fr" : "0fr" }}
+            >
+              <div className="overflow-hidden min-h-0">
+                <div className="pb-0.5">
+                  <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                    Endereço para entrega
+                  </label>
+                  <input
+                    type="text"
+                    name="address"
+                    required={deliveryType === "entrega"}
+                    disabled={deliveryType !== "entrega"}
+                    tabIndex={deliveryType === "entrega" ? 0 : -1}
+                    placeholder="Rua, número, complemento e bairro"
+                    className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
+                  />
+                </div>
               </div>
-            )}
-          </div>
+            </div>          </div>
         </BottomSheetModal>
       )}
 
@@ -543,11 +578,15 @@ export function PublicCatalog({
                 <button
                   type="button"
                   onClick={handleCopyConfirmation}
-                  className="btn-ghost px-3.5 min-h-[42px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5"
+                  className={`px-3.5 min-h-[44px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-colors duration-150 ease-out ${
+                    copied
+                      ? "bg-[var(--success-soft)] text-[var(--success)] border-[1.5px] border-[var(--success)]/35"
+                      : "btn-ghost"
+                  }`}
                 >
                   {copied ? (
                     <>
-                      <Check className="w-3.5 h-3.5" /> Copiado!
+                      <Check className="w-3.5 h-3.5" /> Copiado
                     </>
                   ) : (
                     <>

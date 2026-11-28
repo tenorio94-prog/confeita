@@ -164,8 +164,8 @@ export function NewOrderModal({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div className="sm:col-span-5">
           <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
             Data (DD/MM/AAAA)
           </label>
@@ -177,13 +177,13 @@ export function NewOrderModal({
             showQuickChips
           />
         </div>
-        <div>
+        <div className="sm:col-span-3">
           <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
             Horário (24h)
           </label>
           <PtBrTimeField name="deliveryTime" defaultValue="15:00" />
         </div>
-        <div>
+        <div className="sm:col-span-4">
           <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
             Modalidade
           </label>

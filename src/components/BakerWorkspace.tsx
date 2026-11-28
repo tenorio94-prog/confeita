@@ -695,7 +695,7 @@ export function BakerWorkspace({
                   </div>
                   <div className="w-full h-1.5 rounded-full overflow-hidden bg-[var(--surface-subtle)]">
                     <div
-                      className="h-full rounded-full"
+                      className="bar-grow-x h-full rounded-full"
                       style={{
                         width: `${paidPct}%`,
                         backgroundColor: "var(--success)",
@@ -798,11 +798,12 @@ export function BakerWorkspace({
                         </div>
                         <div className="mt-1 w-full h-1.5 rounded-full overflow-hidden bg-[var(--border-warm)]">
                           <div
-                            className="h-full rounded-full"
+                            className="bar-grow-x h-full rounded-full"
                             style={{
                               width: `${pct}%`,
                               backgroundColor: barColor,
-                            }}
+                              "--bar-delay": `${next7Days.indexOf(iso) * 35}ms`,
+                            } as React.CSSProperties}
                           />
                         </div>
                       </Link>
@@ -987,9 +988,10 @@ export function BakerWorkspace({
                                   type="submit"
                                   title={`Avançar para ${nextSt.label}`}
                                   aria-label={`Avançar ${cust.name} para ${nextSt.label}`}
-                                  className="btn-tonal px-4 min-h-[44px] sm:min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center whitespace-nowrap"
+                                  className="group/advance btn-tonal px-4 min-h-[44px] sm:min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap active:scale-[0.95]"
                                 >
                                   {nextSt.shortLabel}
+                                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/advance:translate-x-0.5" />
                                 </button>
                               </form>
                             )}
@@ -1072,7 +1074,7 @@ export function BakerWorkspace({
 
                 <div className="w-full h-2 rounded-full overflow-hidden bg-[var(--surface-subtle)]">
                   <div
-                    className="h-full rounded-full transition-all"
+                    className="bar-grow-x h-full rounded-full"
                     style={{
                       width: `${paidPct}%`,
                       backgroundColor: "var(--success)",
@@ -1396,9 +1398,9 @@ export function BakerWorkspace({
                                           type="submit"
                                           title={`Avançar para ${nextSt.label}`}
                                           aria-label={`Avançar ${cust.name} para ${nextSt.label}`}
-                                          className="btn-tonal w-9 h-9 rounded-full cursor-pointer inline-flex items-center justify-center"
+                                          className="group/advance btn-tonal w-11 h-11 sm:w-9 sm:h-9 rounded-full cursor-pointer inline-flex items-center justify-center active:scale-[0.95]"
                                         >
-                                          <ArrowRight className="w-3.5 h-3.5" />
+                                          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/advance:translate-x-0.5" />
                                         </button>
                                       </form>
                                     )}
@@ -1492,22 +1494,22 @@ export function BakerWorkspace({
 
                 {/* Desktop Lista: tabela com whitespace-nowrap */}
                 <div className="hidden md:block surface-card rounded-2xl overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[740px]">
+                  <table className="w-full text-left border-collapse min-w-[720px] lg:min-w-0">
                     <thead>
                       <tr className="border-b border-[var(--border-warm)] text-xs text-[var(--ink-muted)]">
-                        <th className="py-3 px-4 font-bold whitespace-nowrap">
+                        <th className="py-3 pl-4 pr-2.5 xl:px-3 xl:pl-4 font-bold whitespace-nowrap">
                           Código
                         </th>
-                        <th className="py-3 px-4 font-bold">Cliente</th>
-                        <th className="py-3 px-4 font-bold">Itens</th>
-                        <th className="py-3 px-4 font-bold whitespace-nowrap">
+                        <th className="py-3 px-2.5 xl:px-3 font-bold">Cliente</th>
+                        <th className="py-3 px-2.5 xl:px-3 font-bold">Itens</th>
+                        <th className="py-3 px-2.5 xl:px-3 font-bold whitespace-nowrap">
                           Data / Hora
                         </th>
-                        <th className="py-3 px-4 font-bold">Status</th>
-                        <th className="py-3 px-4 font-bold text-right whitespace-nowrap">
+                        <th className="py-3 px-2.5 xl:px-3 font-bold">Status</th>
+                        <th className="py-3 px-2.5 xl:px-3 font-bold text-right whitespace-nowrap">
                           Total / Saldo
                         </th>
-                        <th className="py-3 px-4 font-bold text-right">
+                        <th className="py-3 pl-2.5 pr-4 xl:pl-3 font-bold text-right whitespace-nowrap">
                           Ação
                         </th>
                       </tr>
@@ -1527,23 +1529,23 @@ export function BakerWorkspace({
                             key={o.id}
                             className="hover:bg-[var(--bg-page)]/60 transition-colors"
                           >
-                            <td className="py-3 px-4 text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
+                            <td className="py-3 pl-4 pr-2.5 xl:px-3 xl:pl-4 text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
                               {o.code}
                             </td>
-                            <td className="py-3 px-4">
-                              <div className="font-bold whitespace-nowrap">
+                            <td className="py-3 px-2.5 xl:px-3 max-w-[155px] xl:max-w-[185px]">
+                              <div className="font-bold truncate">
                                 {c.name}
                               </div>
                               <div className="text-xs text-[var(--ink-muted)] tabular-nums whitespace-nowrap">
                                 {c.phone}
                               </div>
                             </td>
-                            <td className="py-3 px-4 text-xs max-w-[240px] truncate">
+                            <td className="py-3 px-2.5 xl:px-3 text-xs max-w-[155px] xl:max-w-[210px] truncate">
                               {o.items
                                 .map((i) => `${i.quantity}x ${i.itemName}`)
                                 .join(", ")}
                             </td>
-                            <td className="py-3 px-4 text-xs tabular-nums whitespace-nowrap">
+                            <td className="py-3 px-2.5 xl:px-3 text-xs tabular-nums whitespace-nowrap">
                               <div className="font-bold">
                                 {formatDateBR(o.deliveryDate)} · {o.deliveryTime}
                               </div>
@@ -1553,10 +1555,10 @@ export function BakerWorkspace({
                                   : "Retirada"}
                               </div>
                             </td>
-                            <td className="py-3 px-4 whitespace-nowrap">
+                            <td className="py-3 px-2.5 xl:px-3 whitespace-nowrap">
                               <StatusBadge status={o.status} />
                             </td>
-                            <td className="py-3 px-4 text-right tabular-nums whitespace-nowrap">
+                            <td className="py-3 px-2.5 xl:px-3 text-right tabular-nums whitespace-nowrap">
                               <div className="font-bold">
                                 {formatBRL(o.totalAmount)}
                               </div>
@@ -1570,7 +1572,7 @@ export function BakerWorkspace({
                                 {bal > 0 ? `Falta ${formatBRL(bal)}` : "Pago"}
                               </div>
                             </td>
-                            <td className="py-3 px-4 text-right whitespace-nowrap">
+                            <td className="py-3 pl-2.5 pr-4 xl:pl-3 text-right whitespace-nowrap">
                               <Link
                                 href={orderHref}
                                 onClick={() => setActiveOrderId(o.id)}
@@ -1776,28 +1778,28 @@ export function BakerWorkspace({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-4 py-1">
+                      <div className="grid grid-cols-[minmax(0,0.72fr)_minmax(0,1.18fr)_minmax(0,1.1fr)] sm:grid-cols-3 gap-3.5 sm:gap-5 py-1">
                         <div>
                           <div className="text-xs text-[var(--ink-muted)]">
                             Encomendas
                           </div>
-                          <div className="font-display text-2xl font-semibold mt-0.5 tabular-nums">
+                          <div className="font-display text-xl sm:text-2xl font-semibold mt-0.5 tabular-nums leading-tight">
                             {custOrders.length}
                           </div>
                         </div>
-                        <div>
-                          <div className="text-xs text-[var(--ink-muted)]">
+                        <div className="border-l border-[var(--border-warm)] pl-3 sm:border-l-0 sm:pl-0">
+                          <div className="text-xs text-[var(--ink-muted)] whitespace-nowrap">
                             Total Gasto
                           </div>
-                          <div className="font-display text-xl sm:text-2xl font-semibold mt-0.5 tabular-nums">
+                          <div className="font-display text-[17px] sm:text-2xl font-semibold mt-0.5 tabular-nums whitespace-nowrap leading-tight">
                             {formatBRL(ltv)}
                           </div>
                         </div>
-                        <div>
-                          <div className="text-xs text-[var(--ink-muted)]">
+                        <div className="border-l border-[var(--border-warm)] pl-3 sm:border-l-0 sm:pl-0">
+                          <div className="text-xs text-[var(--ink-muted)] whitespace-nowrap">
                             Ticket Médio
                           </div>
-                          <div className="font-display text-xl sm:text-2xl font-semibold mt-0.5 tabular-nums">
+                          <div className="font-display text-[17px] sm:text-2xl font-semibold mt-0.5 tabular-nums whitespace-nowrap leading-tight">
                             {formatBRL(avg)}
                           </div>
                         </div>

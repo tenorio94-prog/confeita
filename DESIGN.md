@@ -63,13 +63,33 @@ Todo botão, input, select customizado, aba, chip de filtro e card clicável imp
 
 ---
 
-## 5. Motion Funcional
+## 5. Motion (Funcional no painel, Editorial na Landing/Vitrine)
 
-- Transições e entradas de sheet/popover entre **`120ms` e `180ms`** com `ease-out`.
-- Respeitar `@media (prefers-reduced-motion: reduce)` desabilitando animações e transições.
+**Regra técnica:** animar **apenas `transform` e `opacity`** (zero layout shift). CSS puro + `IntersectionObserver` leve; nenhuma dependência de motion.
+
+| Token | Valor | Uso |
+| :--- | :--- | :--- |
+| `--ease-editorial` | `cubic-bezier(0.22, 1, 0.36, 1)` | Reveals da Landing/Vitrine, barras |
+| `--ease-ui` | `cubic-bezier(0.2, 0, 0, 1)` | Micro-interações de UI |
+| `--dur-fast` | `140ms` | Hover/active, troca de estado |
+| `--dur-sheet` | `165ms` | Entrada de bottom sheet / modal |
+| `--dur-editorial` | `560ms` | Hero e scroll reveal (`translateY 14px → 0` + `opacity`) |
+| `--dur-bar` | `680ms` | Barras `scaleX(0 → 1)` |
+
+### Classes utilitárias (`globals.css`)
+- `.hero-reveal` (`--delay`): entrada coreografada do Hero, stagger 60–80ms.
+- `.reveal-item` + `RevealOnScroll`: scroll reveal **uma única vez** (`threshold 0.14`); SSR renderiza visível, só esconde o que está abaixo da dobra e possui fallback de `scroll` — nunca deixa elemento preso em `opacity: 0`. Stagger de 60ms entre irmãos.
+- `.bar-reveal` / `.bar-grow-x` (`--bar-delay`): barras de capacidade e caixa (`scaleX`, origem à esquerda).
+- `HeroParallaxCard`: parallax do card flutuante, amplitude **-14px … +14px**, apenas `>= 1024px`, via `requestAnimationFrame` + `translate3d`.
+- `.filter-fade` (150ms): troca de categoria na vitrine. `.collapse-row`: campo condicional (ex.: endereço) por `grid-template-rows` + `opacity` (180ms).
+- `.modal-backdrop-enter/exit` (150/130ms) e `.sheet-enter/exit` (mobile: slide-up 16px; desktop: `scale(0.98 → 1)`).
+
+### Regras
+- **Painel (`/painel`, `/mobile`): sem scroll reveal em listas e formulários.** Somente micro-interações 120–180ms, barras e feedback tátil (`active:scale-[0.95–0.97]`, `✓ Copiado` por 2s).
+- **Modais 100% opacos:** `.modal-surface` (`--surface` sólido) sobre `.modal-backdrop`; nunca vazar o fundo.
+- `@media (prefers-reduced-motion: reduce)`: desativa animações/transições, remove deslocamentos e parallax; reveals ficam visíveis.
 
 ---
-
 ## 6. Regras Negativas (Anti-Slop)
 
 1. **Proibido** borda superior espessa decorativa repetitiva (`border-top: 3px solid ...`).
