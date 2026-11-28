@@ -1,39 +1,33 @@
-// Schema Prisma SaaS-ready para o Confeita
-// Para migrar para PostgreSQL / Supabase:
-// 1. Altere `provider = "sqlite"` para `provider = "postgresql"`
-// 2. Atualize DATABASE_URL no .env para a connection string do Postgres
-
 generator client {
   provider = "prisma-client-js"
 }
 
+// Começa simples em SQLite local.
+// Para escalar em produção (Supabase / Neon), basta mudar provider para "postgresql".
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
 model Tenant {
-  id              String   @id @default(cuid())
+  id              String     @id @default(cuid())
   name            String
-  slug            String   @unique
-  bio             String   @default("")
+  slug            String     @unique
+  bio             String     @default("")
   whatsapp        String
-  pixKey          String   @default("")
-  primaryColor    String   @default("#8E2A48")
-  dailyOrderLimit Int      @default(5)
-  minLeadHours    Int      @default(48)
-  deliveryFee     Float    @default(18)
-  nextOrderSeq    Int      @default(1001)
-  coverImageUrl   String   @default("/images/atelier-cover.png")
-  avatarImageUrl  String   @default("/images/marina-portrait.png")
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  pixKey          String
+  primaryColor    String     @default("#8E2A48")
+  dailyOrderLimit Int        @default(5)
+  minLeadHours    Int        @default(48)
+  deliveryFee     Float      @default(18)
+  nextOrderSeq    Int        @default(1049)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 
-  users      User[]
-  customers  Customer[]
-  products   Product[]
-  orders     Order[]
-  orderItems OrderItem[]
+  users     User[]
+  customers Customer[]
+  products  Product[]
+  orders    Order[]
 }
 
 model User {
@@ -41,7 +35,7 @@ model User {
   tenantId  String
   name      String
   email     String   @unique
-  role      String   @default("owner")
+  role      String   @default("OWNER") // OWNER | STAFF
   createdAt DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -53,12 +47,10 @@ model Customer {
   id        String   @id @default(cuid())
   tenantId  String
   name      String
-  whatsapp  String
-  email     String?
-  tags      String   @default("")
-  birthday  String?
+  phone     String
   address   String   @default("")
-  allergies String   @default("")
+  birthday  String   @default("") // YYYY-MM-DD
+  tagsJson  String   @default("[]")
   notes     String   @default("")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -67,20 +59,20 @@ model Customer {
   orders Order[]
 
   @@index([tenantId])
-  @@index([tenantId, whatsapp])
 }
 
 model Product {
   id           String   @id @default(cuid())
   tenantId     String
   name         String
-  description  String   @default("")
   category     String
-  imageUrl     String
+  description  String   @default("")
+  imageUrl     String   @default("/images/bolo-artesanal.jpg")
   basePrice    Float
   customizable Boolean  @default(true)
   sizesJson    String   @default("[]")
   active       Boolean  @default(true)
+  sortOrder    Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -88,7 +80,6 @@ model Product {
   orderItems OrderItem[]
 
   @@index([tenantId])
-  @@index([tenantId, active])
 }
 
 model Order {
@@ -98,12 +89,13 @@ model Order {
   code         String
   status       String   @default("orcamento") // orcamento | confirmado | producao | pronto | entregue
   deliveryDate String   // YYYY-MM-DD
-  deliveryTime String   @default("14:00")
+  deliveryTime String   // HH:mm
   deliveryType String   @default("retirada") // retirada | entrega
+  address      String   @default("")
   totalAmount  Float
   depositPaid  Float    @default(0)
   notes        String   @default("")
-  source       String   @default("painel") // painel | catalogo
+  source       String   @default("painel") // painel | catalogo | whatsapp
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -113,23 +105,21 @@ model Order {
 
   @@unique([tenantId, code])
   @@index([tenantId, deliveryDate])
-  @@index([tenantId, status])
+  @@index([customerId])
 }
 
 model OrderItem {
   id                String  @id @default(cuid())
-  tenantId          String
   orderId           String
   productId         String?
-  productName       String
+  itemName          String
+  sizeLabel         String  @default("Padrão")
   quantity          Int     @default(1)
   unitPrice         Float
   customizationJson String  @default("{}")
 
-  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
 
-  @@index([tenantId])
   @@index([orderId])
 }

@@ -1,73 +1,46 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { getActiveTenant, serializeTenant } from "@/lib/tenant";
 
-const patchTenantSchema = z.object({
-  id: z.string().optional(),
+const updateTenantSchema = z.object({
   name: z.string().min(2).optional(),
   slug: z
     .string()
-    .min(3)
-    .regex(/^[a-z0-9-]+$/, "Use apenas letras minúsculas, números e hífen.")
+    .min(2)
+    .regex(/^[a-z0-9-]+$/, "O slug deve conter apenas letras minúsculas, números e hífens.")
     .optional(),
   bio: z.string().optional(),
   whatsapp: z.string().min(8).optional(),
-  pixKey: z.string().optional(),
-  primaryColor: z
-    .string()
-    .regex(/^#[0-9a-fA-F]{6}$/)
-    .optional(),
-  dailyOrderLimit: z.number().int().min(1).max(50).optional(),
-  minLeadHours: z.number().int().min(0).max(360).optional(),
+  pixKey: z.string().min(3).optional(),
+  primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  dailyOrderLimit: z.number().int().min(1).max(100).optional(),
+  minLeadHours: z.number().int().min(1).max(336).optional(),
   deliveryFee: z.number().min(0).optional(),
 });
 
 export async function PATCH(request: Request) {
   try {
     const body = await request.json();
-    const parsed = patchTenantSchema.safeParse(body);
-
+    const parsed = updateTenantSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Dados inválidos", details: parsed.error.flatten() },
+        { error: "Verifique os campos de configuração.", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
 
-    const { id, ...updates } = parsed.data;
-    const current = id
-      ? await prisma.tenant.findUnique({ where: { id } })
-      : await prisma.tenant.findFirst({ orderBy: { createdAt: "asc" } });
-
-    if (!current) {
-      return NextResponse.json(
-        { error: "Confeitaria não encontrada." },
-        { status: 404 }
-      );
-    }
-
-    if (updates.slug && updates.slug !== current.slug) {
-      const collision = await prisma.tenant.findUnique({
-        where: { slug: updates.slug },
-      });
-      if (collision) {
-        return NextResponse.json(
-          { error: "Esse link de catálogo já está em uso." },
-          { status: 409 }
-        );
-      }
-    }
-
-    const tenant = await prisma.tenant.update({
-      where: { id: current.id },
-      data: updates,
+    const tenant = await getActiveTenant();
+    const updated = await prisma.tenant.update({
+      where: { id: tenant.id },
+      data: parsed.data,
     });
 
-    return NextResponse.json({ tenant });
-  } catch (error) {
-    console.error("PATCH /api/tenant error:", error);
+    return NextResponse.json({ tenant: serializeTenant(updated) });
+  } catch (err) {
+    console.error("PATCH /api/tenant error:", err);
     return NextResponse.json(
-      { error: "Erro ao atualizar configurações da loja." },
+      { error: "Erro ao salvar configurações (verifique se o slug já está em uso)." },
       { status: 500 }
     );
   }

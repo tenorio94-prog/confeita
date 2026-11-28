@@ -1,71 +1,51 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-
-const orderItemInputSchema = z.object({
-  productId: z.string().nullable().optional(),
-  productName: z.string().min(1),
-  quantity: z.number().int().min(1).default(1),
-  unitPrice: z.number().min(0),
-  customizationJson: z.string().optional().default("{}"),
-});
+import { getActiveTenant, serializeOrder } from "@/lib/tenant";
 
 const createOrderSchema = z.object({
-  tenantId: z.string().optional(),
-  customerId: z.string().optional(),
-  newCustomer: z
-    .object({
-      name: z.string().min(2),
-      whatsapp: z.string().min(8),
-      address: z.string().optional().default(""),
-      allergies: z.string().optional().default(""),
-    })
-    .optional(),
-  status: z
-    .enum(["orcamento", "confirmado", "producao", "pronto", "entregue"])
-    .optional()
-    .default("orcamento"),
-  deliveryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  deliveryTime: z.string().default("14:00"),
-  deliveryType: z.enum(["retirada", "entrega"]).default("retirada"),
-  totalAmount: z.number().min(0),
+  customerId: z.string().min(1),
+  deliveryDate: z.string().min(8),
+  deliveryTime: z.string().min(4),
+  deliveryType: z.enum(["retirada", "entrega"]),
+  address: z.string().optional().default(""),
+  totalAmount: z.number().positive(),
   depositPaid: z.number().min(0).optional().default(0),
   notes: z.string().optional().default(""),
-  source: z.enum(["painel", "catalogo"]).optional().default("painel"),
-  items: z.array(orderItemInputSchema).min(1),
+  source: z.enum(["painel", "whatsapp", "catalogo"]).optional().default("painel"),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().nullable().optional(),
+        itemName: z.string().min(1),
+        sizeLabel: z.string().optional().default("Padrão"),
+        quantity: z.number().int().positive().default(1),
+        unitPrice: z.number().min(0),
+        customization: z
+          .object({
+            massa: z.string().optional(),
+            recheio: z.string().optional(),
+            tema: z.string().optional(),
+          })
+          .optional()
+          .default({}),
+      })
+    )
+    .min(1),
 });
 
 export async function GET() {
   try {
-    const tenant = await prisma.tenant.findFirst({
-      orderBy: { createdAt: "asc" },
-    });
-    if (!tenant) {
-      return NextResponse.json({ orders: [] });
-    }
-
+    const tenant = await getActiveTenant();
     const orders = await prisma.order.findMany({
       where: { tenantId: tenant.id },
-      include: {
-        customer: true,
-        items: {
-          include: {
-            product: {
-              select: { id: true, imageUrl: true, category: true },
-            },
-          },
-        },
-      },
+      include: { items: true },
       orderBy: [{ deliveryDate: "asc" }, { deliveryTime: "asc" }],
     });
-
-    return NextResponse.json({ orders });
-  } catch (error) {
-    console.error("GET /api/orders error:", error);
-    return NextResponse.json(
-      { error: "Erro ao listar encomendas." },
-      { status: 500 }
-    );
+    return NextResponse.json({ orders: orders.map(serializeOrder) });
+  } catch (err) {
+    console.error("GET /api/orders error:", err);
+    return NextResponse.json({ error: "Erro ao listar encomendas." }, { status: 500 });
   }
 }
 
@@ -73,103 +53,65 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const parsed = createOrderSchema.safeParse(body);
-
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Dados inválidos", details: parsed.error.flatten() },
+        { error: "Dados inválidos para criar encomenda.", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
 
+    const tenant = await getActiveTenant();
     const data = parsed.data;
-    const tenant = data.tenantId
-      ? await prisma.tenant.findUnique({ where: { id: data.tenantId } })
-      : await prisma.tenant.findFirst({ orderBy: { createdAt: "asc" } });
 
-    if (!tenant) {
-      return NextResponse.json(
-        { error: "Confeitaria não encontrada." },
-        { status: 404 }
-      );
+    const customer = await prisma.customer.findFirst({
+      where: { id: data.customerId, tenantId: tenant.id },
+    });
+    if (!customer) {
+      return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
     }
 
-    const order = await prisma.$transaction(async (tx) => {
-      let customerId = data.customerId;
-
-      if (!customerId && data.newCustomer) {
-        const createdCustomer = await tx.customer.create({
-          data: {
-            tenantId: tenant.id,
-            name: data.newCustomer.name.trim(),
-            whatsapp: data.newCustomer.whatsapp.trim(),
-            address: data.newCustomer.address ?? "",
-            allergies: data.newCustomer.allergies ?? "",
-          },
-        });
-        customerId = createdCustomer.id;
-      }
-
-      if (!customerId) {
-        throw new Error("CUSTOMER_REQUIRED");
-      }
-
+    const created = await prisma.$transaction(async (tx) => {
       const updatedTenant = await tx.tenant.update({
         where: { id: tenant.id },
         data: { nextOrderSeq: { increment: 1 } },
       });
-
-      const seqNumber = updatedTenant.nextOrderSeq - 1;
-      const code = `#CF-${seqNumber}`;
+      const code = `#CF-${updatedTenant.nextOrderSeq - 1}`;
 
       return tx.order.create({
         data: {
           tenantId: tenant.id,
-          customerId,
+          customerId: customer.id,
           code,
-          status: data.status,
+          status: data.depositPaid > 0 ? "confirmado" : "orcamento",
           deliveryDate: data.deliveryDate,
           deliveryTime: data.deliveryTime,
           deliveryType: data.deliveryType,
+          address:
+            data.deliveryType === "entrega"
+              ? data.address || customer.address || "Endereço a confirmar"
+              : "Retirada no Ateliê",
           totalAmount: data.totalAmount,
-          depositPaid: data.depositPaid,
+          depositPaid: Math.min(data.totalAmount, data.depositPaid),
           notes: data.notes,
           source: data.source,
           items: {
-            create: data.items.map((item) => ({
-              tenantId: tenant.id,
-              productId: item.productId || null,
-              productName: item.productName,
-              quantity: item.quantity,
-              unitPrice: item.unitPrice,
-              customizationJson: item.customizationJson || "{}",
+            create: data.items.map((it) => ({
+              productId: it.productId ?? null,
+              itemName: it.itemName,
+              sizeLabel: it.sizeLabel,
+              quantity: it.quantity,
+              unitPrice: it.unitPrice,
+              customizationJson: JSON.stringify(it.customization ?? {}),
             })),
           },
         },
-        include: {
-          customer: true,
-          items: {
-            include: {
-              product: {
-                select: { id: true, imageUrl: true, category: true },
-              },
-            },
-          },
-        },
+        include: { items: true },
       });
     });
 
-    return NextResponse.json({ order }, { status: 201 });
-  } catch (error) {
-    if (error instanceof Error && error.message === "CUSTOMER_REQUIRED") {
-      return NextResponse.json(
-        { error: "Selecione ou cadastre um cliente para a encomenda." },
-        { status: 400 }
-      );
-    }
-    console.error("POST /api/orders error:", error);
-    return NextResponse.json(
-      { error: "Erro ao criar encomenda." },
-      { status: 500 }
-    );
+    return NextResponse.json({ order: serializeOrder(created) }, { status: 201 });
+  } catch (err) {
+    console.error("POST /api/orders error:", err);
+    return NextResponse.json({ error: "Erro ao criar encomenda." }, { status: 500 });
   }
 }

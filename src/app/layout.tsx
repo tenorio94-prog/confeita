@@ -1,32 +1,29 @@
 import type { Metadata } from "next";
-import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { Fraunces, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-fraunces",
   display: "swap",
 });
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-jakarta",
   display: "swap",
 });
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   variable: "--font-jetbrains",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Confeita — Gestão de encomendas e catálogo para confeiteiras artesanais",
+  title: "Confeita — Gestão de Encomendas & Catálogo para Confeiteiras",
   description:
-    "Organize sua agenda de entregas, histórico de clientes com restrições alimentares, sinais via Pix e catálogo boutique integrado ao WhatsApp.",
+    "Organize agenda de entregas, encomendas personalizadas, histórico de clientes e catálogo online com pedidos no WhatsApp.",
 };
 
 export default function RootLayout({
@@ -37,11 +34,9 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${fraunces.variable} ${jakarta.variable} ${jetbrains.variable}`}
+      className={`${fraunces.variable} ${jakarta.variable} ${jetbrains.variable} h-full antialiased`}
     >
-      <body className="bg-[var(--bg-linen)] text-[var(--ink)] font-sans antialiased">
-        {children}
-      </body>
+      <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
 }

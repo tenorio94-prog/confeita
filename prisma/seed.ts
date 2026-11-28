@@ -1,493 +1,537 @@
 import { PrismaClient } from "@prisma/client";
-import { addDaysISO, getTodayBrazilISO } from "../src/lib/format";
 
 const prisma = new PrismaClient();
 
-async function main() {
-  const today = getTodayBrazilISO();
+function addDaysISO(offset: number): string {
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
 
-  // Limpa dados anteriores do tenant exemplo para seed idempotente
+async function main() {
   const existing = await prisma.tenant.findUnique({
     where: { slug: "doceria-marina" },
   });
+
   if (existing) {
-    await prisma.tenant.delete({ where: { id: existing.id } });
+    console.log("Seed já aplicado para tenant:", existing.slug);
+    return;
   }
 
   const tenant = await prisma.tenant.create({
     data: {
       name: "Doceria da Marina",
       slug: "doceria-marina",
-      bio: "Confeitaria artesanal de pequenos lotes em São Paulo. Bolos espatulados com frutas frescas, bento cakes e brigadeiros de chocolate belga.",
-      whatsapp: "5511987654321",
-      pixKey: "marina@doceriadamarina.com.br",
+      bio: "Bolos artesanais, bento cakes, docinhos gourmet e kits festa feitos sob encomenda com ingredientes selecionados.",
+      whatsapp: "(11) 98765-4321",
+      pixKey: "financeiro@doceriamarina.com.br",
       primaryColor: "#8E2A48",
       dailyOrderLimit: 5,
       minLeadHours: 48,
       deliveryFee: 18,
-      nextOrderSeq: 1010,
-      coverImageUrl: "/images/atelier-cover.png",
-      avatarImageUrl: "/images/marina-portrait.png",
+      nextOrderSeq: 1050,
     },
   });
 
   await prisma.user.create({
     data: {
       tenantId: tenant.id,
-      name: "Marina Vasconcelos",
-      email: "marina@doceriadamarina.com.br",
-      role: "owner",
+      name: "Marina Oliveira",
+      email: "marina@doceriamarina.com.br",
+      role: "OWNER",
     },
   });
 
-  // 6 Produtos
-  const products = await Promise.all([
+  const [pBolo, pBento, pDocinhos, pKit, pBanoffee, pCaixa] = await Promise.all([
     prisma.product.create({
       data: {
         tenantId: tenant.id,
-        name: "Bolo Artesanal de Morangos Frescos",
+        name: "Bolo Artesanal Decorado",
+        category: "Bolos Decorados",
         description:
-          "Massa fofinha de baunilha Bourbon, recheio de brigadeiro branco com geleia artesanal de morango e cobertura em buttercream de merengue suíço.",
-        category: "Bolos",
-        imageUrl: "/images/bolo-morangos.png",
-        basePrice: 175,
+          "Massa fofinha artesanal com duas camadas generosas de recheio e cobertura em chantininho espatulado com acabamento delicado.",
+        imageUrl: "/images/bolo-artesanal.jpg",
+        basePrice: 155,
         customizable: true,
+        sortOrder: 1,
         sizesJson: JSON.stringify([
-          { label: "Aro 15cm (12 fatias)", serves: "12 fatias", price: 175 },
-          { label: "Aro 20cm (22 fatias)", serves: "22 fatias", price: 245 },
-          { label: "Aro 25cm (35 fatias)", serves: "35 fatias", price: 330 },
+          { label: "1,5 kg (15 fatias)", delta: 0 },
+          { label: "2 kg (20 fatias)", delta: 45 },
+          { label: "3 kg (30 fatias)", delta: 120 },
         ]),
-        active: true,
       },
     }),
     prisma.product.create({
       data: {
         tenantId: tenant.id,
-        name: "Bento Cake Vintage",
+        name: "Bento Cake Personalizado",
+        category: "Bolos Decorados",
         description:
-          "Mini bolo de 10cm na caixinha presenteável, decorado com trabalho delicado de bico pitanga e frase personalizada.",
-        category: "Bento Cakes",
-        imageUrl: "/images/bento-cake.png",
-        basePrice: 88,
+          "Mini bolo de 450g na caixa kraft com papel manteiga, frase personalizada e decoração minimalista em buttercream.",
+        imageUrl: "/images/bento-cake.jpg",
+        basePrice: 68,
         customizable: true,
-        sizesJson: JSON.stringify([
-          { label: "Individual (400g)", serves: "2 a 4 fatias", price: 88 },
-          { label: "Duplo (650g)", serves: "6 fatias", price: 118 },
-        ]),
-        active: true,
+        sortOrder: 2,
+        sizesJson: JSON.stringify([{ label: "450g (2 a 4 fatias)", delta: 0 }]),
       },
     }),
     prisma.product.create({
       data: {
         tenantId: tenant.id,
-        name: "Caixa de Brigadeiros Gourmet",
+        name: "Cento de Docinhos Gourmet",
+        category: "Docinhos",
         description:
-          "Seleção artesanal feita com chocolate belga Callebaut, pistache torrado, Ninho com Nutella e framboesa.",
-        category: "Doces",
-        imageUrl: "/images/brigadeiros-gourmet.png",
-        basePrice: 95,
-        customizable: true,
-        sizesJson: JSON.stringify([
-          { label: "Caixa com 20 unid.", serves: "20 doces", price: 95 },
-          { label: "Caixa com 40 unid.", serves: "40 doces", price: 178 },
-          { label: "Cento Festa (100 unid.)", serves: "100 doces", price: 390 },
-        ]),
-        active: true,
-      },
-    }),
-    prisma.product.create({
-      data: {
-        tenantId: tenant.id,
-        name: "Kit Festa Intimista",
-        description:
-          "Combo pensado para comemorações em casa: 1 bolo aro 15cm, 25 brigadeiros gourmet e 6 mini tortinhas de frutas.",
-        category: "Kits Festa",
-        imageUrl: "/images/kit-festa.png",
-        basePrice: 285,
-        customizable: true,
-        sizesJson: JSON.stringify([
-          { label: "Kit 10 pessoas", serves: "10 pessoas", price: 285 },
-          { label: "Kit 20 pessoas", serves: "20 pessoas", price: 420 },
-        ]),
-        active: true,
-      },
-    }),
-    prisma.product.create({
-      data: {
-        tenantId: tenant.id,
-        name: "Torta Banoffee Artesanal",
-        description:
-          "Base crocante de biscoito amanteigado, doce de leite cozido lentamente, bananas caramelizadas, chantilly fresco e cacau.",
-        category: "Tortas",
-        imageUrl: "/images/torta-banoffee.png",
-        basePrice: 145,
+          "Docinhos artesanais (20g cada) com até 4 sabores: Brigadeiro Belga, Pistache, Ninho c/ Avelã e Beijinho tostado.",
+        imageUrl: "/images/brigadeiros-gourmet.jpg",
+        basePrice: 140,
         customizable: false,
+        sortOrder: 3,
         sizesJson: JSON.stringify([
-          { label: "Forma 20cm (10 fatias)", serves: "10 fatias", price: 145 },
-          { label: "Forma 25cm (16 fatias)", serves: "16 fatias", price: 195 },
+          { label: "50 unidades", delta: -62 },
+          { label: "100 unidades (Cento)", delta: 0 },
+          { label: "150 unidades", delta: 65 },
         ]),
-        active: true,
       },
     }),
     prisma.product.create({
       data: {
         tenantId: tenant.id,
-        name: "Bolo Red Velvet com Frutas Vermelhas",
+        name: "Kit Festa Afetiva",
+        category: "Kits Festa",
         description:
-          "Massa aveludada de cacau suave, recheio de cream cheese frosting leve e redução de frutas vermelhas.",
-        category: "Bolos",
-        imageUrl: "/images/bolo-morangos.png",
-        basePrice: 195,
+          "Bolo decorado + cupcakes combinando + docinhos gourmet coordenados na paleta da sua comemoração.",
+        imageUrl: "/images/kit-festa.jpg",
+        basePrice: 275,
         customizable: true,
+        sortOrder: 4,
         sizesJson: JSON.stringify([
-          { label: "Aro 15cm (12 fatias)", serves: "12 fatias", price: 195 },
-          { label: "Aro 20cm (22 fatias)", serves: "22 fatias", price: 265 },
+          { label: "Kit P (até 15 pessoas)", delta: 0 },
+          { label: "Kit M (até 25 pessoas · Bolo 2,5 kg)", delta: 115 },
         ]),
-        active: true,
+      },
+    }),
+    prisma.product.create({
+      data: {
+        tenantId: tenant.id,
+        name: "Torta Banoffee na Travessa",
+        category: "Sobremesas",
+        description:
+          "Base crocante de biscoito amanteigado, doce de leite artesanal, bananas frescas e chantilly leve com toque de canela.",
+        imageUrl: "/images/torta-banoffee.jpg",
+        basePrice: 125,
+        customizable: false,
+        sortOrder: 5,
+        sizesJson: JSON.stringify([
+          { label: "Travessa M (1,2 kg)", delta: 0 },
+          { label: "Travessa G (2 kg)", delta: 55 },
+        ]),
+      },
+    }),
+    prisma.product.create({
+      data: {
+        tenantId: tenant.id,
+        name: "Caixa Presente 12 Brigadeiros",
+        category: "Docinhos",
+        description:
+          "Caixa rígida presenteável com laço de gorgurão e seleção de 12 brigadeiros gourmet.",
+        imageUrl: "/images/brigadeiros-gourmet.jpg",
+        basePrice: 46,
+        customizable: false,
+        sortOrder: 6,
+        sizesJson: JSON.stringify([
+          { label: "Caixa 12 un.", delta: 0 },
+          { label: "Caixa 24 un.", delta: 40 },
+        ]),
       },
     }),
   ]);
 
-  const [pBoloMorango, pBento, pBrigadeiro, pKitFesta, pBanoffee, pRedVelvet] =
-    products;
-
-  // 5 Clientes
-  const customers = await Promise.all([
+  const [cCamila, cLucas, cJuliana, cFernanda, cPatricia] = await Promise.all([
     prisma.customer.create({
       data: {
         tenantId: tenant.id,
-        name: "Camila Nogueira",
-        whatsapp: "11991234455",
-        email: "camila.nogueira@gmail.com",
-        tags: "VIP, Recorrente",
-        birthday: "1992-05-14",
-        address: "Rua Harmonia, 412 - Vila Madalena, SP",
-        allergies: "Sem lactose",
-        notes: "Prefere recheios menos doces e entrega sempre no período da manhã.",
+        name: "Camila Ferreira",
+        phone: "(11) 99123-4410",
+        address: "Rua Harmonia, 412 - Vila Madalena",
+        birthday: "1993-05-14",
+        tagsJson: JSON.stringify(["VIP", "Ninho c/ Morango"]),
+        notes: "Prefere pouca cor no chantininho e entregas no período da tarde.",
       },
     }),
     prisma.customer.create({
       data: {
         tenantId: tenant.id,
-        name: "Rafael Mendonça",
-        whatsapp: "11982345566",
-        email: "rafael.m@outlook.com",
-        tags: "Corporativo",
-        birthday: "1988-11-03",
-        address: "Av. Brigadeiro Faria Lima, 2100 - Pinheiros, SP",
-        allergies: "",
-        notes: "Encomenda kits para aniversariantes da equipe todo mês.",
+        name: "Lucas Andrade",
+        phone: "(11) 98455-1209",
+        address: "Av. Paulista, 1500 - Conj. 82 (Escritório)",
+        birthday: "1989-11-29",
+        tagsJson: JSON.stringify(["Corporativo"]),
+        notes: "Encomenda kits mensais para aniversariantes da equipe.",
       },
     }),
     prisma.customer.create({
       data: {
         tenantId: tenant.id,
-        name: "Beatriz Alencar",
-        whatsapp: "11973456677",
-        email: "bia.alencar@gmail.com",
-        tags: "Casamento, VIP",
-        birthday: "1995-08-22",
-        address: "Rua Oscar Freire, 980 - Jardins, SP",
-        allergies: "Alergia a amendoim",
-        notes: "Atenção redobrada com contaminação cruzada de amendoim/castanhas.",
-      },
-    }),
-    prisma.customer.create({
-      data: {
-        tenantId: tenant.id,
-        name: "Juliana Prado",
-        whatsapp: "11964567788",
-        email: "juliana.prado@uol.com.br",
-        tags: "Bento Cake",
-        birthday: "1999-02-19",
-        address: "Rua Augusta, 1520 - Consolação, SP",
-        allergies: "",
-        notes: "Sempre pede mensagens divertidas no bento cake.",
+        name: "Juliana Moura",
+        phone: "(11) 97220-8831",
+        address: "Rua Artur de Azevedo, 890 - Pinheiros",
+        birthday: "1996-08-22",
+        tagsJson: JSON.stringify(["Sem Lactose", "Fiel"]),
+        notes: "Filha Helena (4 anos) tem sensibilidade à lactose — conferir sempre.",
       },
     }),
     prisma.customer.create({
       data: {
         tenantId: tenant.id,
         name: "Fernanda Costa",
-        whatsapp: "11955678899",
-        email: "fer.costa@gmail.com",
-        tags: "Restrição",
-        birthday: "1985-12-09",
-        address: "Alameda Santos, 740 - Bela Vista, SP",
-        allergies: "Sem glúten",
-        notes: "Usa farinha de amêndoas nas massas adaptadas.",
+        phone: "(11) 96331-0944",
+        address: "Rua Fradique Coutinho, 230 - Pinheiros",
+        birthday: "1991-03-07",
+        tagsJson: JSON.stringify(["Via Catálogo"]),
+        notes: "Chegou pelo link na bio do Instagram.",
+      },
+    }),
+    prisma.customer.create({
+      data: {
+        tenantId: tenant.id,
+        name: "Patrícia Lima",
+        phone: "(11) 99801-7720",
+        address: "Alameda Santos, 710 - Jardins",
+        birthday: "1985-12-05",
+        tagsJson: JSON.stringify(["VIP", "Pistache"]),
+        notes: "Ama pistache e frutas vermelhas. Costuma retirar pessoalmente.",
       },
     }),
   ]);
 
-  const [cCamila, cRafael, cBeatriz, cJuliana, cFernanda] = customers;
+  const d0 = addDaysISO(0);
+  const d1 = addDaysISO(1);
+  const d2 = addDaysISO(2);
+  const d3 = addDaysISO(3);
+  const d5 = addDaysISO(5);
+  const dm4 = addDaysISO(-4);
+  const dm15 = addDaysISO(-15);
 
-  // 9 Encomendas com datas relativas ao dia atual
-  const ordersData = [
-    {
-      code: "#CF-1001",
-      customerId: cRafael.id,
-      status: "entregue",
-      deliveryDate: addDaysISO(today, -4),
+  await prisma.order.create({
+    data: {
+      tenantId: tenant.id,
+      customerId: cCamila.id,
+      code: "#CF-1042",
+      status: "pronto",
+      deliveryDate: d0,
+      deliveryTime: "15:00",
+      deliveryType: "entrega",
+      address: cCamila.address,
+      totalAmount: 218,
+      depositPaid: 109,
+      notes: 'Escrever "Parabéns Sofia!" em dourado. Suspiros brancos e morangos frescos.',
+      source: "painel",
+      items: {
+        create: [
+          {
+            productId: pBolo.id,
+            itemName: pBolo.name,
+            sizeLabel: "2 kg (20 fatias)",
+            quantity: 1,
+            unitPrice: 200,
+            customizationJson: JSON.stringify({
+              massa: "Baunilha Amanteigada",
+              recheio: "Ninho com Morango Fresco",
+              tema: "Jardim delicado com morangos e suspiros",
+            }),
+          },
+        ],
+      },
+    },
+  });
+
+  await prisma.order.create({
+    data: {
+      tenantId: tenant.id,
+      customerId: cPatricia.id,
+      code: "#CF-1043",
+      status: "producao",
+      deliveryDate: d0,
+      deliveryTime: "17:30",
+      deliveryType: "retirada",
+      address: "Retirada no Ateliê",
+      totalAmount: 201,
+      depositPaid: 100,
+      notes: "Decorar com pistache triturado nas laterais.",
+      source: "whatsapp",
+      items: {
+        create: [
+          {
+            productId: pBolo.id,
+            itemName: pBolo.name,
+            sizeLabel: "1,5 kg (15 fatias)",
+            quantity: 1,
+            unitPrice: 155,
+            customizationJson: JSON.stringify({
+              massa: "Pistache",
+              recheio: "Creme de Pistache",
+              tema: "Minimalista verde sálvia",
+            }),
+          },
+          {
+            productId: pCaixa.id,
+            itemName: pCaixa.name,
+            sizeLabel: "Caixa 12 un.",
+            quantity: 1,
+            unitPrice: 46,
+            customizationJson: JSON.stringify({ tema: "Laço creme" }),
+          },
+        ],
+      },
+    },
+  });
+
+  await prisma.order.create({
+    data: {
+      tenantId: tenant.id,
+      customerId: cLucas.id,
+      code: "#CF-1044",
+      status: "confirmado",
+      deliveryDate: d1,
       deliveryTime: "10:30",
       deliveryType: "entrega",
-      totalAmount: 285,
-      depositPaid: 285,
-      notes: "Nota fiscal enviada por e-mail.",
+      address: cLucas.address,
+      totalAmount: 408,
+      depositPaid: 204,
+      notes: "Aniversariantes do mês. Entregar na recepção aos cuidados de Lucas.",
       source: "painel",
-      items: [
-        {
-          productId: pKitFesta.id,
-          productName: pKitFesta.name,
-          quantity: 1,
-          unitPrice: 285,
-          customizationJson: JSON.stringify({
-            tamanho: "Kit 10 pessoas",
-            massa: "Baunilha",
-            recheio: "Ninho com Morango",
-            tema: "Corporativo Minimalista",
-          }),
-        },
-      ],
+      items: {
+        create: [
+          {
+            productId: pKit.id,
+            itemName: pKit.name,
+            sizeLabel: "Kit M (até 25 pessoas · Bolo 2,5 kg)",
+            quantity: 1,
+            unitPrice: 390,
+            customizationJson: JSON.stringify({
+              massa: "Chocolate 50% Cacau",
+              recheio: "Brigadeiro Belga Meio Amargo",
+              tema: "Corporativo clean com framboesas",
+            }),
+          },
+        ],
+      },
     },
-    {
-      code: "#CF-1002",
-      customerId: cCamila.id,
-      status: "entregue",
-      deliveryDate: addDaysISO(today, -2),
-      deliveryTime: "15:00",
-      deliveryType: "retirada",
-      totalAmount: 145,
-      depositPaid: 145,
-      notes: "Adaptado com creme vegetal.",
-      source: "catalogo",
-      items: [
-        {
-          productId: pBanoffee.id,
-          productName: pBanoffee.name,
-          quantity: 1,
-          unitPrice: 145,
-          customizationJson: JSON.stringify({
-            tamanho: "Forma 20cm (10 fatias)",
-          }),
-        },
-      ],
-    },
-    {
-      code: "#CF-1003",
-      customerId: cJuliana.id,
-      status: "pronto",
-      deliveryDate: today,
-      deliveryTime: "11:00",
-      deliveryType: "retirada",
-      totalAmount: 88,
-      depositPaid: 44,
-      notes: "Escrever no topo: 'Sobrevivemos a mais um ano!'",
-      source: "catalogo",
-      items: [
-        {
-          productId: pBento.id,
-          productName: pBento.name,
-          quantity: 1,
-          unitPrice: 88,
-          customizationJson: JSON.stringify({
-            tamanho: "Individual (400g)",
-            massa: "Chocolate 50%",
-            recheio: "Brigadeiro Belga",
-            tema: "Vintage Creme + Cerejas",
-          }),
-        },
-      ],
-    },
-    {
-      code: "#CF-1004",
-      customerId: cCamila.id,
-      status: "producao",
-      deliveryDate: today,
-      deliveryTime: "14:30",
-      deliveryType: "entrega",
-      totalAmount: 263,
-      depositPaid: 131.5,
-      notes: "Usar manteiga sem lactose no buttercream e leite zero lactose no recheio.",
-      source: "painel",
-      items: [
-        {
-          productId: pBoloMorango.id,
-          productName: pBoloMorango.name,
-          quantity: 1,
-          unitPrice: 245,
-          customizationJson: JSON.stringify({
-            tamanho: "Aro 20cm (22 fatias)",
-            massa: "Baunilha Bourbon",
-            recheio: "Creme Branco + Morangos",
-            tema: "Floral Rústico",
-          }),
-        },
-      ],
-    },
-    {
-      code: "#CF-1005",
-      customerId: cBeatriz.id,
-      status: "confirmado",
-      deliveryDate: today,
-      deliveryTime: "17:00",
-      deliveryType: "retirada",
-      totalAmount: 178,
-      depositPaid: 89,
-      notes: "Zero contato com amendoim. Embalagem com fita vinho.",
-      source: "catalogo",
-      items: [
-        {
-          productId: pBrigadeiro.id,
-          productName: pBrigadeiro.name,
-          quantity: 1,
-          unitPrice: 178,
-          customizationJson: JSON.stringify({
-            tamanho: "Caixa com 40 unid.",
-            recheio: "Belga + Ninho + Framboesa",
-          }),
-        },
-      ],
-    },
-    {
-      code: "#CF-1006",
+  });
+
+  await prisma.order.create({
+    data: {
+      tenantId: tenant.id,
       customerId: cFernanda.id,
-      status: "confirmado",
-      deliveryDate: addDaysISO(today, 1),
-      deliveryTime: "12:00",
-      deliveryType: "entrega",
-      totalAmount: 213,
-      depositPaid: 106.5,
-      notes: "Massa preparada com farinha de amêndoas (sem glúten).",
-      source: "painel",
-      items: [
-        {
-          productId: pRedVelvet.id,
-          productName: pRedVelvet.name,
-          quantity: 1,
-          unitPrice: 195,
-          customizationJson: JSON.stringify({
-            tamanho: "Aro 15cm (12 fatias)",
-            massa: "Red Velvet Sem Glúten",
-            recheio: "Cream Cheese + Frutas Vermelhas",
-            tema: "Clássico com Frutas",
-          }),
-        },
-      ],
-    },
-    {
-      code: "#CF-1007",
-      customerId: cRafael.id,
+      code: "#CF-1045",
       status: "orcamento",
-      deliveryDate: addDaysISO(today, 1),
+      deliveryDate: d2,
+      deliveryTime: "14:00",
+      deliveryType: "retirada",
+      address: "Retirada no Ateliê",
+      totalAmount: 295,
+      depositPaid: 0,
+      notes: "Pedido enviado pelo Catálogo Online. Quer confirmar frutas frescas no topo.",
+      source: "catalogo",
+      items: {
+        create: [
+          {
+            productId: pBolo.id,
+            itemName: pBolo.name,
+            sizeLabel: "1,5 kg (15 fatias)",
+            quantity: 1,
+            unitPrice: 155,
+            customizationJson: JSON.stringify({
+              massa: "Red Velvet",
+              recheio: "Frutas Vermelhas",
+              tema: "Rústico com amoras e framboesas",
+            }),
+          },
+          {
+            productId: pDocinhos.id,
+            itemName: pDocinhos.name,
+            sizeLabel: "100 unidades (Cento)",
+            quantity: 1,
+            unitPrice: 140,
+            customizationJson: JSON.stringify({
+              tema: "50 Belga + 50 Pistache e Ninho",
+            }),
+          },
+        ],
+      },
+    },
+  });
+
+  await prisma.order.create({
+    data: {
+      tenantId: tenant.id,
+      customerId: cJuliana.id,
+      code: "#CF-1046",
+      status: "confirmado",
+      deliveryDate: d2,
       deliveryTime: "16:00",
       deliveryType: "entrega",
-      totalAmount: 438,
-      depositPaid: 0,
-      notes: "Aguardando aprovação do financeiro da empresa.",
-      source: "catalogo",
-      items: [
-        {
-          productId: pKitFesta.id,
-          productName: pKitFesta.name,
-          quantity: 1,
-          unitPrice: 420,
-          customizationJson: JSON.stringify({
-            tamanho: "Kit 20 pessoas",
-            massa: "Chocolate Belga",
-            recheio: "Brigadeiro + Maracujá",
-            tema: "Aniversário Escritório",
-          }),
-        },
-      ],
+      address: cJuliana.address,
+      totalAmount: 293,
+      depositPaid: 150,
+      notes: "ATENÇÃO: Receita sem lactose para a festa da Helena.",
+      source: "whatsapp",
+      items: {
+        create: [
+          {
+            productId: pKit.id,
+            itemName: pKit.name,
+            sizeLabel: "Kit P (até 15 pessoas)",
+            quantity: 1,
+            unitPrice: 275,
+            customizationJson: JSON.stringify({
+              massa: "Baunilha Amanteigada",
+              recheio: "Doce de Leite com Nozes",
+              tema: "Bosque encantado",
+            }),
+          },
+        ],
+      },
     },
-    {
-      code: "#CF-1008",
-      customerId: cJuliana.id,
-      status: "confirmado",
-      deliveryDate: addDaysISO(today, 2),
-      deliveryTime: "15:30",
-      deliveryType: "retirada",
-      totalAmount: 195,
-      depositPaid: 97.5,
-      notes: "Torta bem gelada para viagem de 30min.",
-      source: "catalogo",
-      items: [
-        {
-          productId: pBanoffee.id,
-          productName: pBanoffee.name,
-          quantity: 1,
-          unitPrice: 195,
-          customizationJson: JSON.stringify({
-            tamanho: "Forma 25cm (16 fatias)",
-          }),
-        },
-      ],
-    },
-    {
-      code: "#CF-1009",
-      customerId: cBeatriz.id,
+  });
+
+  await prisma.order.create({
+    data: {
+      tenantId: tenant.id,
+      customerId: cCamila.id,
+      code: "#CF-1047",
       status: "orcamento",
-      deliveryDate: addDaysISO(today, 4),
+      deliveryDate: d3,
+      deliveryTime: "11:30",
+      deliveryType: "retirada",
+      address: "Retirada no Ateliê",
+      totalAmount: 125,
+      depositPaid: 0,
+      notes: "Almoço de domingo em família.",
+      source: "catalogo",
+      items: {
+        create: [
+          {
+            productId: pBanoffee.id,
+            itemName: pBanoffee.name,
+            sizeLabel: "Travessa M (1,2 kg)",
+            quantity: 1,
+            unitPrice: 125,
+            customizationJson: JSON.stringify({ tema: "Pouca canela por cima" }),
+          },
+        ],
+      },
+    },
+  });
+
+  await prisma.order.create({
+    data: {
+      tenantId: tenant.id,
+      customerId: cPatricia.id,
+      code: "#CF-1048",
+      status: "confirmado",
+      deliveryDate: d5,
       deliveryTime: "18:00",
       deliveryType: "retirada",
-      totalAmount: 330,
-      depositPaid: 0,
-      notes: "Chá de cozinha íntimo, sem amendoim.",
+      address: "Retirada no Ateliê",
+      totalAmount: 68,
+      depositPaid: 68,
+      notes: 'Frase no bento: "Mais um ciclo lindo!"',
       source: "catalogo",
-      items: [
-        {
-          productId: pBoloMorango.id,
-          productName: pBoloMorango.name,
-          quantity: 1,
-          unitPrice: 330,
-          customizationJson: JSON.stringify({
-            tamanho: "Aro 25cm (35 fatias)",
-            massa: "Baunilha Bourbon",
-            recheio: "Ninho + Geleia de Morango",
-            tema: "Chá de Cozinha Romântico",
-          }),
-        },
-      ],
-    },
-  ];
-
-  for (const order of ordersData) {
-    await prisma.order.create({
-      data: {
-        tenantId: tenant.id,
-        customerId: order.customerId,
-        code: order.code,
-        status: order.status,
-        deliveryDate: order.deliveryDate,
-        deliveryTime: order.deliveryTime,
-        deliveryType: order.deliveryType,
-        totalAmount: order.totalAmount,
-        depositPaid: order.depositPaid,
-        notes: order.notes,
-        source: order.source,
-        items: {
-          create: order.items.map((item) => ({
-            tenantId: tenant.id,
-            productId: item.productId,
-            productName: item.productName,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            customizationJson: item.customizationJson,
-          })),
-        },
+      items: {
+        create: [
+          {
+            productId: pBento.id,
+            itemName: pBento.name,
+            sizeLabel: "450g (2 a 4 fatias)",
+            quantity: 1,
+            unitPrice: 68,
+            customizationJson: JSON.stringify({
+              massa: "Chocolate 50% Cacau",
+              recheio: "Maracujá Trufado",
+              tema: "Guirlanda delicada de frutinhas vermelhas",
+            }),
+          },
+        ],
       },
-    });
-  }
+    },
+  });
 
-  console.log(
-    `Seed concluído para "${tenant.name}" (/doceria-marina): ${products.length} produtos, ${customers.length} clientes, ${ordersData.length} encomendas (hoje = ${today}).`
-  );
+  await prisma.order.create({
+    data: {
+      tenantId: tenant.id,
+      customerId: cCamila.id,
+      code: "#CF-1039",
+      status: "entregue",
+      deliveryDate: dm4,
+      deliveryTime: "16:00",
+      deliveryType: "entrega",
+      address: cCamila.address,
+      totalAmount: 173,
+      depositPaid: 173,
+      notes: "Cliente elogiou muito a leveza do recheio!",
+      source: "whatsapp",
+      items: {
+        create: [
+          {
+            productId: pBolo.id,
+            itemName: pBolo.name,
+            sizeLabel: "1,5 kg (15 fatias)",
+            quantity: 1,
+            unitPrice: 155,
+            customizationJson: JSON.stringify({
+              massa: "Baunilha Amanteigada",
+              recheio: "Ninho com Morango Fresco",
+              tema: "Floral clássico",
+            }),
+          },
+        ],
+      },
+    },
+  });
+
+  await prisma.order.create({
+    data: {
+      tenantId: tenant.id,
+      customerId: cLucas.id,
+      code: "#CF-1034",
+      status: "entregue",
+      deliveryDate: dm15,
+      deliveryTime: "11:00",
+      deliveryType: "entrega",
+      address: cLucas.address,
+      totalAmount: 293,
+      depositPaid: 293,
+      notes: "Evento mensal do escritório.",
+      source: "painel",
+      items: {
+        create: [
+          {
+            productId: pKit.id,
+            itemName: pKit.name,
+            sizeLabel: "Kit P (até 15 pessoas)",
+            quantity: 1,
+            unitPrice: 275,
+            customizationJson: JSON.stringify({
+              massa: "Chocolate 50% Cacau",
+              recheio: "Brigadeiro Belga Meio Amargo",
+              tema: "Clean corporativo",
+            }),
+          },
+        ],
+      },
+    },
+  });
+
+  console.log("Seed concluído com sucesso para:", tenant.name, `(/${tenant.slug})`);
 }
 
 main()
   .catch((e) => {
-    console.error("Erro no seed:", e);
+    console.error(e);
     process.exit(1);
   })
   .finally(async () => {

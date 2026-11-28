@@ -1,38 +1,28 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { getActiveTenant, serializeCustomer } from "@/lib/tenant";
 
 const createCustomerSchema = z.object({
-  tenantId: z.string().optional(),
   name: z.string().min(2),
-  whatsapp: z.string().min(8),
-  email: z.string().optional().nullable(),
-  tags: z.string().optional().default(""),
-  birthday: z.string().optional().nullable(),
+  phone: z.string().min(8),
   address: z.string().optional().default(""),
-  allergies: z.string().optional().default(""),
+  birthday: z.string().optional().default(""),
+  tags: z.array(z.string()).optional().default([]),
   notes: z.string().optional().default(""),
 });
 
 export async function GET() {
   try {
-    const tenant = await prisma.tenant.findFirst({
-      orderBy: { createdAt: "asc" },
-    });
-    if (!tenant) return NextResponse.json({ customers: [] });
-
+    const tenant = await getActiveTenant();
     const customers = await prisma.customer.findMany({
       where: { tenantId: tenant.id },
-      orderBy: { name: "asc" },
+      orderBy: { createdAt: "desc" },
     });
-
-    return NextResponse.json({ customers });
-  } catch (error) {
-    console.error("GET /api/customers error:", error);
-    return NextResponse.json(
-      { error: "Erro ao listar clientes." },
-      { status: 500 }
-    );
+    return NextResponse.json({ customers: customers.map(serializeCustomer) });
+  } catch (err) {
+    console.error("GET /api/customers error:", err);
+    return NextResponse.json({ error: "Erro ao listar clientes." }, { status: 500 });
   }
 }
 
@@ -40,46 +30,30 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const parsed = createCustomerSchema.safeParse(body);
-
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Dados inválidos", details: parsed.error.flatten() },
+        { error: "Informe pelo menos nome e WhatsApp válidos." },
         { status: 400 }
       );
     }
 
-    const data = parsed.data;
-    const tenant = data.tenantId
-      ? await prisma.tenant.findUnique({ where: { id: data.tenantId } })
-      : await prisma.tenant.findFirst({ orderBy: { createdAt: "asc" } });
-
-    if (!tenant) {
-      return NextResponse.json(
-        { error: "Confeitaria não encontrada." },
-        { status: 404 }
-      );
-    }
-
+    const tenant = await getActiveTenant();
+    const d = parsed.data;
     const customer = await prisma.customer.create({
       data: {
         tenantId: tenant.id,
-        name: data.name.trim(),
-        whatsapp: data.whatsapp.trim(),
-        email: data.email || null,
-        tags: data.tags ?? "",
-        birthday: data.birthday || null,
-        address: data.address ?? "",
-        allergies: data.allergies ?? "",
-        notes: data.notes ?? "",
+        name: d.name.trim(),
+        phone: d.phone.trim(),
+        address: d.address.trim(),
+        birthday: d.birthday,
+        tagsJson: JSON.stringify(d.tags.length ? d.tags : ["Novo"]),
+        notes: d.notes.trim(),
       },
     });
 
-    return NextResponse.json({ customer }, { status: 201 });
-  } catch (error) {
-    console.error("POST /api/customers error:", error);
-    return NextResponse.json(
-      { error: "Erro ao cadastrar cliente." },
-      { status: 500 }
-    );
+    return NextResponse.json({ customer: serializeCustomer(customer) }, { status: 201 });
+  } catch (err) {
+    console.error("POST /api/customers error:", err);
+    return NextResponse.json({ error: "Erro ao cadastrar cliente." }, { status: 500 });
   }
 }

@@ -1,65 +1,164 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   CONFEITA — DESIGN TOKENS ("Patisserie Moderna")
+   Altere as variáveis abaixo para atualizar toda a identidade visual do app.
+   ========================================================================== */
 :root {
-  --bg-linen: #faf6f1;
+  --bg-page: #faf6f1;
   --surface: #ffffff;
-  --surface-warm: #f4ede4;
+  --surface-subtle: #f3ece3;
+  --surface-sidebar: #f5efe7;
   --border-warm: #e6dcd0;
+  --border-soft: #efe7dc;
   --ink: #24191c;
-  --ink-muted: #6e5d61;
+  --ink-muted: #6e5b61;
+
+  /* Identidade principal do Confeita (Vinho / Framboesa) */
   --brand: #8e2a48;
-  --brand-dark: #6e1e36;
-  --brand-soft: #f7e8ed;
-  --sage: #3d6b52;
-  --amber: #b4691e;
+  --brand-hover: #742039;
+  --brand-soft: #f8e8ed;
+  --brand-foreground: #ffffff;
+
+  /* Acentos de status */
+  --success: #246a49;
+  --success-soft: #e6f4ec;
+  --warning: #9f5b16;
+  --warning-soft: #fdf1e2;
+  --info: #7c3f58;
+  --info-soft: #f6e9ef;
+  --danger: #b3323c;
+  --danger-soft: #fce8ec;
+  --neutral-soft: #eee6dc;
 }
 
 @theme inline {
-  --color-linen: var(--bg-linen);
-  --color-surface: var(--surface);
-  --color-surface-warm: var(--surface-warm);
-  --color-border-warm: var(--border-warm);
-  --color-ink: var(--ink);
-  --color-ink-muted: var(--ink-muted);
-  --color-brand: var(--brand);
-  --color-brand-dark: var(--brand-dark);
-  --color-brand-soft: var(--brand-soft);
-  --color-sage: var(--sage);
-  --color-amber: var(--amber);
-
+  --color-background: var(--bg-page);
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-fraunces), Georgia, serif;
-  --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
-html {
-  background-color: var(--bg-linen);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
+* {
+  box-sizing: border-box;
 }
 
 body {
-  background-color: var(--bg-linen);
+  background-color: var(--bg-page);
+  background-image: linear-gradient(180deg, #fcf9f5 0%, #faf6f1 48%, #f6efe6 100%);
+  background-attachment: fixed;
   color: var(--ink);
-  min-height: 100vh;
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Scrollbar sutil */
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+.font-display {
+  font-family: var(--font-fraunces), Georgia, serif;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--bg-linen);
+.surface-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-warm);
+  box-shadow: 0 2px 10px -4px rgba(36, 25, 28, 0.06);
 }
 
-::-webkit-scrollbar-thumb {
-  background: #d7c9bc;
-  border-radius: 9999px;
+.surface-editorial {
+  background-color: var(--surface);
+  border: 1px solid var(--border-soft);
+  box-shadow: 0 10px 30px -14px rgba(36, 25, 28, 0.09);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #bfa99a;
+.surface-subtle {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-warm);
+}
+
+.surface-spotlight {
+  background: linear-gradient(155deg, #2b1a20 0%, #441f2d 62%, #5c2438 100%);
+  color: #faf6f1;
+}
+
+.btn-brand {
+  background-color: var(--brand);
+  color: var(--brand-foreground);
+  transition: background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+}
+.btn-brand:hover {
+  background-color: var(--brand-hover);
+}
+.btn-brand:active {
+  transform: scale(0.99);
+}
+.btn-brand:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  background-color: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-warm);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.btn-ghost:hover {
+  background-color: var(--surface-subtle);
+}
+
+.input-field {
+  background-color: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-warm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.input-field:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent);
+}
+.input-field::placeholder {
+  color: color-mix(in srgb, var(--ink-muted) 72%, transparent);
+}
+
+/* Status Badges */
+.badge-orcamento {
+  background-color: var(--warning-soft);
+  color: var(--warning);
+  border: 1px solid color-mix(in srgb, var(--warning) 26%, transparent);
+}
+.badge-confirmado {
+  background-color: var(--brand-soft);
+  color: var(--brand);
+  border: 1px solid color-mix(in srgb, var(--brand) 26%, transparent);
+}
+.badge-producao {
+  background-color: var(--info-soft);
+  color: var(--info);
+  border: 1px solid color-mix(in srgb, var(--info) 28%, transparent);
+}
+.badge-pronto {
+  background-color: var(--success-soft);
+  color: var(--success);
+  border: 1px solid color-mix(in srgb, var(--success) 26%, transparent);
+}
+.badge-entregue {
+  background-color: var(--neutral-soft);
+  color: var(--ink-muted);
+  border: 1px solid var(--border-warm);
+}
+.badge-danger {
+  background-color: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

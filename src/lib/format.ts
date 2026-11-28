@@ -1,234 +1,281 @@
-export type OrderStatus =
-  | "orcamento"
-  | "confirmado"
-  | "producao"
-  | "pronto"
-  | "entregue";
+import type { OrderDTO, OrderStatus, TenantDTO } from "./types";
 
-export interface ProductSizeOption {
+export const STATUSES: {
+  id: OrderStatus;
   label: string;
-  serves: string;
-  price: number;
-}
-
-export interface ItemCustomization {
-  tamanho?: string;
-  massa?: string;
-  recheio?: string;
-  tema?: string;
-}
-
-export interface TenantDTO {
-  id: string;
-  name: string;
-  slug: string;
-  bio: string;
-  whatsapp: string;
-  pixKey: string;
-  primaryColor: string;
-  dailyOrderLimit: number;
-  minLeadHours: number;
-  deliveryFee: number;
-  nextOrderSeq: number;
-  coverImageUrl: string;
-  avatarImageUrl: string;
-}
-
-export interface ProductDTO {
-  id: string;
-  tenantId: string;
-  name: string;
-  description: string;
-  category: string;
-  imageUrl: string;
-  basePrice: number;
-  customizable: boolean;
-  sizesJson: string;
-  active: boolean;
-}
-
-export interface CustomerDTO {
-  id: string;
-  tenantId: string;
-  name: string;
-  whatsapp: string;
-  email: string | null;
-  tags: string;
-  birthday: string | null;
-  address: string;
-  allergies: string;
-  notes: string;
-}
-
-export interface OrderItemDTO {
-  id: string;
-  tenantId: string;
-  orderId: string;
-  productId: string | null;
-  productName: string;
-  quantity: number;
-  unitPrice: number;
-  customizationJson: string;
-  product?: {
-    id: string;
-    imageUrl: string;
-    category: string;
-  } | null;
-}
-
-export interface OrderDTO {
-  id: string;
-  tenantId: string;
-  customerId: string;
-  code: string;
-  status: OrderStatus;
-  deliveryDate: string;
-  deliveryTime: string;
-  deliveryType: "retirada" | "entrega";
-  totalAmount: number;
-  depositPaid: number;
-  notes: string;
-  source: string;
-  createdAt: string;
-  customer: CustomerDTO;
-  items: OrderItemDTO[];
-}
-
-export const ORDER_STATUS_META: Record<
-  OrderStatus,
+  shortLabel: string;
+  badgeClass: string;
+}[] = [
   {
-    label: string;
-    shortLabel: string;
-    next: OrderStatus | null;
-    nextLabel: string | null;
-    bg: string;
-    text: string;
-    border: string;
-  }
-> = {
-  orcamento: {
+    id: "orcamento",
     label: "Orçamento",
-    shortLabel: "Orçamentos",
-    next: "confirmado",
-    nextLabel: "Confirmar",
-    bg: "bg-[#FBF3E8]",
-    text: "text-[#8F5314]",
-    border: "border-[#E9CFAF]",
+    shortLabel: "Orçamento",
+    badgeClass: "badge-orcamento",
   },
-  confirmado: {
+  {
+    id: "confirmado",
     label: "Confirmado",
-    shortLabel: "Confirmados",
-    next: "producao",
-    nextLabel: "Produzir",
-    bg: "bg-[#F7E8ED]",
-    text: "text-[#8E2A48]",
-    border: "border-[#E3BECA]",
+    shortLabel: "Confirmado",
+    badgeClass: "badge-confirmado",
   },
-  producao: {
+  {
+    id: "producao",
     label: "Em Produção",
     shortLabel: "Produção",
-    next: "pronto",
-    nextLabel: "Finalizar",
-    bg: "bg-[#F3ECE6]",
-    text: "text-[#5C3D2E]",
-    border: "border-[#DCCBC0]",
+    badgeClass: "badge-producao",
   },
-  pronto: {
+  {
+    id: "pronto",
     label: "Pronto",
-    shortLabel: "Prontos",
-    next: "entregue",
-    nextLabel: "Entregar",
-    bg: "bg-[#E9F2EC]",
-    text: "text-[#2F5B43]",
-    border: "border-[#C4DEC9]",
+    shortLabel: "Pronto",
+    badgeClass: "badge-pronto",
   },
-  entregue: {
+  {
+    id: "entregue",
     label: "Entregue",
-    shortLabel: "Entregues",
-    next: null,
-    nextLabel: null,
-    bg: "bg-[#EFECE8]",
-    text: "text-[#5E5457]",
-    border: "border-[#DCD5CE]",
+    shortLabel: "Entregue",
+    badgeClass: "badge-entregue",
   },
-};
-
-export const ORDER_STATUS_LIST: OrderStatus[] = [
-  "orcamento",
-  "confirmado",
-  "producao",
-  "pronto",
-  "entregue",
 ];
 
-/**
- * Retorna a data de hoje (YYYY-MM-DD) no fuso America/Sao_Paulo.
- * Deve ser chamada no servidor e passada via props para evitar hydration mismatch.
- */
-export function getTodayBrazilISO(): string {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  return formatter.format(new Date());
+export const MASSAS = [
+  "Baunilha Amanteigada",
+  "Chocolate 50% Cacau",
+  "Red Velvet",
+  "Massa Branca de Ninho",
+  "Pistache",
+];
+
+export const RECHEIOS = [
+  "Ninho com Morango Fresco",
+  "Brigadeiro Belga Meio Amargo",
+  "Doce de Leite com Nozes",
+  "Creme de Pistache",
+  "Maracujá Trufado",
+  "Frutas Vermelhas",
+];
+
+export const CATEGORIES = [
+  "Todos",
+  "Bolos Decorados",
+  "Docinhos",
+  "Kits Festa",
+  "Sobremesas",
+];
+
+export function addDays(baseDate: Date, days: number): Date {
+  const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+export function toISODate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }
 
 export function addDaysISO(isoDate: string, days: number): string {
   const [y, m, d] = isoDate.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + days));
-  return dt.toISOString().slice(0, 10);
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getUTCDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
+export function todayISO(): string {
+  return toISODate(new Date());
+}
+
+export function formatBRL(val: number): string {
+  return Number(val || 0).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
 }
 
 export function formatDateBR(isoDate: string): string {
-  if (!isoDate || !isoDate.includes("-")) return isoDate;
+  if (!isoDate || !isoDate.includes("-")) return "—";
   const [y, m, d] = isoDate.split("-");
   return `${d}/${m}/${y}`;
 }
 
 export function formatShortDateBR(isoDate: string): string {
-  if (!isoDate || !isoDate.includes("-")) return isoDate;
+  if (!isoDate || !isoDate.includes("-")) return "—";
   const [, m, d] = isoDate.split("-");
   return `${d}/${m}`;
 }
 
-const WEEKDAYS_PT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-
-export function formatWeekdayShort(isoDate: string): string {
+export function getWeekdayShort(isoDate: string): string {
+  if (!isoDate || !isoDate.includes("-")) return "";
   const [y, m, d] = isoDate.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
-  return WEEKDAYS_PT[dt.getUTCDay()] ?? "";
+  const names = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  return names[dt.getUTCDay()] ?? "";
 }
 
-export function formatBRL(value: number): string {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(value);
+export function relativeDayLabel(
+  isoDate: string,
+  referenceTodayISO?: string
+): string {
+  const t = referenceTodayISO || todayISO();
+  const tom = addDaysISO(t, 1);
+  if (isoDate === t) return "Hoje";
+  if (isoDate === tom) return "Amanhã";
+  return `${getWeekdayShort(isoDate)}, ${formatShortDateBR(isoDate)}`;
 }
 
-export function parseSizes(sizesJson: string): ProductSizeOption[] {
-  try {
-    const parsed = JSON.parse(sizesJson);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-export function parseCustomization(customizationJson: string): ItemCustomization {
-  try {
-    const parsed = JSON.parse(customizationJson);
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-export function sanitizePhone(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-  if (digits.startsWith("55") && digits.length >= 12) return digits;
+export function cleanPhone(phone: string): string {
+  const digits = String(phone || "").replace(/\D/g, "");
   if (digits.length === 10 || digits.length === 11) return `55${digits}`;
   return digits;
+}
+
+export function getStatusMeta(status: OrderStatus) {
+  return STATUSES.find((s) => s.id === status) ?? STATUSES[0];
+}
+
+export function getNextStatus(status: OrderStatus) {
+  const idx = STATUSES.findIndex((s) => s.id === status);
+  if (idx === -1 || idx >= STATUSES.length - 1) return null;
+  return STATUSES[idx + 1];
+}
+
+export function getOrderBalance(order: Pick<OrderDTO, "totalAmount" | "depositPaid">): number {
+  return Math.max(0, Number(order.totalAmount) - Number(order.depositPaid || 0));
+}
+
+export function buildOrderUpdateMessage(
+  order: OrderDTO,
+  customerName: string,
+  tenant: TenantDTO
+): string {
+  const firstName = customerName.split(" ")[0] || "Cliente";
+  const balance = getOrderBalance(order);
+  const itemsText = order.items
+    .map((it) => `• ${it.quantity}x ${it.itemName} (${it.sizeLabel})`)
+    .join("\n");
+
+  if (order.status === "orcamento") {
+    const deposit = Math.round(order.totalAmount * 0.5);
+    return (
+      `Olá ${firstName}! Recebi seu pedido ${order.code} aqui na *${tenant.name}* 🎂\n\n` +
+      `${itemsText}\n` +
+      `📅 Data: ${formatDateBR(order.deliveryDate)} às ${order.deliveryTime}\n` +
+      `💰 Total: ${formatBRL(order.totalAmount)}\n\n` +
+      `Para garantir a sua vaga na agenda, o sinal de 50% é de *${formatBRL(deposit)}*.\n` +
+      `Chave Pix: ${tenant.pixKey}\n\n` +
+      `Assim que enviar o comprovante já deixo confirmadinho!`
+    );
+  }
+
+  if (order.status === "confirmado") {
+    return (
+      `Oi ${firstName}! Passando para confirmar que seu pedido *${order.code}* está garantido na nossa agenda para *${formatDateBR(order.deliveryDate)} às ${order.deliveryTime}* ✅\n\n` +
+      `Sinal registrado: ${formatBRL(order.depositPaid)}\n` +
+      `Saldo na ${order.deliveryType === "entrega" ? "entrega" : "retirada"}: ${formatBRL(balance)}\n\n` +
+      `Qualquer detalhe adicional, pode me chamar aqui!`
+    );
+  }
+
+  if (order.status === "producao") {
+    return (
+      `Oi ${firstName}! Seu pedido *${order.code}* já está em produção aqui na cozinha 🥣✨ ` +
+      `Tudo sendo preparado com muito carinho para ${formatDateBR(order.deliveryDate)} às ${order.deliveryTime}!`
+    );
+  }
+
+  if (order.status === "pronto") {
+    const actionLine =
+      order.deliveryType === "entrega"
+        ? `Já está saindo para entrega no endereço combinado (${order.address}).`
+        : `Já está prontinho aguardando sua retirada aqui no ateliê!`;
+    const balLine =
+      balance > 0
+        ? `\n\nSaldo pendente: *${formatBRL(balance)}* (Pix: ${tenant.pixKey}).`
+        : `\n\nPagamento já está 100% quitado! 💚`;
+    return `Oi ${firstName}! Boas notícias: seu pedido *${order.code}* ficou pronto! 🎉🎂\n${actionLine}${balLine}`;
+  }
+
+  return (
+    `Oi ${firstName}! Muito obrigada pela confiança na *${tenant.name}* 💛 ` +
+    `Espero que tenham amado o pedido ${order.code}! Se puder contar o que achou ou marcar a gente, vou adorar!`
+  );
+}
+
+export interface CartItemInput {
+  productId: string;
+  itemName: string;
+  sizeLabel: string;
+  quantity: number;
+  unitPrice: number;
+  customization: {
+    massa?: string;
+    recheio?: string;
+    tema?: string;
+  };
+}
+
+export function buildCatalogCheckoutMessage(params: {
+  tenant: TenantDTO;
+  customerName: string;
+  phone: string;
+  deliveryDate: string;
+  deliveryTime: string;
+  deliveryType: "retirada" | "entrega";
+  address: string;
+  notes: string;
+  items: CartItemInput[];
+  total: number;
+  orderCode?: string;
+}): string {
+  const {
+    tenant,
+    customerName,
+    phone,
+    deliveryDate,
+    deliveryTime,
+    deliveryType,
+    address,
+    notes,
+    items,
+    total,
+    orderCode,
+  } = params;
+
+  const lines = items
+    .map((it, idx) => {
+      const parts = [
+        `${idx + 1}. *${it.quantity}x ${it.itemName}* (${it.sizeLabel}) — ${formatBRL(
+          it.unitPrice * it.quantity
+        )}`,
+      ];
+      if (it.customization?.massa) parts.push(`   Massa: ${it.customization.massa}`);
+      if (it.customization?.recheio) parts.push(`   Recheio: ${it.customization.recheio}`);
+      if (it.customization?.tema) parts.push(`   Tema/Obs: ${it.customization.tema}`);
+      return parts.join("\n");
+    })
+    .join("\n\n");
+
+  const deliveryLine =
+    deliveryType === "entrega"
+      ? `🛵 Entrega (+ ${formatBRL(tenant.deliveryFee)}): ${address || "A combinar"}`
+      : `🏠 Retirada no Ateliê`;
+
+  return (
+    `Olá *${tenant.name}*! Fiz um pedido pelo catálogo do Confeita 🎂\n` +
+    (orderCode ? `Código: *${orderCode}*\n\n` : "\n") +
+    `👤 Cliente: ${customerName || "(informar)"}\n` +
+    `📱 WhatsApp: ${phone || "(informar)"}\n` +
+    `📅 Data desejada: ${deliveryDate ? formatDateBR(deliveryDate) : "(informar)"} às ${
+      deliveryTime || "15:00"
+    }\n` +
+    `${deliveryLine}\n\n` +
+    `*Itens do pedido:*\n${lines}\n\n` +
+    `💰 *Total estimado: ${formatBRL(total)}*\n` +
+    (notes ? `📝 Observações: ${notes}\n` : "") +
+    `\nPode confirmar a disponibilidade na agenda?`
+  );
 }

@@ -1,17 +1,16 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { getActiveTenant, serializeOrder } from "@/lib/tenant";
 
-const patchOrderSchema = z.object({
+const updateOrderSchema = z.object({
   status: z
     .enum(["orcamento", "confirmado", "producao", "pronto", "entregue"])
     .optional(),
   depositPaid: z.number().min(0).optional(),
-  totalAmount: z.number().min(0).optional(),
-  deliveryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  deliveryTime: z.string().optional(),
-  deliveryType: z.enum(["retirada", "entrega"]).optional(),
   notes: z.string().optional(),
+  deliveryDate: z.string().optional(),
+  deliveryTime: z.string().optional(),
 });
 
 export async function PATCH(
@@ -21,37 +20,41 @@ export async function PATCH(
   try {
     const { id } = await context.params;
     const body = await request.json();
-    const parsed = patchOrderSchema.safeParse(body);
-
+    const parsed = updateOrderSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Dados inválidos", details: parsed.error.flatten() },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
     }
 
-    const order = await prisma.order.update({
-      where: { id },
-      data: parsed.data,
-      include: {
-        customer: true,
-        items: {
-          include: {
-            product: {
-              select: { id: true, imageUrl: true, category: true },
-            },
-          },
-        },
+    const tenant = await getActiveTenant();
+    const existing = await prisma.order.findFirst({
+      where: { id, tenantId: tenant.id },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Encomenda não encontrada." }, { status: 404 });
+    }
+
+    const data = parsed.data;
+    const depositPaid =
+      data.depositPaid !== undefined
+        ? Math.min(existing.totalAmount, data.depositPaid)
+        : undefined;
+
+    const updated = await prisma.order.update({
+      where: { id: existing.id },
+      data: {
+        ...(data.status ? { status: data.status } : {}),
+        ...(depositPaid !== undefined ? { depositPaid } : {}),
+        ...(data.notes !== undefined ? { notes: data.notes } : {}),
+        ...(data.deliveryDate ? { deliveryDate: data.deliveryDate } : {}),
+        ...(data.deliveryTime ? { deliveryTime: data.deliveryTime } : {}),
       },
+      include: { items: true },
     });
 
-    return NextResponse.json({ order });
-  } catch (error) {
-    console.error("PATCH /api/orders/[id] error:", error);
-    return NextResponse.json(
-      { error: "Erro ao atualizar encomenda." },
-      { status: 500 }
-    );
+    return NextResponse.json({ order: serializeOrder(updated) });
+  } catch (err) {
+    console.error("PATCH /api/orders/[id] error:", err);
+    return NextResponse.json({ error: "Erro ao atualizar encomenda." }, { status: 500 });
   }
 }
 
@@ -61,13 +64,18 @@ export async function DELETE(
 ) {
   try {
     const { id } = await context.params;
-    await prisma.order.delete({ where: { id } });
-    return NextResponse.json({ ok: true });
-  } catch (error) {
-    console.error("DELETE /api/orders/[id] error:", error);
-    return NextResponse.json(
-      { error: "Erro ao excluir encomenda." },
-      { status: 500 }
-    );
+    const tenant = await getActiveTenant();
+    const existing = await prisma.order.findFirst({
+      where: { id, tenantId: tenant.id },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Encomenda não encontrada." }, { status: 404 });
+    }
+
+    await prisma.order.delete({ where: { id: existing.id } });
+    return NextResponse.json({ deleted: true });
+  } catch (err) {
+    console.error("DELETE /api/orders/[id] error:", err);
+    return NextResponse.json({ error: "Erro ao excluir encomenda." }, { status: 500 });
   }
 }

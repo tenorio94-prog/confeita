@@ -1,16 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { getActiveTenant, serializeProduct } from "@/lib/tenant";
 
-const patchProductSchema = z.object({
+const updateProductSchema = z.object({
+  basePrice: z.number().positive().optional(),
+  active: z.boolean().optional(),
   name: z.string().min(2).optional(),
   description: z.string().optional(),
-  category: z.string().min(2).optional(),
-  imageUrl: z.string().optional(),
-  basePrice: z.number().min(0).optional(),
-  customizable: z.boolean().optional(),
-  sizesJson: z.string().optional(),
-  active: z.boolean().optional(),
 });
 
 export async function PATCH(
@@ -20,26 +17,26 @@ export async function PATCH(
   try {
     const { id } = await context.params;
     const body = await request.json();
-    const parsed = patchProductSchema.safeParse(body);
-
+    const parsed = updateProductSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Dados inválidos", details: parsed.error.flatten() },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
     }
 
-    const product = await prisma.product.update({
-      where: { id },
+    const tenant = await getActiveTenant();
+    const existing = await prisma.product.findFirst({
+      where: { id, tenantId: tenant.id },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Produto não encontrado." }, { status: 404 });
+    }
+
+    const updated = await prisma.product.update({
+      where: { id: existing.id },
       data: parsed.data,
     });
-
-    return NextResponse.json({ product });
-  } catch (error) {
-    console.error("PATCH /api/products/[id] error:", error);
-    return NextResponse.json(
-      { error: "Erro ao atualizar produto." },
-      { status: 500 }
-    );
+    return NextResponse.json({ product: serializeProduct(updated) });
+  } catch (err) {
+    console.error("PATCH /api/products/[id] error:", err);
+    return NextResponse.json({ error: "Erro ao atualizar produto." }, { status: 500 });
   }
 }

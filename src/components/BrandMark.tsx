@@ -1,70 +1,84 @@
-import React from "react";
-
-interface BrandMarkProps {
-  size?: "sm" | "md" | "lg";
-  color?: string;
-  showWordmark?: boolean;
-  dark?: boolean;
-}
-
 export function BrandMark({
-  size = "md",
-  color = "#8E2A48",
-  showWordmark = true,
-  dark = false,
-}: BrandMarkProps) {
-  const iconDim = size === "sm" ? 28 : size === "lg" ? 40 : 34;
-  const textClass =
-    size === "sm"
-      ? "text-xl"
-      : size === "lg"
-      ? "text-3xl"
-      : "text-2xl";
-
-  const inkColor = dark ? "#FAF6F1" : "#24191C";
-
-  return (
-    <span className="inline-flex items-center gap-2.5 select-none">
+  size = 32,
+  variant = "filled",
+}: {
+  size?: number;
+  variant?: "filled" | "minimal";
+}) {
+  if (variant === "minimal") {
+    return (
       <svg
-        width={iconDim}
-        height={iconDim}
+        width={size}
+        height={size}
         viewBox="0 0 64 64"
         fill="none"
         aria-hidden="true"
-        className="shrink-0"
       >
-        <rect
-          x="2"
-          y="2"
-          width="60"
-          height="60"
-          rx="16"
-          fill={dark ? "rgba(255,255,255,0.06)" : "#FAF6F1"}
-          stroke={dark ? "rgba(255,255,255,0.14)" : "#E6DCD0"}
-          strokeWidth="2.5"
-        />
         <path
-          d="M44.5 21.5C41.2 16.9 35.8 14.5 29.8 15C20.9 15.8 14.5 23.4 15 32.3C15.5 41.4 22.8 48.5 31.8 48.5C37.6 48.5 42.6 45.6 45.5 41.1"
-          stroke={color}
+          d="M44.5 21.5C41.2 17.5 36.4 15 31 15C21.6 15 14 22.6 14 32C14 41.4 21.6 49 31 49C36.6 49 41.5 46.3 44.7 42.1"
+          stroke="currentColor"
           strokeWidth="4.4"
           strokeLinecap="round"
         />
         <path
-          d="M31.5 39.2C36.5 39.2 40.5 35.4 40.5 30.8C40.5 26.8 37.3 23.8 33.4 23.8C30 23.8 27.4 26.2 27.4 29.4C27.4 32 29.4 34 31.8 34C33.8 34 35.3 32.6 35.3 30.9C35.3 29.6 34.3 28.6 33 28.6"
-          stroke={inkColor}
-          strokeWidth="2.4"
+          d="M35.5 25.5C33.2 24.4 30.2 25.1 28.8 27.3C27.5 29.4 28.1 32.3 30.2 33.7C32.4 35.1 35.6 34.4 36.8 32C37.6 30.4 37.1 28.4 35.5 27.6C34.2 27 32.6 27.5 32.1 28.8C31.7 29.8 32.3 30.9 33.3 31.2"
+          stroke="currentColor"
+          strokeWidth="2.9"
           strokeLinecap="round"
         />
-        <circle cx="47.5" cy="46.5" r="2.6" fill={color} />
+        <circle cx="46.5" cy="32" r="3.2" fill="currentColor" opacity="0.65" />
       </svg>
-      {showWordmark && (
-        <span
-          className={`font-serif font-semibold tracking-tight leading-none ${textClass}`}
-          style={{ color: inkColor }}
-        >
-          confeita<span style={{ color }}>.</span>
-        </span>
-      )}
+    );
+  }
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect width="64" height="64" rx="16" fill="var(--brand)" />
+      <path
+        d="M44.5 21.5C41.2 17.5 36.4 15 31 15C21.6 15 14 22.6 14 32C14 41.4 21.6 49 31 49C36.6 49 41.5 46.3 44.7 42.1"
+        stroke="#FAF6F1"
+        strokeWidth="4.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M35.5 25.5C33.2 24.4 30.2 25.1 28.8 27.3C27.5 29.4 28.1 32.3 30.2 33.7C32.4 35.1 35.6 34.4 36.8 32C37.6 30.4 37.1 28.4 35.5 27.6C34.2 27 32.6 27.5 32.1 28.8C31.7 29.8 32.3 30.9 33.3 31.2"
+        stroke="#FAF6F1"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <circle cx="46.5" cy="32" r="3" fill="#F3D6DE" />
+    </svg>
+  );
+}
+
+export function ConfeitaLogo({
+  size = "md",
+}: {
+  size?: "sm" | "md" | "lg";
+}) {
+  const iconSize = size === "lg" ? 38 : size === "sm" ? 28 : 34;
+  const textClass =
+    size === "lg"
+      ? "text-2xl"
+      : size === "sm"
+      ? "text-lg"
+      : "text-xl";
+
+  return (
+    <span className="inline-flex items-center gap-2.5 select-none">
+      <BrandMark size={iconSize} />
+      <span
+        className={`font-display font-semibold tracking-[-0.03em] leading-none text-[var(--ink)] ${textClass}`}
+      >
+        confeita
+        <span style={{ color: "var(--brand)" }}>.</span>
+      </span>
     </span>
   );
 }

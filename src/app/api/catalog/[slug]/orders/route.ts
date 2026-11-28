@@ -1,0 +1,155 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { buildCatalogCheckoutMessage, cleanPhone } from "@/lib/format";
+import { serializeOrder, serializeTenant } from "@/lib/tenant";
+
+const publicCheckoutSchema = z.object({
+  customerName: z.string().min(2),
+  phone: z.string().min(8),
+  deliveryDate: z.string().min(8),
+  deliveryTime: z.string().min(4),
+  deliveryType: z.enum(["retirada", "entrega"]),
+  address: z.string().optional().default(""),
+  notes: z.string().optional().default(""),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().min(1),
+        itemName: z.string().min(1),
+        sizeLabel: z.string().min(1),
+        quantity: z.number().int().positive(),
+        unitPrice: z.number().positive(),
+        customization: z
+          .object({
+            massa: z.string().optional(),
+            recheio: z.string().optional(),
+            tema: z.string().optional(),
+          })
+          .optional()
+          .default({}),
+      })
+    )
+    .min(1),
+});
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ slug: string }> }
+) {
+  try {
+    const { slug } = await context.params;
+    const tenant = await prisma.tenant.findUnique({ where: { slug } });
+    if (!tenant) {
+      return NextResponse.json({ error: "Confeitaria não encontrada." }, { status: 404 });
+    }
+
+    const body = await request.json();
+    const parsed = publicCheckoutSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Preencha nome, WhatsApp, data e ao menos 1 item." },
+        { status: 400 }
+      );
+    }
+
+    const d = parsed.data;
+    const subtotal = d.items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
+    const total = subtotal + (d.deliveryType === "entrega" ? tenant.deliveryFee : 0);
+
+    const normalizedIncomingPhone = cleanPhone(d.phone);
+    const existingCustomers = await prisma.customer.findMany({
+      where: { tenantId: tenant.id },
+    });
+    let customer = existingCustomers.find(
+      (c) =>
+        cleanPhone(c.phone) === normalizedIncomingPhone ||
+        c.name.toLowerCase() === d.customerName.trim().toLowerCase()
+    );
+
+    if (!customer) {
+      customer = await prisma.customer.create({
+        data: {
+          tenantId: tenant.id,
+          name: d.customerName.trim(),
+          phone: d.phone.trim(),
+          address: d.deliveryType === "entrega" ? d.address.trim() : "",
+          tagsJson: JSON.stringify(["Via Catálogo"]),
+          notes: "Cadastrado automaticamente pelo Catálogo Online.",
+        },
+      });
+    }
+
+    const createdOrder = await prisma.$transaction(async (tx) => {
+      const updatedTenant = await tx.tenant.update({
+        where: { id: tenant.id },
+        data: { nextOrderSeq: { increment: 1 } },
+      });
+      const code = `#CF-${updatedTenant.nextOrderSeq - 1}`;
+
+      return tx.order.create({
+        data: {
+          tenantId: tenant.id,
+          customerId: customer.id,
+          code,
+          status: "orcamento",
+          deliveryDate: d.deliveryDate,
+          deliveryTime: d.deliveryTime,
+          deliveryType: d.deliveryType,
+          address:
+            d.deliveryType === "entrega"
+              ? d.address.trim() || "Endereço a combinar"
+              : "Retirada no Ateliê",
+          totalAmount: total,
+          depositPaid: 0,
+          notes: d.notes.trim() || "Pedido enviado pelo Catálogo Online.",
+          source: "catalogo",
+          items: {
+            create: d.items.map((it) => ({
+              productId: it.productId,
+              itemName: it.itemName,
+              sizeLabel: it.sizeLabel,
+              quantity: it.quantity,
+              unitPrice: it.unitPrice,
+              customizationJson: JSON.stringify(it.customization ?? {}),
+            })),
+          },
+        },
+        include: { items: true },
+      });
+    });
+
+    const tenantDTO = serializeTenant(tenant);
+    const whatsappMessage = buildCatalogCheckoutMessage({
+      tenant: tenantDTO,
+      customerName: d.customerName.trim(),
+      phone: d.phone.trim(),
+      deliveryDate: d.deliveryDate,
+      deliveryTime: d.deliveryTime,
+      deliveryType: d.deliveryType,
+      address: d.address.trim(),
+      notes: d.notes.trim(),
+      items: d.items,
+      total,
+      orderCode: createdOrder.code,
+    });
+    const whatsappUrl = `https://wa.me/${cleanPhone(tenant.whatsapp)}?text=${encodeURIComponent(
+      whatsappMessage
+    )}`;
+
+    return NextResponse.json(
+      {
+        order: serializeOrder(createdOrder),
+        whatsappMessage,
+        whatsappUrl,
+      },
+      { status: 201 }
+    );
+  } catch (err) {
+    console.error("POST /api/catalog/[slug]/orders error:", err);
+    return NextResponse.json(
+      { error: "Não foi possível registrar seu pedido agora." },
+      { status: 500 }
+    );
+  }
+}
