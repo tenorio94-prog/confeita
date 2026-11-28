@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  --bg-linen: #faf6f1;
+  --surface: #ffffff;
+  --surface-warm: #f4ede4;
+  --border-warm: #e6dcd0;
+  --ink: #24191c;
+  --ink-muted: #6e5d61;
+  --brand: #8e2a48;
+  --brand-dark: #6e1e36;
+  --brand-soft: #f7e8ed;
+  --sage: #3d6b52;
+  --amber: #b4691e;
+}
+
+@theme inline {
+  --color-linen: var(--bg-linen);
+  --color-surface: var(--surface);
+  --color-surface-warm: var(--surface-warm);
+  --color-border-warm: var(--border-warm);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-soft: var(--brand-soft);
+  --color-sage: var(--sage);
+  --color-amber: var(--amber);
+
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+html {
+  background-color: var(--bg-linen);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--bg-linen);
+  color: var(--ink);
+  min-height: 100vh;
+}
+
+/* Scrollbar sutil */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-linen);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d7c9bc;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #bfa99a;
+}
