@@ -1,0 +1,52 @@
+name: Deploy Confeita Preview
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and Deploy Preview Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          # Prisma schema declara env("DATABASE_URL"); valor local placeholder para postinstall (`prisma generate`)
+          DATABASE_URL: file:./dev.db
+
+      - name: Build Worker bundle (Prisma + vinext/Vite)
+        run: npm run build:workers
+        env:
+          # Sem variáveis NEXT_PUBLIC_* atualmente.
+          # Se adicionar variáveis públicas no futuro, mapeie via GitHub Variables:
+          # NEXT_PUBLIC_EXEMPLO: ${{ vars.NEXT_PUBLIC_EXEMPLO }}
+          DATABASE_URL: file:./dev.db
+
+      - name: Deploy to Cloudflare Workers (confeita-preview)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: npm
+          command: deploy --config dist/server/wrangler.json
