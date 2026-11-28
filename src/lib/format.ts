@@ -89,6 +89,18 @@ export function todayISO(): string {
   return toISODate(new Date());
 }
 
+export function pluralize(count: number, singular: string, plural: string): string {
+  return count === 1 ? `${count} ${singular}` : `${count} ${plural}`;
+}
+
+export function formatOrderItemSummary(item: {
+  quantity: number;
+  itemName: string;
+  sizeLabel: string;
+}): string {
+  return `${item.quantity}x ${item.itemName} · ${item.sizeLabel}`;
+}
+
 export function formatBRL(val: number): string {
   return Number(val || 0).toLocaleString("pt-BR", {
     style: "currency",

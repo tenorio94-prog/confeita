@@ -42,13 +42,13 @@ export default async function LandingPage() {
           <div className="flex items-center gap-2.5">
             <Link
               href={`/${tenant.slug}`}
-              className="hidden sm:inline-flex btn-ghost px-4 py-2 min-h-[40px] rounded-full text-xs font-bold items-center"
+              className="hidden sm:inline-flex btn-ghost px-4 min-h-[40px] rounded-full text-xs font-bold items-center"
             >
               Ver vitrine
             </Link>
             <Link
               href="/painel"
-              className="btn-brand px-4 py-2 min-h-[40px] rounded-full text-xs font-bold inline-flex items-center"
+              className="btn-brand px-4 min-h-[40px] rounded-full text-xs font-bold inline-flex items-center"
             >
               Abrir painel
             </Link>
@@ -108,40 +108,69 @@ export default async function LandingPage() {
               </div>
             </div>
 
-            {/* Foto do ateliê + cartão limpo de encomenda */}
-            <div className="lg:col-span-6 relative">
-              <div className="relative rounded-[24px] overflow-hidden surface-editorial">
-                <img
-                  src="/images/hero-atelie.jpg"
-                  alt="Confeiteira finalizando bolo artesanal com framboesas frescas e suspiros"
-                  className="w-full aspect-[4/3] object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#161D2B]/40 via-transparent to-transparent" />
-                <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
-                  <div className="bg-[var(--surface)]/96 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-[var(--border-warm)] max-w-sm w-full">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold tabular-nums text-[var(--ink-muted)]">
-                        Hoje, 15:00 · #CF-1042
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold badge-pronto">
-                        <span className="tag-dot" />
-                        Sinal 50% pago
-                      </span>
+            {/* Foto do ateliê + cartão limpo (empilhado no mobile para não cortar o rosto; sobreposto suavemente no sm+) */}
+            <div className="lg:col-span-6">
+              <div className="rounded-3xl overflow-hidden surface-editorial bg-[var(--surface)]">
+                <div className="relative">
+                  <img
+                    src="/images/hero-atelie.jpg"
+                    alt="Confeiteira finalizando bolo artesanal com framboesas frescas e suspiros"
+                    className="w-full aspect-[4/3] object-cover object-top ring-1 ring-black/5"
+                  />
+                  <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-[oklch(0.22_0.02_255_/_38%)] via-transparent to-transparent" />
+                  <div className="hidden sm:flex absolute bottom-4 left-4 right-4 items-end justify-between gap-3">
+                    <div className="bg-[var(--surface)]/96 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-[var(--border-warm)] max-w-sm w-full">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
+                          Hoje, 15:00 · #CF-1042
+                        </span>
+                        <span className="whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold badge-pronto">
+                          <span className="tag-dot" />
+                          Sinal 50% pago
+                        </span>
+                      </div>
+                      <p className="font-display text-base font-bold mt-1.5 text-[var(--ink)]">
+                        Camila Ferreira — Bolo 2 kg
+                      </p>
+                      <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                        Baunilha Amanteigada · Ninho com Morango Fresco
+                      </p>
+                      <div className="mt-2.5 pt-2 border-t border-[var(--border-warm)] flex items-center justify-between text-xs">
+                        <span className="text-[var(--ink-muted)]">
+                          Entrega · Vila Madalena
+                        </span>
+                        <span className="font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
+                          {formatBRL(218)}
+                        </span>
+                      </div>
                     </div>
-                    <p className="font-display text-base font-bold mt-1.5 text-[var(--ink)]">
-                      Camila Ferreira — Bolo 2 kg
-                    </p>
-                    <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                      Baunilha Amanteigada · Ninho com Morango Fresco
-                    </p>
-                    <div className="mt-2.5 pt-2 border-t border-[var(--border-warm)] flex items-center justify-between text-xs">
-                      <span className="text-[var(--ink-muted)]">
-                        Entrega · Vila Madalena
-                      </span>
-                      <span className="font-bold tabular-nums text-[var(--ink)]">
-                        {formatBRL(218)}
-                      </span>
-                    </div>
+                  </div>
+                </div>
+
+                {/* Card empilhado abaixo da imagem no mobile (< sm) */}
+                <div className="sm:hidden p-4 border-t border-[var(--border-warm)] bg-[var(--surface)]">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
+                      Hoje, 15:00 · #CF-1042
+                    </span>
+                    <span className="whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold badge-pronto">
+                      <span className="tag-dot" />
+                      Sinal 50% pago
+                    </span>
+                  </div>
+                  <p className="font-display text-base font-bold mt-1.5 text-[var(--ink)]">
+                    Camila Ferreira — Bolo 2 kg
+                  </p>
+                  <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                    Baunilha Amanteigada · Ninho com Morango Fresco
+                  </p>
+                  <div className="mt-2.5 pt-2 border-t border-[var(--border-warm)] flex items-center justify-between text-xs">
+                    <span className="text-[var(--ink-muted)]">
+                      Entrega · Vila Madalena
+                    </span>
+                    <span className="font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
+                      {formatBRL(218)}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -217,7 +246,7 @@ export default async function LandingPage() {
             </div>
             <Link
               href="/painel"
-              className="btn-tonal px-4 py-2 min-h-[40px] rounded-full text-xs font-bold inline-flex items-center"
+              className="btn-tonal px-4 min-h-[44px] rounded-full text-xs font-bold inline-flex items-center"
             >
               Testar ao vivo no painel
             </Link>
@@ -240,7 +269,7 @@ export default async function LandingPage() {
                   Entregue sem planilhas.
                 </p>
               </div>
-              <div className="grid grid-cols-3 gap-3 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
                 {[
                   { day: "Hoje", count: "2/5", label: "Camila · Patrícia", active: true },
                   { day: "Amanhã", count: "1/5", label: "Lucas (Kit M)", active: false },
@@ -254,15 +283,19 @@ export default async function LandingPage() {
                         : "border-[var(--border-warm)] bg-[var(--bg-page)]"
                     }`}
                   >
-                    <div className="flex items-center justify-between text-xs">
-                      <span className={`font-bold ${d.active ? "text-[var(--ink)]" : "text-[var(--ink-soft)]"}`}>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span
+                        className={`font-bold ${
+                          d.active ? "text-[var(--ink)]" : "text-[var(--ink-soft)]"
+                        }`}
+                      >
                         {d.day}
                       </span>
-                      <span className="tabular-nums font-semibold text-[var(--ink-muted)]">
+                      <span className="tabular-nums whitespace-nowrap font-semibold text-[var(--ink-muted)]">
                         {d.count}
                       </span>
                     </div>
-                    <p className="text-xs text-[var(--ink-muted)] mt-2 truncate">
+                    <p className="text-xs text-[var(--ink-muted)] mt-1.5 truncate">
                       {d.label}
                     </p>
                   </div>
@@ -270,7 +303,7 @@ export default async function LandingPage() {
               </div>
             </div>
 
-            {/* Mensagens prontas (Porcelana limpa, sem cartão escuro gradiente) */}
+            {/* Mensagens prontas (Porcelana limpa sem borda decorativa espessa) */}
             <div className="lg:col-span-5 surface-workbench rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
               <div className="space-y-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[var(--success-soft)] text-[var(--zap)]">
@@ -318,7 +351,7 @@ export default async function LandingPage() {
                 <div className="pt-2">
                   <Link
                     href={`/${tenant.slug}`}
-                    className="btn-tonal px-5 py-2.5 min-h-[44px] rounded-full text-xs font-bold inline-flex items-center"
+                    className="btn-tonal px-5 min-h-[44px] rounded-full text-xs font-bold inline-flex items-center"
                   >
                     Abrir vitrine da {tenant.name}
                   </Link>
@@ -328,17 +361,17 @@ export default async function LandingPage() {
                 <img
                   src="/images/bolo-artesanal.jpg"
                   alt="Bolo artesanal decorado"
-                  className="w-full h-44 sm:h-56 object-cover rounded-2xl"
+                  className="w-full aspect-[4/3] object-cover rounded-2xl ring-1 ring-black/5"
                 />
                 <img
                   src="/images/brigadeiros-gourmet.jpg"
                   alt="Caixa de brigadeiros gourmet"
-                  className="w-full h-44 sm:h-56 object-cover rounded-2xl"
+                  className="w-full aspect-[4/3] object-cover rounded-2xl ring-1 ring-black/5"
                 />
                 <img
                   src="/images/bento-cake.jpg"
                   alt="Bento cake artesanal"
-                  className="w-full h-44 sm:h-56 object-cover rounded-2xl"
+                  className="w-full aspect-[4/3] object-cover rounded-2xl ring-1 ring-black/5"
                 />
               </div>
             </div>

@@ -258,6 +258,53 @@ export async function POST(request: Request) {
     }
 
     // -----------------------------------------------------------------------
+    // 6B) CREATE PRODUCT
+    // -----------------------------------------------------------------------
+    if (intent === "create_product") {
+      const tenant = await getActiveTenant();
+      const name = getStr(fd, "name");
+      const category = getStr(fd, "category", "Bolos Decorados");
+      const description = getStr(fd, "description");
+      const imageUrl = getStr(fd, "imageUrl", "/images/bolo-artesanal.jpg");
+      const basePrice = Math.max(1, getNum(fd, "basePrice", 80));
+      const sizeLabel = getStr(fd, "sizeLabel", "Padrão");
+      const customizable = getStr(fd, "customizable") === "on";
+
+      if (!name) {
+        return safeRelativeRedirect(
+          "/painel?tab=menu",
+          "/painel?tab=menu",
+          "Informe o nome do produto."
+        );
+      }
+
+      const count = await prisma.product.count({
+        where: { tenantId: tenant.id },
+      });
+
+      const created = await prisma.product.create({
+        data: {
+          tenantId: tenant.id,
+          name,
+          category,
+          description,
+          imageUrl: imageUrl.startsWith("/") ? imageUrl : "/images/bolo-artesanal.jpg",
+          basePrice,
+          customizable,
+          sizesJson: JSON.stringify([{ label: sizeLabel || "Padrão", delta: 0 }]),
+          active: true,
+          sortOrder: count + 1,
+        },
+      });
+
+      return safeRelativeRedirect(
+        "/painel?tab=menu",
+        "/painel?tab=menu",
+        `Produto "${created.name}" adicionado ao cardápio!`
+      );
+    }
+
+    // -----------------------------------------------------------------------
     // 7) UPDATE TENANT SETTINGS
     // -----------------------------------------------------------------------
     if (intent === "update_tenant") {

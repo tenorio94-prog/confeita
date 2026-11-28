@@ -9,8 +9,9 @@ import {
   Copy,
   ExternalLink,
   MessageCircle,
+  Minus,
+  Plus,
   Truck,
-  X,
 } from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
 import {
@@ -21,6 +22,9 @@ import {
   RECHEIOS,
 } from "@/lib/format";
 import type { ProductDTO, TenantDTO } from "@/lib/types";
+import { BottomSheetModal } from "./ui/BottomSheetModal";
+import { CustomSelect } from "./ui/CustomSelect";
+import { PtBrDateField, PtBrTimeField } from "./ui/PtBrDateTimeFields";
 
 interface PublicCatalogProps {
   tenant: TenantDTO;
@@ -55,6 +59,9 @@ export function PublicCatalog({
   const [sizeIdx, setSizeIdx] = useState(0);
   const [qty, setQty] = useState(1);
   const [deliveryDate, setDeliveryDate] = useState(addDaysISO(initialToday, 2));
+  const [deliveryType, setDeliveryType] = useState<"retirada" | "entrega">(
+    "retirada"
+  );
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -65,6 +72,7 @@ export function PublicCatalog({
     setSelectedProductId(initialProductId);
     setSizeIdx(0);
     setQty(1);
+    setDeliveryType("retirada");
   }, [initialProductId]);
 
   const filteredProducts = useMemo(() => {
@@ -80,17 +88,19 @@ export function PublicCatalog({
 
   function handleCopyConfirmation() {
     if (!initialConfirmation) return;
-    navigator.clipboard?.writeText(initialConfirmation.whatsappMessage).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    });
+    navigator.clipboard
+      ?.writeText(initialConfirmation.whatsappMessage)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      });
   }
 
   // Dynamic tenant brand color override on the storefront wrapper
   const tenantThemeVars = {
     "--brand": tenant.primaryColor,
-    "--brand-hover": `color-mix(in srgb, ${tenant.primaryColor} 85%, #000000)`,
-    "--brand-soft": `color-mix(in srgb, ${tenant.primaryColor} 12%, #FFFFFF)`,
+    "--brand-hover": `color-mix(in oklch, ${tenant.primaryColor} 84%, black)`,
+    "--brand-soft": `color-mix(in oklch, ${tenant.primaryColor} 12%, white)`,
   } as React.CSSProperties;
 
   const closeProductHref =
@@ -98,24 +108,29 @@ export function PublicCatalog({
       ? `/${tenant.slug}?cat=${encodeURIComponent(category)}`
       : `/${tenant.slug}`;
 
+  const currentTotal = activeProduct
+    ? (activeProduct.basePrice + (activeProduct.sizes[sizeIdx]?.delta ?? 0)) *
+        qty +
+      (deliveryType === "entrega" ? tenant.deliveryFee : 0)
+    : 0;
+
   return (
     <div style={tenantThemeVars} className="min-h-screen flex flex-col">
-      {/* Clean Top Bar */}
-      <header className="sticky top-0 z-30 bg-[var(--surface)]/92 backdrop-blur-md border-b border-[var(--border-warm)]">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      {/* Barra discreta de prévia (separada da vitrine pública) */}
+      <div className="bg-[var(--surface-subtle)] border-b border-[var(--border-warm)]">
+        <div className="max-w-4xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
+          <span className="text-xs font-medium text-[var(--ink-muted)]">
+            Modo de prévia da vitrine
+          </span>
           <Link
             href="/painel"
-            className="btn-ghost px-4 min-h-[38px] rounded-full text-xs font-bold flex items-center gap-1.5"
+            className="btn-ghost px-3.5 min-h-[38px] rounded-full text-xs font-bold inline-flex items-center gap-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Painel da confeiteira</span>
           </Link>
-
-          <span className="text-xs font-medium text-[var(--ink-muted)] truncate">
-            /{tenant.slug}
-          </span>
         </div>
-      </header>
+      </div>
 
       {/* Main Storefront */}
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 pt-5 pb-16 space-y-7">
@@ -127,13 +142,13 @@ export function PublicCatalog({
 
         {/* Boutique Editorial Cover Header */}
         <section className="surface-editorial rounded-3xl overflow-hidden">
-          <div className="relative h-40 sm:h-56 w-full overflow-hidden">
+          <div className="relative h-44 sm:h-56 w-full overflow-hidden">
             <img
               src="/images/hero-atelie.jpg"
               alt={`Ateliê ${tenant.name}`}
-              className="w-full h-full object-cover object-center"
+              className="w-full h-full object-cover object-top ring-1 ring-black/5"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#161D2B]/45 via-[#161D2B]/10 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[oklch(0.22_0.02_255_/_40%)] via-transparent to-transparent" />
           </div>
 
           <div className="px-5 pb-6 sm:px-8 sm:pb-7">
@@ -142,7 +157,7 @@ export function PublicCatalog({
                 <img
                   src="/images/marina-avatar.jpg"
                   alt={tenant.name}
-                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-4 border-[var(--surface)] shadow-md shrink-0 -mt-10 sm:-mt-12 relative z-10"
+                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-10 sm:-mt-12 relative z-10"
                 />
                 <div className="pt-2 sm:pt-3">
                   <p className="text-xs font-bold text-[var(--brand)]">
@@ -175,29 +190,31 @@ export function PublicCatalog({
           </div>
         </section>
 
-        {/* Menu Category Tabs — Real Links */}
-        <div className="border-b border-[var(--border-warm)] flex items-center gap-5 overflow-x-auto no-scrollbar">
-          {CATEGORIES.map((cat) => {
-            const active = category === cat;
-            const href =
-              cat === "Todos"
-                ? `/${tenant.slug}`
-                : `/${tenant.slug}?cat=${encodeURIComponent(cat)}`;
-            return (
-              <Link
-                key={cat}
-                href={href}
-                onClick={() => setCategory(cat)}
-                className={`pb-3 text-sm cursor-pointer whitespace-nowrap border-b-2 transition-colors ${
-                  active
-                    ? "border-[var(--brand)] text-[var(--ink)] font-semibold"
-                    : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]"
-                }`}
-              >
-                {cat}
-              </Link>
-            );
-          })}
+        {/* Menu Category Tabs — Real Links com fade lateral */}
+        <div className="scroll-fade-x border-b border-[var(--border-warm)]">
+          <div className="flex items-center gap-5 overflow-x-auto no-scrollbar pr-8">
+            {CATEGORIES.map((cat) => {
+              const active = category === cat;
+              const href =
+                cat === "Todos"
+                  ? `/${tenant.slug}`
+                  : `/${tenant.slug}?cat=${encodeURIComponent(cat)}`;
+              return (
+                <Link
+                  key={cat}
+                  href={href}
+                  onClick={() => setCategory(cat)}
+                  className={`min-h-[44px] inline-flex items-center text-sm cursor-pointer whitespace-nowrap border-b-2 transition-colors ${
+                    active
+                      ? "border-[var(--brand)] text-[var(--ink)] font-bold"
+                      : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)] font-medium"
+                  }`}
+                >
+                  {cat}
+                </Link>
+              );
+            })}
+          </div>
         </div>
 
         {/* Editorial Menu Grid */}
@@ -213,13 +230,13 @@ export function PublicCatalog({
             return (
               <article
                 key={p.id}
-                className="surface-card rounded-2xl overflow-hidden flex flex-col hover:border-[var(--brand)]/70 transition-all group"
+                className="surface-card rounded-2xl overflow-hidden flex flex-col hover:border-[var(--border-input)] transition-all group"
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--surface-subtle)]">
                   <img
                     src={p.imageUrl}
                     alt={p.name}
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                    className="w-full h-full object-cover ring-1 ring-black/5 group-hover:scale-[1.02] transition-transform duration-200"
                   />
                 </div>
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
@@ -227,32 +244,32 @@ export function PublicCatalog({
                     <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
                       <span>{p.category}</span>
                       {p.customizable && (
-                        <span className="font-medium text-[var(--brand)]">
+                        <span className="font-semibold text-[var(--brand)]">
                           Personalize o sabor
                         </span>
                       )}
                     </div>
-                    <h2 className="font-display text-xl font-semibold mt-1">
+                    <h2 className="font-display text-xl font-bold mt-1">
                       {p.name}
                     </h2>
-                    <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1.5 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[var(--ink-soft)] mt-1.5 leading-relaxed">
                       {p.description}
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-3.5 border-t border-[var(--border-soft)]">
+                  <div className="flex items-center justify-between gap-3 pt-3.5 border-t border-[var(--border-warm)]">
                     <div>
                       <span className="text-xs text-[var(--ink-muted)] block">
                         A partir de
                       </span>
-                      <span className="font-display text-xl font-semibold tabular-nums">
+                      <span className="font-display text-xl font-bold tabular-nums whitespace-nowrap">
                         {formatBRL(minPrice)}
                       </span>
                     </div>
                     <Link
                       href={productHref}
                       onClick={() => setSelectedProductId(p.id)}
-                      className="btn-brand px-5 min-h-[42px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
+                      className="btn-brand px-5 min-h-[44px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center whitespace-nowrap"
                     >
                       {p.customizable ? "Montar pedido" : "Encomendar"}
                     </Link>
@@ -264,7 +281,7 @@ export function PublicCatalog({
         </div>
 
         {/* Quiet Brand Attribution */}
-        <footer className="pt-8 border-t border-[var(--border-soft)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
+        <footer className="pt-8 border-t border-[var(--border-warm)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
           <span>{tenant.name} · Feito artesanalmente sob encomenda</span>
           <Link
             href="/"
@@ -276,265 +293,261 @@ export function PublicCatalog({
         </footer>
       </main>
 
-      {/* Modal 1: Product Order Builder (100% Native POST Form!) */}
+      {/* Modal 1: Product Order Builder (BottomSheetModal + Sticky CTA + Stepper) */}
       {activeProduct && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
-          <form
-            method="POST"
-            action="/api/actions"
-            className="surface-card w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] overflow-y-auto shadow-2xl"
-          >
-            <input type="hidden" name="intent" value="catalog_direct_order" />
-            <input type="hidden" name="slug" value={tenant.slug} />
-            <input type="hidden" name="productId" value={activeProduct.id} />
+        <BottomSheetModal
+          title={activeProduct.name}
+          subtitle={activeProduct.category}
+          closeHref={closeProductHref}
+          onClose={() => setSelectedProductId(null)}
+          maxWidth="lg"
+          formProps={{
+            action: "/api/actions",
+            method: "POST",
+            hiddenInputs: {
+              intent: "catalog_direct_order",
+              slug: tenant.slug,
+              productId: activeProduct.id,
+              qty: String(qty),
+            },
+          }}
+          footer={
+            <div className="flex items-center justify-between gap-3">
+              {/* Stepper tátil 44x44 */}
+              <div className="inline-flex items-center gap-1 rounded-full surface-subtle p-1">
+                <button
+                  type="button"
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  disabled={qty <= 1}
+                  aria-label="Diminuir quantidade"
+                  className="btn-ghost w-10 h-10 rounded-full inline-flex items-center justify-center cursor-pointer"
+                >
+                  <Minus className="w-4 h-4" />
+                </button>
+                <span className="w-8 text-center text-sm font-bold tabular-nums">
+                  {qty}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQty((q) => Math.min(20, q + 1))}
+                  disabled={qty >= 20}
+                  aria-label="Aumentar quantidade"
+                  className="btn-ghost w-10 h-10 rounded-full inline-flex items-center justify-center cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
 
-            <div className="relative h-40 w-full overflow-hidden">
-              <img
-                src={activeProduct.imageUrl}
-                alt={activeProduct.name}
-                className="w-full h-full object-cover"
-              />
-              <Link
-                href={closeProductHref}
-                onClick={() => setSelectedProductId(null)}
-                className="absolute top-3 right-3 bg-[var(--surface)]/92 p-2 rounded-xl cursor-pointer shadow inline-flex items-center justify-center"
-                aria-label="Fechar"
+              <button
+                type="submit"
+                className="btn-brand flex-1 sm:flex-initial px-5 min-h-[44px] rounded-full text-xs sm:text-sm font-bold cursor-pointer tabular-nums whitespace-nowrap"
               >
-                <X className="w-4 h-4" />
-              </Link>
+                Enviar pedido · {formatBRL(currentTotal)}
+              </button>
+            </div>
+          }
+        >
+          <div className="relative h-36 sm:h-44 w-full overflow-hidden rounded-2xl bg-[var(--surface-subtle)]">
+            <img
+              src={activeProduct.imageUrl}
+              alt={activeProduct.name}
+              className="w-full h-full object-cover ring-1 ring-black/5"
+            />
+          </div>
+
+          <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed">
+            {activeProduct.description}
+          </p>
+
+          {/* Size Options */}
+          <div>
+            <p className="text-xs font-bold text-[var(--ink-soft)] mb-2">
+              1. Escolha o tamanho
+            </p>
+            <div className="space-y-2">
+              {activeProduct.sizes.map((s, idx) => (
+                <label
+                  key={s.label}
+                  className="flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--border-warm)] bg-[var(--surface-subtle)]/60 cursor-pointer has-[:checked]:border-[var(--brand)] has-[:checked]:bg-[var(--brand-soft)]"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <input
+                      type="radio"
+                      name="sizeIdx"
+                      value={idx}
+                      checked={sizeIdx === idx}
+                      onChange={() => setSizeIdx(idx)}
+                      className="w-4 h-4 accent-[var(--brand)]"
+                    />
+                    <span className="text-xs sm:text-sm font-medium">
+                      {s.label}
+                    </span>
+                  </div>
+                  <span className="text-xs sm:text-sm font-bold tabular-nums whitespace-nowrap">
+                    {formatBRL(activeProduct.basePrice + s.delta)}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {activeProduct.customizable && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                  Massa
+                </label>
+                <CustomSelect
+                  name="massa"
+                  defaultValue={MASSAS[0]}
+                  ariaLabel="Massa"
+                  options={MASSAS.map((m) => ({ value: m, label: m }))}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                  Recheio
+                </label>
+                <CustomSelect
+                  name="recheio"
+                  defaultValue={RECHEIOS[0]}
+                  ariaLabel="Recheio"
+                  options={RECHEIOS.map((r) => ({ value: r, label: r }))}
+                />
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+              {activeProduct.customizable
+                ? "Tema, frase no bolo ou alergias"
+                : "Sabores preferidos ou observações"}
+            </label>
+            <input
+              type="text"
+              name="tema"
+              placeholder={
+                activeProduct.customizable
+                  ? 'Ex.: Tons pastéis, escrever "Parabéns Clara!"'
+                  : "Ex.: Metade brigadeiro belga e metade pistache"
+              }
+              className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
+            />
+          </div>
+
+          {/* Contact & Delivery */}
+          <div className="pt-3 border-t border-[var(--border-warm)] space-y-3">
+            <p className="text-xs font-bold text-[var(--ink-soft)]">
+              2. Seus dados e data desejada
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                name="customerName"
+                required
+                placeholder="Seu nome"
+                className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
+              />
+              <input
+                type="text"
+                name="phone"
+                required
+                placeholder="Seu WhatsApp (11) 99999-9999"
+                className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
+              />
             </div>
 
-            <div className="p-5 sm:p-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
-                <span className="text-xs text-[var(--ink-muted)]">
-                  {activeProduct.category}
-                </span>
-                <h2 className="font-display text-2xl font-semibold">
-                  {activeProduct.name}
-                </h2>
-                <p className="text-xs text-[var(--ink-muted)] mt-1">
-                  {activeProduct.description}
-                </p>
+                <label className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">
+                  Data (DD/MM/AAAA)
+                </label>
+                <PtBrDateField
+                  name="deliveryDate"
+                  value={deliveryDate}
+                  onChangeISO={(iso) => iso && setDeliveryDate(iso)}
+                  required
+                />
               </div>
-
-              {/* Size Options */}
               <div>
-                <p className="text-xs font-semibold text-[var(--ink-muted)] mb-2">
-                  1. Escolha o tamanho
-                </p>
-                <div className="space-y-2">
-                  {activeProduct.sizes.map((s, idx) => (
-                    <label
-                      key={s.label}
-                      className="flex items-center justify-between p-3 rounded-xl border border-[var(--border-warm)] bg-[var(--surface-subtle)]/50 cursor-pointer has-[:checked]:border-[var(--brand)] has-[:checked]:bg-[var(--brand-soft)]/50"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <input
-                          type="radio"
-                          name="sizeIdx"
-                          value={idx}
-                          defaultChecked={idx === 0}
-                          onChange={() => setSizeIdx(idx)}
-                          className="accent-[var(--brand)]"
-                        />
-                        <span className="text-xs sm:text-sm font-medium">
-                          {s.label}
-                        </span>
-                      </div>
-                      <span className="text-xs sm:text-sm font-bold tabular-nums">
-                        {formatBRL(activeProduct.basePrice + s.delta)}
-                      </span>
-                    </label>
-                  ))}
-                </div>
+                <label className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">
+                  Horário (24h)
+                </label>
+                <PtBrTimeField name="deliveryTime" defaultValue="15:00" />
               </div>
-
-              {activeProduct.customizable && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                      Massa
-                    </label>
-                    <select
-                      name="massa"
-                      defaultValue={MASSAS[0]}
-                      className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
-                    >
-                      {MASSAS.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                      Recheio
-                    </label>
-                    <select
-                      name="recheio"
-                      defaultValue={RECHEIOS[0]}
-                      className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
-                    >
-                      {RECHEIOS.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              )}
-
               <div>
-                <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                  {activeProduct.customizable
-                    ? "Tema, frase no bolo ou alergias"
-                    : "Sabores preferidos ou observações"}
+                <label className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">
+                  Recebimento
+                </label>
+                <CustomSelect
+                  name="deliveryType"
+                  value={deliveryType}
+                  onChange={(v) =>
+                    setDeliveryType(v === "entrega" ? "entrega" : "retirada")
+                  }
+                  ariaLabel="Modalidade de recebimento"
+                  options={[
+                    { value: "retirada", label: "Retirada (Grátis)" },
+                    {
+                      value: "entrega",
+                      label: `Entrega (+ ${formatBRL(tenant.deliveryFee)})`,
+                    },
+                  ]}
+                />
+              </div>
+            </div>
+
+            {isDateFull && (
+              <div className="badge-orcamento rounded-xl p-3 text-xs font-medium">
+                Atenção: a agenda desta data está cheia ({dateOccupancy}/
+                {tenant.dailyOrderLimit}). Você pode enviar para consultar
+                encaixe!
+              </div>
+            )}
+
+            {deliveryType === "entrega" && (
+              <div>
+                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                  Endereço para entrega
                 </label>
                 <input
                   type="text"
-                  name="tema"
-                  placeholder={
-                    activeProduct.customizable
-                      ? 'Ex.: Tons pastéis, escrever "Parabéns Clara!"'
-                      : "Ex.: Metade brigadeiro belga e metade pistache"
-                  }
-                  className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
-                />
-              </div>
-
-              {/* Contact & Delivery */}
-              <div className="pt-3 border-t border-[var(--border-warm)] space-y-3">
-                <p className="text-xs font-semibold text-[var(--ink-muted)]">
-                  2. Seus dados e data desejada
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    name="customerName"
-                    required
-                    placeholder="Seu nome"
-                    className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
-                  />
-                  <input
-                    type="text"
-                    name="phone"
-                    required
-                    placeholder="Seu WhatsApp (11) 99999-9999"
-                    className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
-                  />
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  <input
-                    type="date"
-                    name="deliveryDate"
-                    required
-                    min={initialToday}
-                    value={deliveryDate}
-                    onChange={(e) => setDeliveryDate(e.target.value)}
-                    className="input-field w-full px-2.5 py-2 rounded-xl text-xs sm:text-sm"
-                  />
-                  <input
-                    type="time"
-                    name="deliveryTime"
-                    required
-                    defaultValue="15:00"
-                    className="input-field w-full px-2.5 py-2 rounded-xl text-xs sm:text-sm"
-                  />
-                  <select
-                    name="deliveryType"
-                    defaultValue="retirada"
-                    className="col-span-2 sm:col-span-1 input-field w-full px-2.5 py-2 rounded-xl text-xs sm:text-sm"
-                  >
-                    <option value="retirada">Retirada (Grátis)</option>
-                    <option value="entrega">
-                      Entrega (+ {formatBRL(tenant.deliveryFee)})
-                    </option>
-                  </select>
-                </div>
-
-                {isDateFull && (
-                  <div className="badge-orcamento rounded-xl p-2.5 text-xs">
-                    Atenção: a agenda desta data está cheia ({dateOccupancy}/
-                    {tenant.dailyOrderLimit}). Você pode enviar para consultar
-                    encaixe!
-                  </div>
-                )}
-
-                <input
-                  type="text"
                   name="address"
-                  placeholder="Endereço (se escolher entrega)"
-                  className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
+                  required
+                  placeholder="Rua, número, complemento e bairro"
+                  className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
                 />
               </div>
-
-              <div className="flex items-center justify-between gap-3 pt-3 border-t border-[var(--border-warm)]">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-[var(--ink-muted)]">Qtd:</span>
-                  <input
-                    type="number"
-                    name="qty"
-                    min="1"
-                    max="20"
-                    value={qty}
-                    onChange={(e) =>
-                      setQty(Math.max(1, Number(e.target.value || 1)))
-                    }
-                    className="input-field w-16 px-2.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-center tabular-nums"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="btn-brand px-5 min-h-[44px] rounded-full text-xs sm:text-sm font-bold cursor-pointer tabular-nums"
-                >
-                  Enviar pedido ·{" "}
-                  {formatBRL(
-                    (activeProduct.basePrice +
-                      (activeProduct.sizes[sizeIdx]?.delta ?? 0)) *
-                      qty
-                  )}
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
+            )}
+          </div>
+        </BottomSheetModal>
       )}
 
       {/* Modal 2: SSR Order Confirmation */}
       {initialConfirmation && (
-        <div className="fixed inset-0 z-50 bg-[#161D2B]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
-          <div className="surface-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 badge-pronto">
-                <Check className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="font-display text-xl font-bold">
-                  Pedido {initialConfirmation.orderCode} registrado!
-                </h2>
-                <p className="text-xs text-[var(--ink-soft)]">
-                  Salvo em <strong>Orçamento</strong> da {tenant.name} e pronto
-                  para enviar no WhatsApp.
-                </p>
-              </div>
+        <BottomSheetModal
+          title={`Pedido ${initialConfirmation.orderCode} registrado!`}
+          subtitle={`Salvo em Orçamento da ${tenant.name} e pronto para enviar no WhatsApp.`}
+          closeHref={`/${tenant.slug}`}
+          onClose={() => {}}
+          maxWidth="lg"
+          headerExtra={
+            <div className="w-10 h-10 rounded-full inline-flex items-center justify-center badge-pronto">
+              <Check className="w-5 h-5" />
             </div>
-
-            <pre className="text-xs whitespace-pre-wrap font-sans p-3.5 rounded-2xl surface-subtle max-h-52 overflow-y-auto leading-relaxed">
-              {initialConfirmation.whatsappMessage}
-            </pre>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          }
+          footer={
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleCopyConfirmation}
-                  className="btn-ghost px-3.5 min-h-[40px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5"
+                  className="btn-ghost px-3.5 min-h-[42px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5"
                 >
                   {copied ? (
                     <>
-                      <Check className="w-3.5 h-3.5" /> Copiado
+                      <Check className="w-3.5 h-3.5" /> Copiado!
                     </>
                   ) : (
                     <>
@@ -546,7 +559,7 @@ export function PublicCatalog({
                   href={initialConfirmation.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-zap px-4 min-h-[40px] rounded-full text-xs font-bold flex items-center gap-1.5"
+                  className="btn-zap px-4 min-h-[42px] rounded-full text-xs font-bold flex items-center gap-1.5"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
                   <span>WhatsApp</span>
@@ -555,13 +568,17 @@ export function PublicCatalog({
               </div>
               <Link
                 href={`/painel?tab=orders&order=${initialConfirmation.orderId}`}
-                className="btn-brand px-4 min-h-[40px] rounded-full text-xs font-bold inline-flex items-center"
+                className="btn-brand px-4 min-h-[42px] rounded-full text-xs font-bold inline-flex items-center"
               >
                 Ver no painel
               </Link>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <pre className="text-xs whitespace-pre-wrap font-sans p-3.5 rounded-2xl surface-subtle max-h-60 overflow-y-auto leading-relaxed">
+            {initialConfirmation.whatsappMessage}
+          </pre>
+        </BottomSheetModal>
       )}
     </div>
   );

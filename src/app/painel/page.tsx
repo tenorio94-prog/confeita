@@ -61,7 +61,9 @@ export default async function PainelPage({
       initialCustomerId={params.customer || null}
       initialOrderId={params.order || null}
       initialModal={
-        params.modal === "new-order" || params.modal === "new-customer"
+        params.modal === "new-order" ||
+        params.modal === "new-customer" ||
+        params.modal === "new-product"
           ? params.modal
           : null
       }

@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   CalendarDays,
   Check,
+  ChevronRight,
   ClipboardList,
   Copy,
   ExternalLink,
@@ -25,16 +27,20 @@ import { ConfeitaLogo } from "./BrandMark";
 import { OrderDetailModal } from "./OrderDetailModal";
 import { NewOrderModal } from "./NewOrderModal";
 import { NewCustomerModal } from "./NewCustomerModal";
+import { NewProductModal } from "./NewProductModal";
+import { StatusBadge } from "./ui/StatusBadge";
 import {
   addDaysISO,
   cleanPhone,
   formatBRL,
   formatDateBR,
+  formatOrderItemSummary,
   formatShortDateBR,
   getNextStatus,
   getOrderBalance,
   getStatusMeta,
   getWeekdayShort,
+  pluralize,
   relativeDayLabel,
   STATUSES,
 } from "@/lib/format";
@@ -78,7 +84,7 @@ function buildPainelHref(params: {
   date?: string | null;
   customer?: string | null;
   order?: string | null;
-  modal?: "new-order" | "new-customer" | null;
+  modal?: "new-order" | "new-customer" | "new-product" | null;
   q?: string;
 }): string {
   const q = new URLSearchParams();
@@ -118,7 +124,7 @@ export function BakerWorkspace({
   initialAgendaDate?: string | null;
   initialCustomerId?: string | null;
   initialOrderId?: string | null;
-  initialModal?: "new-order" | "new-customer" | null;
+  initialModal?: "new-order" | "new-customer" | "new-product" | null;
   initialSearch?: string;
   initialNotice?: string | null;
 }) {
@@ -147,14 +153,24 @@ export function BakerWorkspace({
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>(
     initialCustomerId || initialData.customers[0]?.id || ""
   );
+  const [mobileCustomerDetailOpen, setMobileCustomerDetailOpen] = useState<boolean>(
+    Boolean(initialCustomerId)
+  );
   const [activeOrderId, setActiveOrderId] = useState<string | null>(
     initialOrderId || null
   );
   const [activeModal, setActiveModal] = useState<
-    "new-order" | "new-customer" | null
+    "new-order" | "new-customer" | "new-product" | null
   >(initialModal);
   const [copiedSlug, setCopiedSlug] = useState(false);
   const [notice, setNotice] = useState<string | null>(initialNotice);
+
+  // Reset scroll position when switching tabs (mobile bottom nav & desktop)
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0 });
+    }
+  }, [activeTab]);
 
   // Sync SSR props on soft <Link> transitions
   useEffect(() => {
@@ -373,6 +389,11 @@ export function BakerWorkspace({
     modal: "new-customer",
   });
 
+  const newProductHref = buildPainelHref({
+    tab: "menu",
+    modal: "new-product",
+  });
+
   const navItems: {
     id: BakerTab;
     label: string;
@@ -443,6 +464,7 @@ export function BakerWorkspace({
                   </span>
                   {item.badge !== undefined && (
                     <span
+                      title={`${item.badge} em aberto`}
                       className={`px-2 py-0.5 rounded-full text-xs tabular-nums font-bold ${
                         isActive
                           ? "bg-[var(--brand-soft)] text-[var(--brand)]"
@@ -468,7 +490,9 @@ export function BakerWorkspace({
             >
               <div className="flex items-center gap-2 text-xs font-bold">
                 <span className="w-2 h-2 rounded-full bg-[var(--warning)] shrink-0" />
-                <span>{pendingQuotes.length} orçamento(s) aguardando</span>
+                <span>
+                  {pluralize(pendingQuotes.length, "orçamento aguardando", "orçamentos aguardando")}
+                </span>
               </div>
               <p className="text-xs text-[var(--ink-soft)] mt-1">
                 Revisar pedido e enviar Pix de 50%.
@@ -589,9 +613,17 @@ export function BakerWorkspace({
               {activeTab === "menu" && "Cardápio e loja"}
             </h1>
             {activeTab === "agenda" && (
+              <p className="text-xs sm:text-sm text-[var(--ink-soft)] mt-1 tabular-nums text-balance">
+                {pluralize(todayOrders.length, "entrega hoje", "entregas hoje")} ·{" "}
+                {weekOrders.length} nos próximos 7 dias ·{" "}
+                <span className="whitespace-nowrap">
+                  saldo {formatBRL(weekPending)}
+                </span>
+              </p>
+            )}
+            {activeTab === "orders" && (
               <p className="text-xs sm:text-sm text-[var(--ink-soft)] mt-1 tabular-nums">
-                {todayOrders.length} entrega(s) hoje · {weekOrders.length} nos
-                próximos 7 dias · {formatBRL(weekPending)} de saldo a receber
+                {activeOrdersCount} em aberto · {orders.length} no total
               </p>
             )}
           </div>
@@ -624,6 +656,63 @@ export function BakerWorkspace({
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
             {/* Left Main Column (8 cols) */}
             <div className="xl:col-span-8 space-y-6">
+              {/* Resumo compacto no topo (Mobile / Tablet < xl) */}
+              <section className="xl:hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {nextUpcomingOrder && (
+                  <Link
+                    href={buildPainelHref({
+                      tab: "agenda",
+                      order: nextUpcomingOrder.id,
+                    })}
+                    onClick={() => setActiveOrderId(nextUpcomingOrder.id)}
+                    className="surface-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-[var(--border-input)] transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold text-[var(--brand)]">
+                        Próxima saída · {nextUpcomingOrder.code}
+                      </div>
+                      <div className="font-display text-lg font-bold tabular-nums mt-0.5">
+                        {relativeDayLabel(nextUpcomingOrder.deliveryDate, tISO)}{" "}
+                        às {nextUpcomingOrder.deliveryTime}
+                      </div>
+                      <div className="text-xs text-[var(--ink-soft)] truncate">
+                        {getCustomer(nextUpcomingOrder.customerId).name} ·{" "}
+                        {nextUpcomingOrder.items[0]?.itemName}
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
+                  </Link>
+                )}
+
+                <div className="surface-card rounded-2xl p-4 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-[var(--ink-soft)]">
+                      Caixa da semana
+                    </span>
+                    <span className="font-bold tabular-nums text-[var(--success)]">
+                      {paidPct}% recebido
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full overflow-hidden bg-[var(--surface-subtle)]">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${paidPct}%`,
+                        backgroundColor: "var(--success)",
+                      }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-xs tabular-nums">
+                    <span className="text-[var(--success)] font-semibold whitespace-nowrap">
+                      Pago {formatBRL(weekPaid)}
+                    </span>
+                    <span className="text-[var(--warning)] font-semibold whitespace-nowrap">
+                      Falta {formatBRL(weekPending)}
+                    </span>
+                  </div>
+                </div>
+              </section>
+
               {/* 7-Day Editorial Rhythm Strip */}
               <section className="pb-4 border-b border-[var(--border-warm)]">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -733,31 +822,33 @@ export function BakerWorkspace({
                         )} (${formatDateBR(selectedAgendaDate)})`
                       : "Entregas e retiradas"}
                   </h2>
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
-                    {(
-                      [
-                        { id: "all", label: "Todas" },
-                        { id: "today", label: "Hoje" },
-                        { id: "pending", label: "Com saldo/sinal" },
-                        { id: "entrega", label: "Entrega" },
-                        { id: "retirada", label: "Retirada" },
-                      ] as const
-                    ).map((f) => (
-                      <Link
-                        key={f.id}
-                        href={buildPainelHref({
-                          tab: "agenda",
-                          filter: f.id,
-                          date: selectedAgendaDate,
-                        })}
-                        onClick={() => setAgendaFilter(f.id)}
-                        className={`px-3.5 min-h-[36px] rounded-full text-xs font-bold cursor-pointer whitespace-nowrap inline-flex items-center ${
-                          agendaFilter === f.id ? "btn-ink" : "btn-ghost"
-                        }`}
-                      >
-                        {f.label}
-                      </Link>
-                    ))}
+                  <div className="scroll-fade-x max-w-full">
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-8">
+                      {(
+                        [
+                          { id: "all", label: "Todas" },
+                          { id: "today", label: "Hoje" },
+                          { id: "pending", label: "Com saldo/sinal" },
+                          { id: "entrega", label: "Entrega" },
+                          { id: "retirada", label: "Retirada" },
+                        ] as const
+                      ).map((f) => (
+                        <Link
+                          key={f.id}
+                          href={buildPainelHref({
+                            tab: "agenda",
+                            filter: f.id,
+                            date: selectedAgendaDate,
+                          })}
+                          onClick={() => setAgendaFilter(f.id)}
+                          className={`px-3.5 min-h-[38px] rounded-full text-xs font-bold cursor-pointer whitespace-nowrap inline-flex items-center ${
+                            agendaFilter === f.id ? "btn-ink" : "btn-ghost"
+                          }`}
+                        >
+                          {f.label}
+                        </Link>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
@@ -816,56 +907,45 @@ export function BakerWorkspace({
                             <img
                               src={getOrderThumb(order)}
                               alt={first?.itemName || "Encomenda"}
-                              className="w-12 h-12 rounded-xl object-cover border border-[var(--border-warm)] shrink-0"
+                              className="w-12 h-12 rounded-xl object-cover ring-1 ring-black/5 shrink-0"
                             />
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${st.badgeClass}`}
-                                >
-                                  <span className="tag-dot" />
-                                  {st.label}
-                                </span>
-                                <span className="text-xs font-semibold tabular-nums text-[var(--ink-muted)]">
+                                <StatusBadge status={order.status} />
+                                <span className="text-xs font-semibold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
                                   {order.code}
                                 </span>
                                 {allergy && (
-                                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold badge-danger inline-flex items-center gap-1">
+                                  <span className="whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-bold badge-danger inline-flex items-center gap-1">
                                     <AlertTriangle className="w-3 h-3" />
                                     Restrição
                                   </span>
                                 )}
                               </div>
-                              <p className="text-sm font-bold mt-1 truncate">
-                                {cust.name}{" "}
-                                <span className="font-normal text-[var(--ink-soft)]">
-                                  —{" "}
-                                  {first
-                                    ? `${first.quantity}x ${first.itemName} (${first.sizeLabel})`
-                                    : ""}
-                                  {order.items.length > 1
-                                    ? ` +${order.items.length - 1}`
-                                    : ""}
-                                </span>
+                              <p className="text-sm font-bold mt-1.5 text-[var(--ink)]">
+                                {cust.name}
                               </p>
-                              <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-[var(--ink-muted)]">
-                                {first?.customization?.recheio && (
-                                  <span>{first.customization.recheio}</span>
-                                )}
-                                <span>
+                              <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-snug line-clamp-2">
+                                {first ? formatOrderItemSummary(first) : ""}
+                                {order.items.length > 1
+                                  ? ` +${order.items.length - 1}`
+                                  : ""}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-[var(--ink-muted)]">
+                                <span className="px-2 py-0.5 rounded-full bg-[var(--surface-subtle)] text-[var(--ink-soft)] font-medium">
                                   {order.deliveryType === "entrega"
                                     ? "Entrega"
                                     : "Retirada"}
                                 </span>
-                                <span className="tabular-nums font-bold text-[var(--ink)]">
+                                <span className="tabular-nums whitespace-nowrap font-bold text-[var(--ink)]">
                                   {formatBRL(order.totalAmount)}
                                 </span>
                                 {bal > 0 ? (
-                                  <span className="tabular-nums font-semibold text-[var(--warning)]">
+                                  <span className="tabular-nums whitespace-nowrap font-semibold text-[var(--warning)]">
                                     Falta {formatBRL(bal)}
                                   </span>
                                 ) : (
-                                  <span className="font-semibold text-[var(--success)]">
+                                  <span className="whitespace-nowrap font-semibold text-[var(--success)]">
                                     Pago
                                   </span>
                                 )}
@@ -873,11 +953,11 @@ export function BakerWorkspace({
                             </div>
                           </Link>
 
-                          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                          <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-center">
                             <Link
                               href={orderHref}
                               onClick={() => setActiveOrderId(order.id)}
-                              className="btn-ghost px-3.5 min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
+                              className="btn-ghost px-4 min-h-[44px] sm:min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
                             >
                               Ficha
                             </Link>
@@ -905,7 +985,9 @@ export function BakerWorkspace({
                                 />
                                 <button
                                   type="submit"
-                                  className="btn-tonal px-3.5 min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
+                                  title={`Avançar para ${nextSt.label}`}
+                                  aria-label={`Avançar ${cust.name} para ${nextSt.label}`}
+                                  className="btn-tonal px-4 min-h-[44px] sm:min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center whitespace-nowrap"
                                 >
                                   {nextSt.shortLabel}
                                 </button>
@@ -1039,7 +1121,7 @@ export function BakerWorkspace({
                         }}
                         className="text-xs font-bold text-[var(--brand)] hover:underline cursor-pointer tabular-nums"
                       >
-                        Ver {pendingQuotes.length} pedido(s)
+                        Ver {pluralize(pendingQuotes.length, "pedido", "pedidos")}
                       </Link>
                     </dd>
                   </div>
@@ -1128,305 +1210,382 @@ export function BakerWorkspace({
                 </div>
               </div>
 
-              {/* Mobile-first Horizontal Status Filter Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
-                <Link
-                  href={buildPainelHref({
-                    tab: "orders",
-                    view: ordersView,
-                    status: "all",
-                    q: ordersSearch,
+              {/* Mobile-first Horizontal Status Filter Pills com fade */}
+              <div className="scroll-fade-x scroll-fade-surface pt-1">
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-8">
+                  <Link
+                    href={buildPainelHref({
+                      tab: "orders",
+                      view: ordersView,
+                      status: "all",
+                      q: ordersSearch,
+                    })}
+                    onClick={() => setOrdersStatusFilter("all")}
+                    className={`px-3.5 min-h-[38px] rounded-full text-xs font-bold whitespace-nowrap cursor-pointer inline-flex items-center ${
+                      ordersStatusFilter === "all" ? "btn-ink" : "btn-ghost"
+                    }`}
+                  >
+                    Todos ({orders.length})
+                  </Link>
+                  {STATUSES.map((s) => {
+                    const cnt = orders.filter((o) => o.status === s.id).length;
+                    const active = ordersStatusFilter === s.id;
+                    return (
+                      <Link
+                        key={s.id}
+                        href={buildPainelHref({
+                          tab: "orders",
+                          view: ordersView,
+                          status: s.id,
+                          q: ordersSearch,
+                        })}
+                        onClick={() => setOrdersStatusFilter(s.id)}
+                        className={`px-3.5 min-h-[38px] rounded-full text-xs font-bold whitespace-nowrap cursor-pointer tabular-nums inline-flex items-center ${
+                          active ? "btn-ink" : "btn-ghost"
+                        }`}
+                      >
+                        {s.shortLabel} ({cnt})
+                      </Link>
+                    );
                   })}
-                  onClick={() => setOrdersStatusFilter("all")}
-                  className={`px-3.5 min-h-[36px] rounded-full text-xs font-bold whitespace-nowrap cursor-pointer inline-flex items-center ${
-                    ordersStatusFilter === "all" ? "btn-ink" : "btn-ghost"
-                  }`}
-                >
-                  Todos ({orders.length})
-                </Link>
-                {STATUSES.map((s) => {
-                  const cnt = orders.filter((o) => o.status === s.id).length;
-                  const active = ordersStatusFilter === s.id;
-                  return (
-                    <Link
-                      key={s.id}
-                      href={buildPainelHref({
-                        tab: "orders",
-                        view: ordersView,
-                        status: s.id,
-                        q: ordersSearch,
-                      })}
-                      onClick={() => setOrdersStatusFilter(s.id)}
-                      className={`px-3.5 min-h-[36px] rounded-full text-xs font-bold whitespace-nowrap cursor-pointer tabular-nums inline-flex items-center ${
-                        active ? "btn-ink" : "btn-ghost"
-                      }`}
-                    >
-                      {s.shortLabel} ({cnt})
-                    </Link>
-                  );
-                })}
+                </div>
               </div>
             </div>
 
             {ordersView === "kanban" ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3.5 items-start">
-                {(ordersStatusFilter === "all"
-                  ? STATUSES
-                  : STATUSES.filter((s) => s.id === ordersStatusFilter)
-                ).map((col) => {
-                  const colOrders = ordersFiltered
-                    .filter((o) => o.status === col.id)
-                    .sort((a, b) =>
-                      `${a.deliveryDate} ${a.deliveryTime}`.localeCompare(
-                        `${b.deliveryDate} ${b.deliveryTime}`
-                      )
-                    );
-                  return (
-                    <div
-                      key={col.id}
-                      className="rounded-2xl p-3 space-y-2.5 min-w-0 bg-[var(--surface-subtle)] border border-[var(--border-warm)]"
-                    >
-                      <div className="flex items-center justify-between pb-2 border-b border-[var(--border-warm)]">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${col.badgeClass}`}
-                        >
-                          <span className="tag-dot" />
-                          {col.label}
-                        </span>
-                        <span className="text-xs font-bold text-[var(--ink-muted)] tabular-nums">
-                          {colOrders.length}
-                        </span>
-                      </div>
-
-                      {colOrders.length === 0 ? (
-                        <div className="py-8 text-center text-xs text-[var(--ink-muted)] opacity-75">
-                          Sem pedidos
+              <div className="scroll-fade-x">
+                <div className="flex gap-3.5 overflow-x-auto pb-3 pr-6 items-start">
+                  {(ordersStatusFilter === "all"
+                    ? STATUSES
+                    : STATUSES.filter((s) => s.id === ordersStatusFilter)
+                  ).map((col) => {
+                    const colOrders = ordersFiltered
+                      .filter((o) => o.status === col.id)
+                      .sort((a, b) =>
+                        `${a.deliveryDate} ${a.deliveryTime}`.localeCompare(
+                          `${b.deliveryDate} ${b.deliveryTime}`
+                        )
+                      );
+                    return (
+                      <div
+                        key={col.id}
+                        className="w-[272px] shrink-0 rounded-2xl p-3 space-y-2.5 bg-[var(--surface-subtle)] border border-[var(--border-warm)]"
+                      >
+                        <div className="flex items-center justify-between pb-2 border-b border-[var(--border-warm)]">
+                          <StatusBadge status={col.id} />
+                          <span className="text-xs font-bold text-[var(--ink-muted)] tabular-nums">
+                            {colOrders.length}
+                          </span>
                         </div>
-                      ) : (
-                        colOrders.map((order) => {
-                          const cust = getCustomer(order.customerId);
-                          const bal = getOrderBalance(order);
-                          const nextSt = getNextStatus(order.status);
-                          const first = order.items[0];
-                          const allergy = hasAllergyWarning(
-                            `${order.notes} ${cust.notes}`
-                          );
-                          const orderHref = buildPainelHref({
-                            tab: "orders",
-                            view: ordersView,
-                            status: ordersStatusFilter,
-                            order: order.id,
-                          });
-                          return (
-                            <article
-                              key={order.id}
-                              className="surface-card rounded-xl p-3.5 space-y-2.5 hover:border-[var(--border-input)] transition-colors"
-                            >
-                              <Link
-                                href={orderHref}
-                                onClick={() => setActiveOrderId(order.id)}
-                                className="block cursor-pointer space-y-1.5"
+
+                        {colOrders.length === 0 ? (
+                          <div className="py-8 text-center text-xs text-[var(--ink-muted)] opacity-75">
+                            Sem pedidos
+                          </div>
+                        ) : (
+                          colOrders.map((order) => {
+                            const cust = getCustomer(order.customerId);
+                            const bal = getOrderBalance(order);
+                            const nextSt = getNextStatus(order.status);
+                            const first = order.items[0];
+                            const allergy = hasAllergyWarning(
+                              `${order.notes} ${cust.notes}`
+                            );
+                            const orderHref = buildPainelHref({
+                              tab: "orders",
+                              view: ordersView,
+                              status: ordersStatusFilter,
+                              order: order.id,
+                            });
+                            return (
+                              <article
+                                key={order.id}
+                                className="surface-card rounded-xl p-3.5 space-y-2.5 hover:border-[var(--border-input)] transition-colors"
                               >
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="text-xs font-semibold tabular-nums text-[var(--ink-muted)]">
-                                    {order.code}
-                                  </span>
-                                  <span className="text-xs font-bold tabular-nums text-[var(--ink)]">
-                                    {relativeDayLabel(order.deliveryDate, tISO)}{" "}
-                                    · {order.deliveryTime}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <img
-                                    src={getOrderThumb(order)}
-                                    alt={first?.itemName || "Produto"}
-                                    className="w-9 h-9 rounded-lg object-cover border border-[var(--border-warm)] shrink-0"
-                                  />
-                                  <div className="min-w-0">
-                                    <h3 className="text-sm font-bold truncate">
-                                      {cust.name}
-                                    </h3>
-                                    <p className="text-xs text-[var(--ink-muted)] truncate">
-                                      {first?.itemName}
+                                <Link
+                                  href={orderHref}
+                                  onClick={() => setActiveOrderId(order.id)}
+                                  className="block cursor-pointer space-y-1.5"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
+                                      {order.code}
+                                    </span>
+                                    <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
+                                      {relativeDayLabel(order.deliveryDate, tISO)}{" "}
+                                      · {order.deliveryTime}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-2.5">
+                                    <img
+                                      src={getOrderThumb(order)}
+                                      alt={first?.itemName || "Produto"}
+                                      className="w-10 h-10 rounded-lg object-cover ring-1 ring-black/5 shrink-0"
+                                    />
+                                    <div className="min-w-0">
+                                      <h3 className="text-sm font-bold truncate">
+                                        {cust.name}
+                                      </h3>
+                                      <p className="text-xs text-[var(--ink-muted)] truncate">
+                                        {first?.itemName}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  {first?.customization?.recheio && (
+                                    <p className="text-xs font-medium truncate text-[var(--ink-soft)]">
+                                      {first.customization.recheio}
                                     </p>
-                                  </div>
-                                </div>
-                                {first?.customization?.recheio && (
-                                  <p className="text-xs font-medium truncate text-[var(--ink-soft)]">
-                                    {first.customization.recheio}
-                                  </p>
-                                )}
-                                {allergy && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold badge-danger">
-                                    <AlertTriangle className="w-3 h-3" />
-                                    Restrição alimentar
-                                  </span>
-                                )}
-                              </Link>
-                              <div className="flex items-center justify-between pt-2.5 border-t border-[var(--border-warm)] text-xs">
-                                <div>
-                                  <div className="font-bold tabular-nums">
-                                    {formatBRL(order.totalAmount)}
-                                  </div>
-                                  <div
-                                    className={`tabular-nums font-semibold ${
-                                      bal > 0
-                                        ? "text-[var(--warning)]"
-                                        : "text-[var(--success)]"
-                                    }`}
-                                  >
-                                    {order.depositPaid === 0
-                                      ? "Sem sinal"
-                                      : bal > 0
-                                      ? `Falta ${formatBRL(bal)}`
-                                      : "Pago"}
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1.5">
-                                  <Link
-                                    href={orderHref}
-                                    onClick={() => setActiveOrderId(order.id)}
-                                    className="btn-ghost px-3 min-h-[34px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
-                                  >
-                                    Abrir
-                                  </Link>
-                                  {nextSt && (
-                                    <form method="POST" action="/api/actions">
-                                      <input
-                                        type="hidden"
-                                        name="intent"
-                                        value="update_order"
-                                      />
-                                      <input
-                                        type="hidden"
-                                        name="orderId"
-                                        value={order.id}
-                                      />
-                                      <input
-                                        type="hidden"
-                                        name="status"
-                                        value={nextSt.id}
-                                      />
-                                      <input
-                                        type="hidden"
-                                        name="returnTo"
-                                        value={currentBaseHref}
-                                      />
-                                      <button
-                                        type="submit"
-                                        title={`Mover para ${nextSt.label}`}
-                                        aria-label={`Mover ${cust.name} para ${nextSt.label}`}
-                                        className="btn-tonal w-8 h-8 rounded-full cursor-pointer inline-flex items-center justify-center"
-                                      >
-                                        <ArrowRight className="w-3.5 h-3.5" />
-                                      </button>
-                                    </form>
                                   )}
+                                  {allergy && (
+                                    <span className="whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold badge-danger">
+                                      <AlertTriangle className="w-3 h-3" />
+                                      Restrição alimentar
+                                    </span>
+                                  )}
+                                </Link>
+                                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--border-warm)] text-xs">
+                                  <div className="min-w-0">
+                                    <div className="font-bold tabular-nums whitespace-nowrap">
+                                      {formatBRL(order.totalAmount)}
+                                    </div>
+                                    <div
+                                      className={`tabular-nums whitespace-nowrap font-semibold ${
+                                        bal > 0
+                                          ? "text-[var(--warning)]"
+                                          : "text-[var(--success)]"
+                                      }`}
+                                    >
+                                      {order.depositPaid === 0
+                                        ? "Sem sinal"
+                                        : bal > 0
+                                        ? `Falta ${formatBRL(bal)}`
+                                        : "Pago"}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <Link
+                                      href={orderHref}
+                                      onClick={() => setActiveOrderId(order.id)}
+                                      className="btn-ghost px-3 min-h-[36px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
+                                    >
+                                      Abrir
+                                    </Link>
+                                    {nextSt && (
+                                      <form method="POST" action="/api/actions">
+                                        <input
+                                          type="hidden"
+                                          name="intent"
+                                          value="update_order"
+                                        />
+                                        <input
+                                          type="hidden"
+                                          name="orderId"
+                                          value={order.id}
+                                        />
+                                        <input
+                                          type="hidden"
+                                          name="status"
+                                          value={nextSt.id}
+                                        />
+                                        <input
+                                          type="hidden"
+                                          name="returnTo"
+                                          value={currentBaseHref}
+                                        />
+                                        <button
+                                          type="submit"
+                                          title={`Avançar para ${nextSt.label}`}
+                                          aria-label={`Avançar ${cust.name} para ${nextSt.label}`}
+                                          className="btn-tonal w-9 h-9 rounded-full cursor-pointer inline-flex items-center justify-center"
+                                        >
+                                          <ArrowRight className="w-3.5 h-3.5" />
+                                        </button>
+                                      </form>
+                                    )}
+                                  </div>
                                 </div>
-                              </div>
-                            </article>
-                          );
-                        })
-                      )}
-                    </div>
-                  );
-                })}
+                              </article>
+                            );
+                          })
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             ) : (
-              <div className="surface-card rounded-2xl overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[700px]">
-                  <thead>
-                    <tr className="border-b border-[var(--border-warm)] text-xs text-[var(--ink-muted)]">
-                      <th className="py-3 px-4 font-bold">Código</th>
-                      <th className="py-3 px-4 font-bold">Cliente</th>
-                      <th className="py-3 px-4 font-bold">Itens</th>
-                      <th className="py-3 px-4 font-bold">Data / Hora</th>
-                      <th className="py-3 px-4 font-bold">Status</th>
-                      <th className="py-3 px-4 font-bold text-right">
-                        Total / Saldo
-                      </th>
-                      <th className="py-3 px-4 font-bold text-right">
-                        Ação
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-warm)] text-xs sm:text-sm">
-                    {ordersFiltered.map((o) => {
-                      const c = getCustomer(o.customerId);
-                      const st = getStatusMeta(o.status);
-                      const bal = getOrderBalance(o);
-                      const orderHref = buildPainelHref({
-                        tab: "orders",
-                        view: "list",
-                        status: ordersStatusFilter,
-                        order: o.id,
-                      });
-                      return (
-                        <tr
-                          key={o.id}
-                          className="hover:bg-[var(--bg-page)]/60 transition-colors"
-                        >
-                          <td className="py-3 px-4 text-xs font-bold tabular-nums text-[var(--ink-muted)]">
+              <>
+                {/* Mobile Lista: cards responsivos sem tabela cortada */}
+                <div className="md:hidden space-y-3">
+                  {ordersFiltered.map((o) => {
+                    const c = getCustomer(o.customerId);
+                    const bal = getOrderBalance(o);
+                    const orderHref = buildPainelHref({
+                      tab: "orders",
+                      view: "list",
+                      status: ordersStatusFilter,
+                      order: o.id,
+                    });
+                    return (
+                      <article
+                        key={o.id}
+                        className="surface-card rounded-2xl p-4 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
                             {o.code}
-                          </td>
-                          <td className="py-3 px-4">
-                            <div className="font-bold">{c.name}</div>
-                            <div className="text-xs text-[var(--ink-muted)] tabular-nums">
-                              {c.phone}
-                            </div>
-                          </td>
-                          <td className="py-3 px-4 text-xs max-w-[240px] truncate">
+                          </span>
+                          <StatusBadge status={o.status} />
+                        </div>
+
+                        <div>
+                          <h3 className="text-sm font-bold text-[var(--ink)]">
+                            {c.name}
+                          </h3>
+                          <p className="text-xs text-[var(--ink-muted)] tabular-nums whitespace-nowrap">
+                            {c.phone}
+                          </p>
+                          <p className="text-xs text-[var(--ink-soft)] mt-1 leading-snug">
                             {o.items
-                              .map((i) => `${i.quantity}x ${i.itemName}`)
-                              .join(", ")}
-                          </td>
-                          <td className="py-3 px-4 text-xs tabular-nums">
-                            <div className="font-bold">
-                              {formatDateBR(o.deliveryDate)} · {o.deliveryTime}
-                            </div>
-                            <div className="text-[var(--ink-muted)]">
-                              {o.deliveryType === "entrega"
-                                ? "Entrega"
-                                : "Retirada"}
-                            </div>
-                          </td>
-                          <td className="py-3 px-4">
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${st.badgeClass}`}
-                            >
-                              <span className="tag-dot" />
-                              {st.label}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 text-right tabular-nums">
-                            <div className="font-bold">
+                              .map((it) => formatOrderItemSummary(it))
+                              .join(" · ")}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--border-warm)] text-xs">
+                          <div className="tabular-nums">
+                            <span className="font-bold text-[var(--ink)] whitespace-nowrap">
                               {formatBRL(o.totalAmount)}
-                            </div>
-                            <div
-                              className={`text-xs font-semibold ${
+                            </span>
+                            <span className="mx-1.5 text-[var(--ink-muted)]">
+                              ·
+                            </span>
+                            <span
+                              className={`font-semibold whitespace-nowrap ${
                                 bal > 0
                                   ? "text-[var(--warning)]"
                                   : "text-[var(--success)]"
                               }`}
                             >
                               {bal > 0 ? `Falta ${formatBRL(bal)}` : "Pago"}
+                            </span>
+                            <div className="text-[11px] text-[var(--ink-muted)] mt-0.5">
+                              {formatDateBR(o.deliveryDate)} · {o.deliveryTime} ·{" "}
+                              {o.deliveryType === "entrega"
+                                ? "Entrega"
+                                : "Retirada"}
                             </div>
-                          </td>
-                          <td className="py-3 px-4 text-right">
-                            <Link
-                              href={orderHref}
-                              onClick={() => setActiveOrderId(o.id)}
-                              className="btn-ghost px-3.5 min-h-[36px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
-                            >
-                              Ficha
-                            </Link>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                          </div>
+
+                          <Link
+                            href={orderHref}
+                            onClick={() => setActiveOrderId(o.id)}
+                            className="btn-ghost px-4 min-h-[44px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center whitespace-nowrap"
+                          >
+                            Abrir ficha
+                          </Link>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Lista: tabela com whitespace-nowrap */}
+                <div className="hidden md:block surface-card rounded-2xl overflow-x-auto">
+                  <table className="w-full text-left border-collapse min-w-[740px]">
+                    <thead>
+                      <tr className="border-b border-[var(--border-warm)] text-xs text-[var(--ink-muted)]">
+                        <th className="py-3 px-4 font-bold whitespace-nowrap">
+                          Código
+                        </th>
+                        <th className="py-3 px-4 font-bold">Cliente</th>
+                        <th className="py-3 px-4 font-bold">Itens</th>
+                        <th className="py-3 px-4 font-bold whitespace-nowrap">
+                          Data / Hora
+                        </th>
+                        <th className="py-3 px-4 font-bold">Status</th>
+                        <th className="py-3 px-4 font-bold text-right whitespace-nowrap">
+                          Total / Saldo
+                        </th>
+                        <th className="py-3 px-4 font-bold text-right">
+                          Ação
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-warm)] text-xs sm:text-sm">
+                      {ordersFiltered.map((o) => {
+                        const c = getCustomer(o.customerId);
+                        const bal = getOrderBalance(o);
+                        const orderHref = buildPainelHref({
+                          tab: "orders",
+                          view: "list",
+                          status: ordersStatusFilter,
+                          order: o.id,
+                        });
+                        return (
+                          <tr
+                            key={o.id}
+                            className="hover:bg-[var(--bg-page)]/60 transition-colors"
+                          >
+                            <td className="py-3 px-4 text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
+                              {o.code}
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="font-bold whitespace-nowrap">
+                                {c.name}
+                              </div>
+                              <div className="text-xs text-[var(--ink-muted)] tabular-nums whitespace-nowrap">
+                                {c.phone}
+                              </div>
+                            </td>
+                            <td className="py-3 px-4 text-xs max-w-[240px] truncate">
+                              {o.items
+                                .map((i) => `${i.quantity}x ${i.itemName}`)
+                                .join(", ")}
+                            </td>
+                            <td className="py-3 px-4 text-xs tabular-nums whitespace-nowrap">
+                              <div className="font-bold">
+                                {formatDateBR(o.deliveryDate)} · {o.deliveryTime}
+                              </div>
+                              <div className="text-[var(--ink-muted)]">
+                                {o.deliveryType === "entrega"
+                                  ? "Entrega"
+                                  : "Retirada"}
+                              </div>
+                            </td>
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              <StatusBadge status={o.status} />
+                            </td>
+                            <td className="py-3 px-4 text-right tabular-nums whitespace-nowrap">
+                              <div className="font-bold">
+                                {formatBRL(o.totalAmount)}
+                              </div>
+                              <div
+                                className={`text-xs font-semibold ${
+                                  bal > 0
+                                    ? "text-[var(--warning)]"
+                                    : "text-[var(--success)]"
+                                }`}
+                              >
+                                {bal > 0 ? `Falta ${formatBRL(bal)}` : "Pago"}
+                              </div>
+                            </td>
+                            <td className="py-3 px-4 text-right whitespace-nowrap">
+                              <Link
+                                href={orderHref}
+                                onClick={() => setActiveOrderId(o.id)}
+                                className="btn-ghost px-3.5 min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
+                              >
+                                Ficha
+                              </Link>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         )}
@@ -1434,7 +1593,11 @@ export function BakerWorkspace({
         {/* ======================== TAB 3: CLIENTES ======================== */}
         {activeTab === "customers" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <section className="lg:col-span-5 surface-card rounded-2xl p-4 space-y-3">
+            <section
+              className={`lg:col-span-5 surface-card rounded-2xl p-4 space-y-3 ${
+                mobileCustomerDetailOpen ? "hidden lg:block" : "block"
+              }`}
+            >
               <form
                 method="GET"
                 action="/painel"
@@ -1449,14 +1612,14 @@ export function BakerWorkspace({
                     value={customerSearch}
                     onChange={(e) => setCustomerSearch(e.target.value)}
                     placeholder="Buscar por nome, telefone ou tag..."
-                    className="input-field w-full pl-9 pr-3 py-2 rounded-xl text-xs sm:text-sm"
+                    className="input-field w-full pl-9 pr-3 min-h-[44px] rounded-xl text-xs sm:text-sm"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="btn-ghost px-3.5 min-h-[40px] rounded-full text-xs font-bold cursor-pointer"
+                  className="btn-ghost px-4 min-h-[44px] rounded-full text-xs font-bold cursor-pointer"
                 >
-                  Ir
+                  Buscar
                 </button>
               </form>
 
@@ -1477,8 +1640,14 @@ export function BakerWorkspace({
                         tab: "customers",
                         customer: c.id,
                       })}
-                      onClick={() => setSelectedCustomerId(c.id)}
-                      className={`w-full text-left py-3 px-3 rounded-xl transition-colors cursor-pointer flex items-center justify-between gap-3 ${
+                      onClick={() => {
+                        setSelectedCustomerId(c.id);
+                        setMobileCustomerDetailOpen(true);
+                        if (typeof window !== "undefined") {
+                          window.scrollTo({ top: 0 });
+                        }
+                      }}
+                      className={`w-full text-left py-3 px-3 min-h-[60px] rounded-xl transition-colors cursor-pointer flex items-center justify-between gap-3 ${
                         isSel
                           ? "bg-[var(--brand-soft)]"
                           : "hover:bg-[var(--bg-page)]"
@@ -1492,23 +1661,27 @@ export function BakerWorkspace({
                           {c.tags.slice(0, 1).map((tag) => (
                             <span
                               key={tag}
-                              className="px-2 py-0.5 rounded-full text-xs surface-subtle text-[var(--ink-muted)]"
+                              className="px-2 py-0.5 rounded-full text-xs surface-subtle text-[var(--ink-muted)] whitespace-nowrap"
                             >
                               {tag}
                             </span>
                           ))}
                         </div>
-                        <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                          {c.phone} · {custOrders.length} pedido(s)
+                        <p className="text-xs text-[var(--ink-muted)] mt-0.5 tabular-nums">
+                          {c.phone} ·{" "}
+                          {pluralize(custOrders.length, "pedido", "pedidos")}
                         </p>
                       </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-xs font-bold tabular-nums">
-                          {formatBRL(ltv)}
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="text-right">
+                          <div className="text-xs font-bold tabular-nums whitespace-nowrap">
+                            {formatBRL(ltv)}
+                          </div>
+                          <div className="text-[11px] text-[var(--ink-muted)]">
+                            total gasto
+                          </div>
                         </div>
-                        <div className="text-xs text-[var(--ink-muted)]">
-                          total gasto
-                        </div>
+                        <ChevronRight className="w-4 h-4 text-[var(--ink-muted)] lg:hidden" />
                       </div>
                     </Link>
                   );
@@ -1516,7 +1689,26 @@ export function BakerWorkspace({
               </div>
             </section>
 
-            <section className="lg:col-span-7 surface-card rounded-2xl p-5 sm:p-6">
+            <section
+              className={`lg:col-span-7 space-y-3 ${
+                mobileCustomerDetailOpen ? "block" : "hidden lg:block"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileCustomerDetailOpen(false);
+                  if (typeof window !== "undefined") {
+                    window.scrollTo({ top: 0 });
+                  }
+                }}
+                className="lg:hidden btn-ghost px-4 min-h-[44px] rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Voltar para clientes</span>
+              </button>
+
+              <div className="surface-card rounded-2xl p-5 sm:p-6">
               {!selectedCustomer ? (
                 <div className="py-12 text-center text-xs text-[var(--ink-muted)]">
                   Selecione um cliente para ver histórico e preferências.
@@ -1642,45 +1834,37 @@ export function BakerWorkspace({
                                   key={o.id}
                                   href={orderHref}
                                   onClick={() => setActiveOrderId(o.id)}
-                                  className="surface-subtle rounded-xl p-3.5 cursor-pointer hover:border-[var(--border-input)] transition-colors flex flex-wrap items-center justify-between gap-2"
+                                  className="surface-subtle rounded-xl p-3.5 min-h-[44px] cursor-pointer hover:border-[var(--border-input)] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                                 >
                                   <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-2">
-                                      <span className="text-xs font-semibold tabular-nums text-[var(--ink-muted)]">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
                                         {o.code}
                                       </span>
-                                      <span
-                                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${st.badgeClass}`}
-                                      >
-                                        <span className="tag-dot" />
-                                        {st.label}
-                                      </span>
-                                      <span className="text-xs text-[var(--ink-muted)] tabular-nums">
+                                      <StatusBadge status={o.status} />
+                                      <span className="text-xs text-[var(--ink-muted)] tabular-nums whitespace-nowrap">
                                         {formatDateBR(o.deliveryDate)}
                                       </span>
                                     </div>
-                                    <p className="text-xs sm:text-sm font-bold mt-1 truncate">
+                                    <p className="text-xs sm:text-sm font-bold mt-1.5 leading-snug">
                                       {o.items
-                                        .map(
-                                          (i) =>
-                                            `${i.quantity}x ${i.itemName} (${i.sizeLabel})`
-                                        )
+                                        .map((i) => formatOrderItemSummary(i))
                                         .join(" · ")}
                                     </p>
                                     {o.items[0]?.customization?.recheio && (
-                                      <p className="text-xs text-[var(--ink-soft)] truncate">
+                                      <p className="text-xs text-[var(--ink-soft)] truncate mt-0.5">
                                         Recheio:{" "}
                                         {o.items[0].customization.recheio}
                                       </p>
                                     )}
                                   </div>
-                                  <div className="text-right shrink-0">
-                                    <div className="text-sm font-bold tabular-nums">
+                                  <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--border-warm)]">
+                                    <div className="text-sm font-bold tabular-nums whitespace-nowrap">
                                       {formatBRL(o.totalAmount)}
                                     </div>
-                                    <div className="text-xs font-bold text-[var(--brand)]">
+                                    <span className="btn-ghost px-3 min-h-[34px] rounded-full text-xs font-bold inline-flex items-center whitespace-nowrap">
                                       Abrir ficha
-                                    </div>
+                                    </span>
                                   </div>
                                 </Link>
                               );
@@ -1692,6 +1876,7 @@ export function BakerWorkspace({
                   );
                 })()
               )}
+              </div>
             </section>
           </div>
         )}
@@ -1700,86 +1885,62 @@ export function BakerWorkspace({
         {activeTab === "menu" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <section className="lg:col-span-7 surface-card rounded-2xl p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-display text-lg font-semibold">
-                    Produtos do Catálogo Online
+                  <h2 className="font-display text-lg font-bold">
+                    Produtos do catálogo online
                   </h2>
                   <p className="text-xs text-[var(--ink-muted)]">
                     Alterações de preço e disponibilidade atualizam{" "}
                     <span className="font-semibold text-[var(--ink)]">/{tenant.slug}</span> na hora.
                   </p>
                 </div>
-                <Link
-                  href={`/${tenant.slug}`}
-                  className="btn-ghost px-4 min-h-[38px] rounded-full text-xs font-bold inline-flex items-center"
-                >
-                  Ver catálogo
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={`/${tenant.slug}`}
+                    className="btn-ghost px-3.5 min-h-[40px] rounded-full text-xs font-bold inline-flex items-center"
+                  >
+                    Ver catálogo
+                  </Link>
+                  <Link
+                    href={newProductHref}
+                    onClick={() => setActiveModal("new-product")}
+                    className="btn-brand px-4 min-h-[40px] rounded-full text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Novo produto</span>
+                  </Link>
+                </div>
               </div>
 
               <div className="divide-y divide-[var(--border-warm)]">
                 {products.map((p) => (
                   <div
                     key={p.id}
-                    className="py-3.5 flex flex-wrap items-center justify-between gap-3"
+                    className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <img
-                        src={p.imageUrl}
-                        alt={p.name}
-                        className="w-16 h-12 rounded-xl object-cover border border-[var(--border-warm)] shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold truncate">
+                    {/* Linha 1 (mobile): foto + nome + categoria + status */}
+                    <div className="flex items-start justify-between gap-3 min-w-0 flex-1">
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        <img
+                          src={p.imageUrl}
+                          alt={p.name}
+                          className="w-14 h-14 rounded-xl object-cover ring-1 ring-black/5 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm font-bold leading-snug text-[var(--ink)]">
                             {p.name}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-xs surface-subtle text-[var(--ink-soft)]">
+                          </h3>
+                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-medium surface-subtle text-[var(--ink-soft)] whitespace-nowrap">
                             {p.category}
                           </span>
+                          <p className="text-xs text-[var(--ink-muted)] line-clamp-2 mt-1">
+                            {p.description}
+                          </p>
                         </div>
-                        <p className="text-xs text-[var(--ink-muted)] truncate mt-0.5">
-                          {p.description}
-                        </p>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <form
-                        method="POST"
-                        action="/api/actions"
-                        className="flex items-center gap-1"
-                      >
-                        <input
-                          type="hidden"
-                          name="intent"
-                          value="update_product_price"
-                        />
-                        <input type="hidden" name="productId" value={p.id} />
-                        <input
-                          type="hidden"
-                          name="returnTo"
-                          value="/painel?tab=menu"
-                        />
-                        <span className="text-xs text-[var(--ink-muted)]">
-                          R$
-                        </span>
-                        <input
-                          type="number"
-                          name="basePrice"
-                          min="1"
-                          step="1"
-                          defaultValue={p.basePrice}
-                          className="input-field w-18 px-2 min-h-[34px] rounded-xl text-xs font-bold tabular-nums"
-                        />
-                        <button
-                          type="submit"
-                          className="btn-ghost px-3 min-h-[34px] rounded-full text-xs font-bold cursor-pointer"
-                        >
-                          OK
-                        </button>
-                      </form>
-                      <form method="POST" action="/api/actions">
+
+                      <form method="POST" action="/api/actions" className="sm:hidden shrink-0">
                         <input
                           type="hidden"
                           name="intent"
@@ -1793,7 +1954,68 @@ export function BakerWorkspace({
                         />
                         <button
                           type="submit"
-                          className={`inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-full text-xs font-bold cursor-pointer ${
+                          className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-full text-xs font-bold cursor-pointer ${
+                            p.active ? "badge-pronto" : "badge-entregue"
+                          }`}
+                        >
+                          <span className="tag-dot" />
+                          {p.active ? "Ativo" : "Pausado"}
+                        </button>
+                      </form>
+                    </div>
+
+                    {/* Linha 2 (mobile) / direita (desktop): preço + salvar + status (desktop) */}
+                    <div className="flex items-center justify-between sm:justify-end gap-2 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[var(--border-warm)] shrink-0">
+                      <form
+                        method="POST"
+                        action="/api/actions"
+                        className="flex items-center gap-2"
+                      >
+                        <input
+                          type="hidden"
+                          name="intent"
+                          value="update_product_price"
+                        />
+                        <input type="hidden" name="productId" value={p.id} />
+                        <input
+                          type="hidden"
+                          name="returnTo"
+                          value="/painel?tab=menu"
+                        />
+                        <label className="text-xs font-semibold text-[var(--ink-muted)]">
+                          R$
+                        </label>
+                        <input
+                          type="number"
+                          name="basePrice"
+                          min="1"
+                          step="1"
+                          defaultValue={p.basePrice}
+                          aria-label={`Preço base de ${p.name}`}
+                          className="input-field w-24 px-3 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs sm:text-sm font-bold tabular-nums"
+                        />
+                        <button
+                          type="submit"
+                          className="btn-ghost px-3.5 min-h-[44px] sm:min-h-[38px] rounded-full text-xs font-bold cursor-pointer"
+                        >
+                          Salvar
+                        </button>
+                      </form>
+                      <form method="POST" action="/api/actions" className="hidden sm:block">
+                        <input
+                          type="hidden"
+                          name="intent"
+                          value="toggle_product"
+                        />
+                        <input type="hidden" name="productId" value={p.id} />
+                        <input
+                          type="hidden"
+                          name="returnTo"
+                          value="/painel?tab=menu"
+                        />
+                        <button
+                          type="submit"
+                          className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-full text-xs font-bold cursor-pointer ${
                             p.active ? "badge-pronto" : "badge-entregue"
                           }`}
                         >
@@ -2027,6 +2249,13 @@ export function BakerWorkspace({
       {activeModal === "new-customer" && (
         <NewCustomerModal
           closeHref={buildPainelHref({ tab: "customers" })}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === "new-product" && (
+        <NewProductModal
+          closeHref={buildPainelHref({ tab: "menu" })}
           onClose={() => setActiveModal(null)}
         />
       )}
