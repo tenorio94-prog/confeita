@@ -226,7 +226,7 @@ export function PublicCatalog({
                   key={cat}
                   href={href}
                   onClick={() => setCategory(cat)}
-                  className={`min-h-[44px] inline-flex items-center text-sm cursor-pointer whitespace-nowrap border-b-2 transition-colors duration-150 ease-out ${
+                  className={`min-h-[44px] min-w-[44px] shrink-0 justify-center inline-flex items-center text-sm cursor-pointer whitespace-nowrap border-b-2 transition-colors duration-150 ease-out ${
                     active
                       ? "border-[var(--brand)] text-[var(--ink)] font-bold"
                       : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)] font-medium"

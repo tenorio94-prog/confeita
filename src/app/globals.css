@@ -433,12 +433,24 @@ body {
   button.badge-pronto,
   button.badge-entregue {
     min-height: 44px;
-    min-width: 44px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .input-field {
+    min-height: 44px;
   }
   header a,
-  footer a {
+  footer a,
+  main a.tap-44 {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
+  }
+  .tap-44 {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }

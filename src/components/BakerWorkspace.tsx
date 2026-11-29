@@ -1121,7 +1121,7 @@ export function BakerWorkspace({
                           setActiveTab("orders");
                           setOrdersStatusFilter("orcamento");
                         }}
-                        className="text-xs font-bold text-[var(--brand)] hover:underline cursor-pointer tabular-nums"
+                        className="tap-44 text-xs font-bold text-[var(--brand)] hover:underline cursor-pointer tabular-nums"
                       >
                         Ver {pluralize(pendingQuotes.length, "pedido", "pedidos")}
                       </Link>
@@ -1183,7 +1183,7 @@ export function BakerWorkspace({
                       q: ordersSearch,
                     })}
                     onClick={() => setOrdersView("kanban")}
-                    className={`px-3.5 min-h-[34px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-3.5 min-h-[44px] lg:min-h-[34px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5 ${
                       ordersView === "kanban"
                         ? "bg-[var(--surface)] text-[var(--ink)] shadow-xs"
                         : "text-[var(--ink-muted)]"
@@ -1200,7 +1200,7 @@ export function BakerWorkspace({
                       q: ordersSearch,
                     })}
                     onClick={() => setOrdersView("list")}
-                    className={`px-3.5 min-h-[34px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-3.5 min-h-[44px] lg:min-h-[34px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5 ${
                       ordersView === "list"
                         ? "bg-[var(--surface)] text-[var(--ink)] shadow-xs"
                         : "text-[var(--ink-muted)]"
@@ -2081,7 +2081,7 @@ export function BakerWorkspace({
                       name="slug"
                       required
                       defaultValue={tenant.slug}
-                      className="bg-transparent px-3 py-2 text-xs sm:text-sm w-full focus:outline-none font-medium"
+                      className="bg-transparent px-3 py-2 min-h-[44px] text-xs sm:text-sm w-full focus:outline-none font-medium"
                     />
                   </div>
                 </div>
