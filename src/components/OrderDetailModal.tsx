@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowRight,
   Check,
   Copy,
   MapPin,
@@ -204,6 +205,113 @@ export function OrderDetailModal({
         <div className="rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] px-4 py-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em]">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{allergy.label}</span>
+        </div>
+      )}
+
+      {/* Próxima ação contextual exata por status */}
+      {order.status !== "entregue" && (
+        <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="text-xs text-[var(--ink-soft)]">
+            <span className="font-bold text-[var(--ink)] block">
+              Próxima etapa recomendada
+            </span>
+            <span>
+              {order.status === "orcamento" &&
+                `Cobre o sinal de 50% (${formatBRL(halfAmount)}) para confirmar a vaga.`}
+              {order.status === "confirmado" &&
+                "Avance para Em Produção quando começar o preparo na cozinha."}
+              {order.status === "producao" &&
+                "Quando finalizar, marque como pronto e avise a cliente no WhatsApp."}
+              {order.status === "pronto" &&
+                (balance > 0
+                  ? `Saldo de ${formatBRL(balance)} restante na entrega/retirada.`
+                  : "Pedido já quitado e pronto para entrega.")}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {order.status === "orcamento" && onOpenWhatsAppSheet && (
+              <button
+                type="button"
+                onClick={() => onOpenWhatsAppSheet("charge_deposit")}
+                className="btn-brand flex-1 sm:flex-initial px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>Cobrar sinal 50% no WhatsApp</span>
+              </button>
+            )}
+            {order.status === "confirmado" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAdvancingStatus("producao");
+                  applyInteractivePatch({ status: "producao" });
+                }}
+                className="btn-brand flex-1 sm:flex-initial px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
+              >
+                <ArrowRight className="w-3.5 h-3.5" />
+                <span>Iniciar produção</span>
+              </button>
+            )}
+            {order.status === "producao" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAdvancingStatus("pronto");
+                  applyInteractivePatch({ status: "pronto" });
+                  onOpenWhatsAppSheet?.("notify_ready");
+                }}
+                className="btn-tonal flex-1 sm:flex-initial px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>Marcar pronto e avisar</span>
+              </button>
+            )}
+            {order.status === "pronto" && (
+              <>
+                {balance > 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyInteractivePatch(
+                          {
+                            status: "entregue",
+                            depositPaid: order.totalAmount,
+                          },
+                          true
+                        )
+                      }
+                      className="btn-zap flex-1 sm:flex-initial px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Finalizar e quitar ({formatBRL(balance)})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyInteractivePatch({ status: "entregue" })
+                      }
+                      className="btn-ghost px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+                    >
+                      Só entregar
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      applyInteractivePatch({ status: "entregue" })
+                    }
+                    className="btn-zap flex-1 sm:flex-initial px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Finalizar entrega</span>
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </div>
       )}
 

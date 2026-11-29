@@ -8,6 +8,7 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   Copy,
@@ -31,7 +32,6 @@ import { NewCustomerModal } from "./NewCustomerModal";
 import { NewProductModal } from "./NewProductModal";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { ClientMonogram, TicketNotchDivider } from "./ui/AtelierArt";
-import { OvenThermometer } from "./ui/OvenThermometer";
 import { StatusBadge } from "./ui/StatusBadge";
 import {
   WhatsAppPreviewSheet,
@@ -277,6 +277,9 @@ export function BakerWorkspace({
   );
   const [reserveModalOpen, setReserveModalOpen] = useState(false);
   const [reserveInput, setReserveInput] = useState("");
+  const [mobileCashExpanded, setMobileCashExpanded] = useState(false);
+  const [finalizeOrderTarget, setFinalizeOrderTarget] =
+    useState<WorkspaceOrder | null>(null);
   const [whatsAppSheet, setWhatsAppSheet] = useState<{
     orderId: string;
     mode: WhatsAppSheetMode;
@@ -378,6 +381,16 @@ export function BakerWorkspace({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
     }).catch(() => undefined);
+  }
+
+  function handleFinalizeDelivery(order: WorkspaceOrder) {
+    const remaining = getOrderBalance(order);
+    if (remaining > 0) {
+      setFinalizeOrderTarget(order);
+      return;
+    }
+    patchAnyOrder(order, { status: "entregue" });
+    setNotice(`Entrega de ${order.code} finalizada!`);
   }
 
   async function handleSaveProductPrice(
@@ -518,7 +531,9 @@ export function BakerWorkspace({
 
   // Metrics & Spotlight
   const weekOrders = orders.filter((o) => next7Days.includes(o.deliveryDate));
-  const todayOrders = orders.filter((o) => o.deliveryDate === tISO);
+  const activeWeekOrdersCount = weekOrders.filter(
+    (o) => o.status !== "entregue"
+  ).length;
   const pendingQuotes = orders.filter((o) => o.status === "orcamento");
   const activeOrdersCount = orders.filter((o) => o.status !== "entregue").length;
 
@@ -562,7 +577,7 @@ export function BakerWorkspace({
   const agendaFilteredOrders = useMemo(() => {
     let list = orders.filter((o) => {
       if (selectedAgendaDate) return o.deliveryDate === selectedAgendaDate;
-      return o.deliveryDate >= tISO || o.status !== "entregue";
+      return o.status !== "entregue";
     });
     if (agendaFilter === "today")
       list = list.filter((o) => o.deliveryDate === tISO);
@@ -997,7 +1012,7 @@ export function BakerWorkspace({
         )}
 
         {/* Contextual Workspace Header */}
-        <div className="flex flex-wrap items-end justify-between gap-4 pb-5 mb-6 border-b border-[var(--border-warm)]">
+        <div className="flex flex-wrap items-end justify-between gap-3 pb-3.5 mb-4 lg:pb-5 lg:mb-6 border-b border-[var(--border-warm)]">
           <div>
             <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[var(--ink-muted)]">
               {tenant.name}
@@ -1010,11 +1025,8 @@ export function BakerWorkspace({
             </h1>
             {activeTab === "agenda" && (
               <p className="text-xs sm:text-sm text-[var(--ink-soft)] mt-1 tabular-nums text-balance">
-                {pluralize(todayOrders.length, "entrega hoje", "entregas hoje")} ·{" "}
-                {weekOrders.length} nos próximos 7 dias ·{" "}
-                <span className="whitespace-nowrap">
-                  saldo {formatBRL(weekPending)}
-                </span>
+                {activeWeekOrdersCount} nos próximos 7 dias ·{" "}
+                {activeOrdersCount} em aberto
               </p>
             )}
             {activeTab === "orders" && (
@@ -1081,9 +1093,59 @@ export function BakerWorkspace({
         {activeTab === "agenda" && (
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
             {/* Left Main Column (8 cols) */}
-            <div className="xl:col-span-8 space-y-6">
-              {/* Resumo compacto no topo (Mobile / Tablet < xl) */}
-              <section className="xl:hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="xl:col-span-8 space-y-4 lg:space-y-6">
+              {/* Mobile (< lg): Caixa recolhido em 1 linha expansível (sem duplicar Próxima saída) */}
+              <div className="lg:hidden surface-card rounded-2xl overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setMobileCashExpanded((v) => !v)}
+                  aria-expanded={mobileCashExpanded}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs cursor-pointer text-left"
+                >
+                  <span className="tabular-nums truncate">
+                    <strong className="text-[var(--ink)]">Caixa:</strong>{" "}
+                    <span className="font-semibold text-[var(--success)]">
+                      {formatBRL(weekPaid)} pago
+                    </span>{" "}
+                    <span className="text-[var(--ink-muted)]">·</span>{" "}
+                    <span className="font-semibold text-[var(--warning)]">
+                      {formatBRL(weekPending)} a receber
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[var(--ink-muted)] shrink-0 transition-transform duration-150 ${
+                      mobileCashExpanded ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {mobileCashExpanded && (
+                  <div className="px-3.5 pb-3 pt-1 border-t border-[var(--border-warm)] space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[var(--ink-muted)]">
+                        Confirmado (7 dias):{" "}
+                        <strong className="text-[var(--ink)] tabular-nums">
+                          {formatBRL(weekTotal)}
+                        </strong>
+                      </span>
+                      <span className="font-bold tabular-nums text-[var(--success)]">
+                        {paidPct}% recebido
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full overflow-hidden bg-[var(--surface-subtle)]">
+                      <div
+                        className="bar-grow-x h-full rounded-full"
+                        style={{
+                          width: `${paidPct}%`,
+                          backgroundColor: "var(--success)",
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Tablet (lg .. < xl): Resumo completo */}
+              <section className="hidden lg:grid xl:hidden grid-cols-2 gap-3">
                 {nextUpcomingOrder && (
                   <Link
                     href={buildPainelHref({
@@ -1263,13 +1325,6 @@ export function BakerWorkspace({
                 </div>
               </section>
 
-              {/* Termômetro de Forno Vivo */}
-              <OvenThermometer
-                used={todayOrders.length}
-                limit={tenant.dailyOrderLimit}
-                dateLabel="Hoje"
-              />
-
               {/* Kitchen Timeline */}
               <section className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1413,23 +1468,32 @@ export function BakerWorkspace({
                       {(
                         [
                           {
+                            title: "Pendentes / Atrasados",
+                            urgent: true,
+                            list: agendaFilteredOrders.filter(
+                              (o) =>
+                                o.deliveryDate < tISO && o.status !== "entregue"
+                            ),
+                          },
+                          {
                             title: "Hoje",
+                            urgent: false,
                             list: agendaFilteredOrders.filter(
                               (o) => o.deliveryDate === tISO
                             ),
                           },
                           {
                             title: "Amanhã",
+                            urgent: false,
                             list: agendaFilteredOrders.filter(
                               (o) => o.deliveryDate === addDaysISO(tISO, 1)
                             ),
                           },
                           {
                             title: "Próximos dias",
+                            urgent: false,
                             list: agendaFilteredOrders.filter(
-                              (o) =>
-                                o.deliveryDate !== tISO &&
-                                o.deliveryDate !== addDaysISO(tISO, 1)
+                              (o) => o.deliveryDate > addDaysISO(tISO, 1)
                             ),
                           },
                         ] as const
@@ -1438,10 +1502,28 @@ export function BakerWorkspace({
                         .map((group) => (
                           <div key={group.title} className="space-y-2.5">
                             <div className="flex items-center justify-between">
-                              <h3 className="editorial-index text-[var(--ink)]">
-                                {group.title}
+                              <h3
+                                className={`editorial-index flex items-center gap-1.5 ${
+                                  group.urgent
+                                    ? "text-[#9A3412]"
+                                    : "text-[var(--ink)]"
+                                }`}
+                              >
+                                {group.urgent && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="w-2 h-2 rounded-full bg-[#D97706] shrink-0"
+                                  />
+                                )}
+                                <span>{group.title}</span>
                               </h3>
-                              <span className="text-[11px] font-bold tabular-nums text-[var(--ink-muted)]">
+                              <span
+                                className={`text-[11px] font-bold tabular-nums ${
+                                  group.urgent
+                                    ? "px-2 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FCD34D] text-[#92400E]"
+                                    : "text-[var(--ink-muted)]"
+                                }`}
+                              >
                                 {pluralize(group.list.length, "comanda", "comandas")}
                               </span>
                             </div>
@@ -1613,31 +1695,49 @@ export function BakerWorkspace({
                                             </button>
                                           )}
                                         </>
-                                      ) : order.status === "confirmado" ||
-                                        order.status === "producao" ? (
+                                      ) : order.status === "confirmado" ? (
                                         <button
                                           type="button"
-                                          onClick={() =>
+                                          onClick={() => {
+                                            patchAnyOrder(order, {
+                                              status: "producao",
+                                            });
+                                            setNotice(
+                                              `Produção iniciada para ${order.code}`
+                                            );
+                                          }}
+                                          className="btn-brand w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
+                                        >
+                                          <ArrowRight className="w-4 h-4" />
+                                          <span>Iniciar produção</span>
+                                        </button>
+                                      ) : order.status === "producao" ? (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            patchAnyOrder(order, {
+                                              status: "pronto",
+                                            });
                                             setWhatsAppSheet({
                                               orderId: order.id,
                                               mode: "notify_ready",
-                                            })
-                                          }
+                                            });
+                                          }}
                                           className="btn-tonal w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
                                         >
                                           <MessageCircle className="w-4 h-4" />
-                                          <span>Avisar que ficou pronto</span>
+                                          <span>Marcar pronto e avisar</span>
                                         </button>
                                       ) : order.status === "pronto" ? (
                                         <button
                                           type="button"
                                           onClick={() =>
-                                            patchAnyOrder(order, { status: "entregue" })
+                                            handleFinalizeDelivery(order)
                                           }
                                           className="btn-zap w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
                                         >
                                           <Check className="w-4 h-4" />
-                                          <span>Marcar como entregue</span>
+                                          <span>Finalizar entrega</span>
                                         </button>
                                       ) : (
                                         <button
@@ -1737,6 +1837,12 @@ export function BakerWorkspace({
                                 <span className="text-xs font-semibold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
                                   {order.code}
                                 </span>
+                                {order.deliveryDate < tISO &&
+                                  order.status !== "entregue" && (
+                                    <span className="px-2 py-0.5 rounded-md border border-[#FCD34D] bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold uppercase tracking-[0.1em] whitespace-nowrap">
+                                      Pendente
+                                    </span>
+                                  )}
                                 {isFullyPaid ? (
                                   <span className="px-2 py-0.5 rounded-md border border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold uppercase tracking-[0.1em] whitespace-nowrap">
                                     Quitado · 100%
@@ -1793,20 +1899,43 @@ export function BakerWorkspace({
                                 <MessageCircle className="w-3.5 h-3.5" />
                                 <span>Cobrar 50%</span>
                               </button>
-                            ) : (order.status === "confirmado" ||
-                                order.status === "producao") && (
+                            ) : order.status === "confirmado" ? (
                               <button
                                 type="button"
-                                onClick={() =>
+                                onClick={() => {
+                                  patchAnyOrder(order, { status: "producao" });
+                                  setNotice(
+                                    `Produção iniciada para ${order.code}`
+                                  );
+                                }}
+                                className="btn-brand px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+                              >
+                                <ArrowRight className="w-3.5 h-3.5" />
+                                <span>Iniciar produção</span>
+                              </button>
+                            ) : order.status === "producao" ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  patchAnyOrder(order, { status: "pronto" });
                                   setWhatsAppSheet({
                                     orderId: order.id,
                                     mode: "notify_ready",
-                                  })
-                                }
+                                  });
+                                }}
                                 className="btn-tonal px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                               >
                                 <MessageCircle className="w-3.5 h-3.5" />
-                                <span>WhatsApp</span>
+                                <span>Marcar pronto e avisar</span>
+                              </button>
+                            ) : order.status === "pronto" && (
+                              <button
+                                type="button"
+                                onClick={() => handleFinalizeDelivery(order)}
+                                className="btn-zap px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Finalizar entrega</span>
                               </button>
                             )}
                             <Link
@@ -3359,6 +3488,84 @@ export function BakerWorkspace({
                 <strong className="text-[#1A1816]">{activePaletteName}</strong>.
                 Mandamos o link pronto no seu WhatsApp.
               </p>
+            </div>
+          </div>
+        </BottomSheetModal>
+      )}
+
+      {finalizeOrderTarget && (
+        <BottomSheetModal
+          title={`Finalizar entrega · ${finalizeOrderTarget.code}`}
+          subtitle={`${getCustomer(finalizeOrderTarget.customerId).name} · Saldo restante de ${formatBRL(
+            getOrderBalance(finalizeOrderTarget)
+          )}`}
+          onClose={() => setFinalizeOrderTarget(null)}
+          maxWidth="md"
+          footer={
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = finalizeOrderTarget;
+                  if (typeof navigator !== "undefined" && navigator.vibrate) {
+                    navigator.vibrate(15);
+                  }
+                  patchAnyOrder(
+                    target,
+                    {
+                      status: "entregue",
+                      depositPaid: target.totalAmount,
+                    },
+                    true
+                  );
+                  setFinalizeOrderTarget(null);
+                  setNotice(
+                    `Entrega de ${target.code} finalizada e 100% quitada!`
+                  );
+                }}
+                className="btn-brand w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <Check className="w-4 h-4" />
+                <span>
+                  Finalizar e quitar saldo (
+                  {formatBRL(getOrderBalance(finalizeOrderTarget))})
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = finalizeOrderTarget;
+                  patchAnyOrder(target, { status: "entregue" });
+                  setFinalizeOrderTarget(null);
+                  setNotice(
+                    `Entrega de ${target.code} finalizada (saldo em aberto).`
+                  );
+                }}
+                className="btn-ghost w-full min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+              >
+                Finalizar mantendo saldo em aberto
+              </button>
+            </div>
+          }
+        >
+          <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 text-xs text-[var(--ink-soft)] space-y-1.5 tabular-nums">
+            <div className="flex items-center justify-between">
+              <span>Total da comanda</span>
+              <strong className="text-[var(--ink)]">
+                {formatBRL(finalizeOrderTarget.totalAmount)}
+              </strong>
+            </div>
+            <div className="flex items-center justify-between">
+              <span>Já pago</span>
+              <strong className="text-[var(--success)]">
+                {formatBRL(finalizeOrderTarget.depositPaid)}
+              </strong>
+            </div>
+            <div className="flex items-center justify-between pt-1.5 border-t border-[var(--border-warm)]">
+              <span>Saldo restante na entrega</span>
+              <strong className="text-[var(--warning)]">
+                {formatBRL(getOrderBalance(finalizeOrderTarget))}
+              </strong>
             </div>
           </div>
         </BottomSheetModal>
