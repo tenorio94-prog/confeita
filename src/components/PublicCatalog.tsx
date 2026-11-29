@@ -25,6 +25,7 @@ import {
 import type { ProductDTO, TenantDTO } from "@/lib/types";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { CustomSelect } from "./ui/CustomSelect";
+import { OvenSpectrumBand } from "./ui/OvenSpectrumBand";
 import { PtBrDateField, PtBrTimeField } from "./ui/PtBrDateTimeFields";
 import { RevealOnScroll } from "./ui/RevealOnScroll";
 
@@ -169,15 +170,20 @@ export function PublicCatalog({
       </div>
 
       {/* Main Storefront */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 pt-5 pb-16 space-y-7">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 pt-5 pb-14 space-y-7 overflow-x-clip">
         {initialNotice && (
           <div className="badge-orcamento rounded-2xl px-4 py-3 text-xs font-bold">
             {initialNotice}
           </div>
         )}
 
-        {/* Boutique Editorial Cover Header */}
-        <section className="surface-editorial rounded-3xl overflow-hidden">
+        {/* Boutique Editorial Cover Header sobre grade hairline */}
+        <div className="relative">
+          <div
+            aria-hidden="true"
+            className="hero-recipe-grid pointer-events-none absolute inset-0 sm:-inset-4 rounded-3xl"
+          />
+          <section className="relative z-10 surface-editorial rounded-3xl overflow-hidden">
           <div className="relative h-44 sm:h-56 w-full overflow-hidden">
             <img
               src="/images/hero-atelie.jpg"
@@ -225,6 +231,7 @@ export function PublicCatalog({
             </div>
           </div>
         </section>
+        </div>
 
         {/* Menu Category Tabs — Real Links com fade lateral */}
         <div className="scroll-fade-x border-b border-[var(--border-warm)]">
@@ -284,10 +291,10 @@ export function PublicCatalog({
                 </div>
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div>
-                    <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-                      <span>{p.category}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="editorial-index">{p.category}</span>
                       {p.customizable && (
-                        <span className="font-semibold text-[var(--brand)] normal-case tracking-normal text-xs">
+                        <span className="font-semibold text-[var(--brand)] text-xs">
                           Personalize o sabor
                         </span>
                       )}
@@ -302,10 +309,10 @@ export function PublicCatalog({
 
                   <div className="flex items-center justify-between gap-3 pt-3.5 border-t border-[var(--border-warm)]">
                     <div>
-                      <span className="text-xs text-[var(--ink-muted)] block">
+                      <span className="text-[11px] uppercase tracking-[0.1em] text-[var(--ink-muted)] block">
                         A partir de
                       </span>
-                      <span className="font-display text-xl font-bold tabular-nums whitespace-nowrap">
+                      <span className="font-display text-2xl font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
                         {formatBRL(minPrice)}
                       </span>
                     </div>
@@ -336,6 +343,8 @@ export function PublicCatalog({
           </Link>
         </footer>
       </main>
+
+      <OvenSpectrumBand compact accentColor={tenant.primaryColor} />
 
       {/* Modal 1: Product Order Builder (BottomSheetModal + Sticky CTA + Stepper) */}
       {activeProduct && (

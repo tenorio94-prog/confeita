@@ -207,11 +207,11 @@ export default async function LandingPage() {
 
                 {/* Comanda empilhada abaixo da imagem no mobile (< sm) */}
                 <div className="sm:hidden p-4 border-t border-[var(--border-warm)] bg-[var(--surface)]">
-                  <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.08em]">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[10.5px] uppercase tracking-[0.05em]">
                     <span className="font-semibold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
                       Comanda Nº #CF-1042 · Hoje 15:00
                     </span>
-                    <span className="stub-stamp stub-stamp-paid">
+                    <span className="stub-stamp stub-stamp-paid !px-2.5 !py-0.5 !text-[11px]">
                       <span className="tag-dot" />
                       Sinal 50%
                     </span>

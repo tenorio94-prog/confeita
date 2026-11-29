@@ -329,16 +329,16 @@ body {
 @keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes backdropOut { from { opacity: 1; } to { opacity: 0; } }
 @keyframes sheetIn {
-  from { opacity: 0; transform: translate3d(0, 16px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+  from { transform: translate3d(0, 20px, 0); }
+  to { transform: translate3d(0, 0, 0); }
 }
 @keyframes sheetOut {
   from { opacity: 1; transform: translate3d(0, 0, 0); }
   to { opacity: 0; transform: translate3d(0, 16px, 0); }
 }
 @keyframes sheetInDesktop {
-  from { opacity: 0; transform: scale(0.98) translate3d(0, 6px, 0); }
-  to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+  from { transform: scale(0.98) translate3d(0, 8px, 0); }
+  to { transform: scale(1) translate3d(0, 0, 0); }
 }
 @keyframes sheetOutDesktop {
   from { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }

@@ -34,13 +34,13 @@ export default async function MobilePreviewPage({
   const active = screens.find((s) => s.id === screen) || screens[0];
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col paper-grain bg-[var(--bg-page)]">
       <header className="sticky top-0 z-30 bg-[var(--surface)]/95 backdrop-blur border-b border-[var(--border-warm)] px-4 py-3">
         <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
               href="/painel"
-              className="btn-ghost px-4 min-h-[40px] rounded-full text-xs font-bold inline-flex items-center gap-1.5"
+              className="btn-ghost px-4 min-h-[44px] sm:min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Voltar ao painel</span>
@@ -55,7 +55,7 @@ export default async function MobilePreviewPage({
               <Link
                 key={s.id}
                 href={`/mobile?screen=${s.id}`}
-                className={`px-3.5 min-h-[38px] rounded-full text-xs font-bold whitespace-nowrap inline-flex items-center ${
+                className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold whitespace-nowrap inline-flex items-center transition-[background-color,border-color,color,transform] duration-150 ease-out ${
                   active.id === s.id ? "btn-ink" : "btn-ghost"
                 }`}
               >
@@ -66,16 +66,23 @@ export default async function MobilePreviewPage({
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-4 py-8 gap-4">
-        <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)]">
-          <Smartphone className="w-4 h-4 text-[var(--brand)]" />
-          <span>
-            Simulador mobile interativo (390 × 780 px) — navegue normalmente
-            dentro do aparelho
-          </span>
+      <main className="relative overflow-x-clip flex-1 flex flex-col items-center justify-center px-4 py-8 gap-5">
+        <div
+          aria-hidden="true"
+          className="hero-recipe-grid pointer-events-none absolute inset-6 max-w-2xl mx-auto rounded-3xl"
+        />
+
+        <div className="relative z-10 text-center space-y-1">
+          <p className="editorial-index">Estúdio mobile · 390 × 780 px</p>
+          <div className="flex items-center justify-center gap-2 text-xs text-[var(--ink-muted)]">
+            <Smartphone className="w-4 h-4 text-[var(--brand)]" />
+            <span>
+              Simulador interativo — navegue normalmente dentro do aparelho
+            </span>
+          </div>
         </div>
 
-        <div className="rounded-[44px] p-3 bg-[#161D2B] shadow-2xl border border-[#354052]">
+        <div className="relative z-10 rounded-[44px] p-3 bg-[#161D2B] shadow-2xl border border-[#354052]">
           <div className="w-[390px] max-w-[calc(100vw-2.5rem)] h-[780px] max-h-[82vh] rounded-[34px] overflow-hidden bg-[var(--bg-page)] relative">
             <iframe
               key={active.src}

@@ -56,12 +56,12 @@ type BakerTab = "agenda" | "orders" | "customers" | "menu";
 type AgendaFilter = "all" | "today" | "pending" | "entrega" | "retirada";
 
 const PRESET_COLORS = [
-  { name: "Azul Louça", hex: "#1D449B" },
-  { name: "Framboesa", hex: "#8E2A48" },
-  { name: "Cacau", hex: "#5C3A2E" },
-  { name: "Terracota", hex: "#A84A32" },
-  { name: "Pistache", hex: "#3F6B4E" },
-  { name: "Ameixa", hex: "#5C2E52" },
+  { name: "Azul Louça", soft: "#DCE6FA", hex: "#1D449B", deep: "#132D6B" },
+  { name: "Framboesa", soft: "#F6DCE4", hex: "#8E2A48", deep: "#5B172C" },
+  { name: "Cacau", soft: "#EFE2DC", hex: "#5C3A2E", deep: "#382119" },
+  { name: "Terracota", soft: "#F6E0D9", hex: "#A84A32", deep: "#6F2D1C" },
+  { name: "Pistache", soft: "#DFECE3", hex: "#3F6B4E", deep: "#254430" },
+  { name: "Ameixa", soft: "#EFE0EC", hex: "#5C2E52", deep: "#3A1A33" },
 ];
 
 function getStatusBarColor(status: string): string {
@@ -179,6 +179,34 @@ export function BakerWorkspace({
   >(initialModal);
   const [copiedSlug, setCopiedSlug] = useState(false);
   const [advancingId, setAdvancingId] = useState<string | null>(null);
+  const [savingPriceId, setSavingPriceId] = useState<string | null>(null);
+  const [savedPriceId, setSavedPriceId] = useState<string | null>(null);
+
+  async function handleSaveProductPrice(
+    e: React.FormEvent<HTMLFormElement>,
+    productId: string
+  ) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const raw = Number(formData.get("basePrice"));
+    if (!Number.isFinite(raw) || raw <= 0) return;
+    setSavingPriceId(productId);
+    try {
+      const res = await fetch(`/api/products/${productId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ basePrice: raw }),
+      });
+      if (res.ok) {
+        setSavedPriceId(productId);
+        window.setTimeout(() => {
+          setSavedPriceId((cur) => (cur === productId ? null : cur));
+        }, 1500);
+      }
+    } finally {
+      setSavingPriceId((cur) => (cur === productId ? null : cur));
+    }
+  }
   const [notice, setNotice] = useState<string | null>(initialNotice);
 
   // Reset scroll position when switching tabs (mobile bottom nav & desktop)
@@ -1336,9 +1364,18 @@ export function BakerWorkspace({
                         key={col.id}
                         className="w-[272px] shrink-0 rounded-2xl p-3 space-y-2.5 bg-[var(--surface-subtle)] border border-[var(--border-warm)]"
                       >
-                        <div className="flex items-center justify-between pb-2 border-b border-[var(--border-warm)]">
-                          <StatusBadge status={col.id} />
-                          <span className="text-xs font-bold text-[var(--ink-muted)] tabular-nums">
+                        <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border-warm)]">
+                          <div className="flex items-center gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ backgroundColor: getStatusBarColor(col.id) }}
+                            />
+                            <span className="text-[11px] uppercase tracking-[0.12em] font-bold text-[var(--ink)]">
+                              {col.label}
+                            </span>
+                          </div>
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-[var(--surface)] border border-[var(--border-warm)] text-[var(--ink-muted)]">
                             {colOrders.length}
                           </span>
                         </div>
@@ -1365,9 +1402,10 @@ export function BakerWorkspace({
                             return (
                               <article
                                 key={order.id}
-                                className={`surface-card rounded-xl p-3.5 space-y-2.5 hover:border-[var(--border-input)] transition-[border-color,opacity] duration-150 ${
+                                className={`surface-card rounded-xl p-3.5 space-y-2.5 border-l-[3px] hover:border-[var(--border-input)] transition-[border-color,opacity] duration-150 ${
                                   order.status === "entregue" ? "opacity-65 hover:opacity-100" : ""
                                 }`}
+                                style={{ borderLeftColor: getStatusBarColor(order.status) }}
                               >
                                 <Link
                                   href={orderHref}
@@ -1807,6 +1845,7 @@ export function BakerWorkspace({
                     <div className="space-y-5">
                       <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--border-warm)]">
                         <div>
+                          <p className="editorial-index mb-1">Fichário do ateliê</p>
                           <div className="flex flex-wrap items-center gap-2">
                             <h2 className="font-display text-2xl font-bold">
                               {c.name}
@@ -1856,40 +1895,51 @@ export function BakerWorkspace({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-[minmax(0,0.72fr)_minmax(0,1.18fr)_minmax(0,1.1fr)] sm:grid-cols-3 gap-3.5 sm:gap-5 py-1">
+                      <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-3 gap-3 sm:gap-5 py-2 border-b border-[var(--border-warm)]">
                         <div>
-                          <div className="text-xs text-[var(--ink-muted)]">
+                          <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.08em] sm:tracking-[0.12em] font-semibold text-[var(--ink-muted)] whitespace-nowrap">
                             Encomendas
                           </div>
-                          <div className="font-display text-xl sm:text-2xl font-semibold mt-0.5 tabular-nums leading-tight">
+                          <div className="font-display text-xl sm:text-2xl font-semibold mt-1 tabular-nums leading-tight">
                             {custOrders.length}
                           </div>
                         </div>
-                        <div className="border-l border-[var(--border-warm)] pl-3 sm:border-l-0 sm:pl-0">
-                          <div className="text-xs text-[var(--ink-muted)] whitespace-nowrap">
+                        <div className="border-l border-[var(--border-warm)] pl-3 sm:pl-5 min-w-0">
+                          <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.08em] sm:tracking-[0.12em] font-semibold text-[var(--ink-muted)] whitespace-nowrap">
                             Total Gasto
                           </div>
-                          <div className="font-display text-[17px] sm:text-2xl font-semibold mt-0.5 tabular-nums whitespace-nowrap leading-tight">
+                          <div className="font-display text-[17px] sm:text-2xl font-semibold mt-1 tabular-nums whitespace-nowrap leading-tight">
                             {formatBRL(ltv)}
                           </div>
                         </div>
-                        <div className="border-l border-[var(--border-warm)] pl-3 sm:border-l-0 sm:pl-0">
-                          <div className="text-xs text-[var(--ink-muted)] whitespace-nowrap">
+                        <div className="border-l border-[var(--border-warm)] pl-3 sm:pl-5 min-w-0">
+                          <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.08em] sm:tracking-[0.12em] font-semibold text-[var(--ink-muted)] whitespace-nowrap">
                             Ticket Médio
                           </div>
-                          <div className="font-display text-[17px] sm:text-2xl font-semibold mt-0.5 tabular-nums whitespace-nowrap leading-tight">
+                          <div className="font-display text-[17px] sm:text-2xl font-semibold mt-1 tabular-nums whitespace-nowrap leading-tight">
                             {formatBRL(avg)}
                           </div>
                         </div>
                       </div>
 
-                      <div className="surface-subtle rounded-xl p-4">
-                        <div className="text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                          Preferências, alergias e anotações
+                      <div className="rounded-xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 flex items-stretch gap-3.5">
+                        <span
+                          aria-hidden="true"
+                          className="w-[3px] rounded-full shrink-0"
+                          style={{
+                            backgroundColor: hasAllergyWarning(c.notes)
+                              ? "var(--danger)"
+                              : "var(--brand)",
+                          }}
+                        />
+                        <div className="min-w-0">
+                          <div className="editorial-index mb-1">
+                            Preferências, alergias e anotações
+                          </div>
+                          <p className="text-xs sm:text-sm text-[var(--ink)] leading-relaxed">
+                            {c.notes || "Sem observações cadastradas."}
+                          </p>
                         </div>
-                        <p className="text-xs sm:text-sm">
-                          {c.notes || "Sem observações cadastradas."}
-                        </p>
                       </div>
 
                       <div>
@@ -1897,9 +1947,26 @@ export function BakerWorkspace({
                           Histórico de Encomendas
                         </h3>
                         {custOrders.length === 0 ? (
-                          <p className="text-xs text-[var(--ink-muted)] py-4">
-                            Este cliente ainda não possui encomendas.
-                          </p>
+                          <div className="rounded-2xl bg-[var(--bg-page)] border border-dashed border-[var(--border-warm)] px-5 py-8 text-center space-y-3">
+                            <p className="editorial-index">00 / Sem histórico</p>
+                            <p className="font-display text-base font-semibold text-[var(--ink)]">
+                              Nenhuma encomenda registrada ainda para {c.name}.
+                            </p>
+                            <div className="pt-1">
+                              <Link
+                                href={buildPainelHref({
+                                  tab: "customers",
+                                  customer: c.id,
+                                  modal: "new-order",
+                                })}
+                                onClick={() => setActiveModal("new-order")}
+                                className="btn-brand px-4 min-h-[44px] sm:min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                                <span>Criar primeira encomenda</span>
+                              </Link>
+                            </div>
+                          </div>
                         ) : (
                           <div className="space-y-2.5">
                             {custOrders.map((o) => {
@@ -2049,6 +2116,7 @@ export function BakerWorkspace({
                       <form
                         method="POST"
                         action="/api/actions"
+                        onSubmit={(e) => handleSaveProductPrice(e, p.id)}
                         className="flex items-center gap-2"
                       >
                         <input
@@ -2076,9 +2144,24 @@ export function BakerWorkspace({
                         />
                         <button
                           type="submit"
-                          className="btn-ghost px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer"
+                          disabled={savingPriceId === p.id}
+                          aria-busy={savingPriceId === p.id || undefined}
+                          className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors duration-150 ease-out ${
+                            savedPriceId === p.id
+                              ? "bg-[var(--success-soft)] text-[var(--success)] border-[1.5px] border-[var(--success)]/35 badge-pulse"
+                              : "btn-ghost"
+                          }`}
                         >
-                          Salvar
+                          {savedPriceId === p.id ? (
+                            <>
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Salvo</span>
+                            </>
+                          ) : savingPriceId === p.id ? (
+                            <span>Salvando...</span>
+                          ) : (
+                            <span>Salvar</span>
+                          )}
                         </button>
                       </form>
                       <form method="POST" action="/api/actions" className="hidden sm:block">
@@ -2176,7 +2259,7 @@ export function BakerWorkspace({
                       return (
                         <label
                           key={c.hex}
-                          className="px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer flex items-center gap-1.5 border border-[var(--border-warm)] bg-[var(--surface)] has-[:checked]:border-[var(--ink)] has-[:checked]:bg-[var(--surface-subtle)] has-[:checked]:font-semibold"
+                          className="px-2.5 min-h-[44px] sm:min-h-[38px] py-1.5 rounded-[10px] text-xs font-medium cursor-pointer flex items-center gap-2 border border-[var(--border-warm)] bg-[var(--surface)] has-[:checked]:border-[var(--ink)] has-[:checked]:bg-[var(--surface-subtle)] has-[:checked]:font-semibold transition-colors duration-150"
                         >
                           <input
                             type="radio"
@@ -2185,10 +2268,11 @@ export function BakerWorkspace({
                             defaultChecked={checked}
                             className="sr-only"
                           />
-                          <span
-                            className="w-3.5 h-3.5 rounded-full"
-                            style={{ backgroundColor: c.hex }}
-                          />
+                          <span className="flex w-7 h-3.5 rounded overflow-hidden ring-1 ring-black/10 shrink-0">
+                            <span className="flex-1" style={{ backgroundColor: c.soft }} />
+                            <span className="flex-1" style={{ backgroundColor: c.hex }} />
+                            <span className="flex-1" style={{ backgroundColor: c.deep }} />
+                          </span>
                           <span>{c.name}</span>
                         </label>
                       );
