@@ -23,6 +23,7 @@ import {
   addDaysISO,
   CATEGORIES,
   formatBRL,
+  getHalfDeposit,
   MASSAS,
   RECHEIOS,
 } from "@/lib/format";
@@ -56,6 +57,59 @@ interface CartEntry {
     recheio?: string;
     tema?: string;
   };
+}
+
+function sanitizeCartEntries(raw: unknown): CartEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const valid: CartEntry[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Partial<CartEntry>;
+    if (typeof obj.productId !== "string" || !obj.productId) continue;
+    if (typeof obj.itemName !== "string" || !obj.itemName) continue;
+    const quantity =
+      typeof obj.quantity === "number" && Number.isFinite(obj.quantity)
+        ? Math.max(1, Math.min(20, Math.round(obj.quantity)))
+        : 1;
+    const unitPrice =
+      typeof obj.unitPrice === "number" && Number.isFinite(obj.unitPrice)
+        ? Math.max(0, obj.unitPrice)
+        : 0;
+    const custom =
+      obj.customization && typeof obj.customization === "object"
+        ? obj.customization
+        : {};
+    valid.push({
+      cartId:
+        typeof obj.cartId === "string" && obj.cartId
+          ? obj.cartId
+          : `${obj.productId}_${valid.length}`,
+      productId: obj.productId,
+      itemName: obj.itemName,
+      sizeLabel:
+        typeof obj.sizeLabel === "string" && obj.sizeLabel
+          ? obj.sizeLabel
+          : "Padrão",
+      quantity,
+      unitPrice,
+      imageUrl:
+        typeof obj.imageUrl === "string" && obj.imageUrl
+          ? obj.imageUrl
+          : "/images/bolo-artesanal.jpg",
+      customization: {
+        ...(typeof custom.massa === "string" && custom.massa
+          ? { massa: custom.massa }
+          : {}),
+        ...(typeof custom.recheio === "string" && custom.recheio
+          ? { recheio: custom.recheio }
+          : {}),
+        ...(typeof custom.tema === "string" && custom.tema
+          ? { tema: custom.tema }
+          : {}),
+      },
+    });
+  }
+  return valid;
 }
 
 interface PublicCatalogProps {
@@ -127,6 +181,7 @@ export function PublicCatalog({
   const [copied, setCopied] = useState(false);
   const addressWrapRef = useRef<HTMLDivElement>(null);
   const didInitTestModeRef = useRef(false);
+  const lastInitialProductIdRef = useRef<string | null>(initialProductId);
 
   useEffect(() => {
     if (deliveryType !== "entrega") return;
@@ -203,13 +258,15 @@ export function PublicCatalog({
   }, [initialTestMode, products, initialProductId, initialToday]);
 
   useEffect(() => {
-    if (initialProductId) {
-      setSelectedProductId(initialProductId);
-      setSizeIdx(0);
-      setQty(1);
-      setDeliveryType("retirada");
-      setTestGuided(false);
+    if (!initialProductId || lastInitialProductIdRef.current === initialProductId) {
+      return;
     }
+    lastInitialProductIdRef.current = initialProductId;
+    setSelectedProductId(initialProductId);
+    setSizeIdx(0);
+    setQty(1);
+    setDeliveryType("retirada");
+    setTestGuided(false);
   }, [initialProductId]);
 
   const filteredProducts = useMemo(() => {
@@ -241,7 +298,35 @@ export function PublicCatalog({
 
   const routeSlug = requestedSlug || tenant.slug;
   const apiSlug = dbTenantSlug || tenant.slug;
+  const bagStorageKey = `confeita:bag:v1:${routeSlug}`;
   const matchesSandboxSlug = sandbox.hydrated && sandbox.slug === routeSlug;
+
+  function persistCart(next: CartEntry[]) {
+    if (typeof window === "undefined") return;
+    try {
+      if (next.length === 0) {
+        window.localStorage.removeItem(bagStorageKey);
+      } else {
+        window.localStorage.setItem(bagStorageKey, JSON.stringify(next));
+      }
+    } catch {
+      /* ignore private mode / quota */
+    }
+  }
+
+  useEffect(() => {
+    if (initialTestMode || typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem(bagStorageKey);
+      if (!raw) return;
+      const restored = sanitizeCartEntries(JSON.parse(raw));
+      if (restored.length > 0) {
+        setCart(restored);
+      }
+    } catch {
+      /* ignore corrupt storage */
+    }
+  }, [bagStorageKey, initialTestMode]);
 
   const effectiveName =
     urlAtelier || (matchesSandboxSlug ? sandbox.atelierName : tenant.name);
@@ -322,7 +407,7 @@ export function PublicCatalog({
   const cartDeliveryFee =
     deliveryType === "entrega" ? tenant.deliveryFee : 0;
   const cartTotal = cartSubtotal + cartDeliveryFee;
-  const cartHalfDeposit = Math.round(cartTotal * 0.5);
+  const cartHalfDeposit = getHalfDeposit(cartTotal);
 
   function openProductConfigurator(product: ProductDTO) {
     setSelectedProductId(product.id);
@@ -359,28 +444,30 @@ export function PublicCatalog({
             (customization.recheio || "") &&
           (entry.customization.tema || "") === (customization.tema || "")
       );
-      if (existingIdx >= 0) {
-        return prev.map((entry, idx) =>
-          idx === existingIdx
-            ? { ...entry, quantity: Math.min(20, entry.quantity + qty) }
-            : entry
-        );
-      }
-      return [
-        ...prev,
-        {
-          cartId: `${activeProduct.id}_${Date.now()}_${Math.random()
-            .toString(36)
-            .slice(2, 6)}`,
-          productId: activeProduct.id,
-          itemName: activeProduct.name,
-          sizeLabel: chosenSize.label,
-          quantity: qty,
-          unitPrice,
-          imageUrl: activeProduct.imageUrl,
-          customization,
-        },
-      ];
+      const next =
+        existingIdx >= 0
+          ? prev.map((entry, idx) =>
+              idx === existingIdx
+                ? { ...entry, quantity: Math.min(20, entry.quantity + qty) }
+                : entry
+            )
+          : [
+              ...prev,
+              {
+                cartId: `${activeProduct.id}_${Date.now()}_${Math.random()
+                  .toString(36)
+                  .slice(2, 6)}`,
+                productId: activeProduct.id,
+                itemName: activeProduct.name,
+                sizeLabel: chosenSize.label,
+                quantity: qty,
+                unitPrice,
+                imageUrl: activeProduct.imageUrl || "/images/bolo-artesanal.jpg",
+                customization,
+              },
+            ];
+      if (!testGuided) persistCart(next);
+      return next;
     });
 
     setSelectedProductId(null);
@@ -402,6 +489,7 @@ export function PublicCatalog({
       if (next.length === 0) {
         setCartOpen(false);
       }
+      if (!testGuided) persistCart(next);
       return next;
     });
   }
@@ -412,6 +500,7 @@ export function PublicCatalog({
       if (next.length === 0) {
         setCartOpen(false);
       }
+      if (!testGuided) persistCart(next);
       return next;
     });
   }
@@ -452,25 +541,28 @@ export function PublicCatalog({
       .join(" · ");
 
     if (testGuided) {
-      const created = sandbox.addSimulatedOrder({
-        customerName: cleanName || "Clara Mendes",
-        customerPhone: cleanPhoneVal || "(11) 98765-4321",
-        deliveryDate,
-        deliveryTime,
-        deliveryType,
-        address: deliveryType === "entrega" ? cleanAddress : "",
-        totalAmount: cartTotal,
-        notes: combinedNotes,
-        items: cart.map((c) => ({
-          id: `sim_item_${c.cartId}`,
-          productId: c.productId,
-          itemName: c.itemName,
-          sizeLabel: c.sizeLabel,
-          quantity: c.quantity,
-          unitPrice: c.unitPrice,
-          customization: c.customization,
-        })),
-      });
+      const created = sandbox.addSimulatedOrder(
+        {
+          customerName: cleanName || "Clara Mendes",
+          customerPhone: cleanPhoneVal || "(11) 98765-4321",
+          deliveryDate,
+          deliveryTime,
+          deliveryType,
+          address: deliveryType === "entrega" ? cleanAddress : "",
+          totalAmount: cartTotal,
+          notes: combinedNotes,
+          items: cart.map((c) => ({
+            id: `sim_item_${c.cartId}`,
+            productId: c.productId,
+            itemName: c.itemName,
+            sizeLabel: c.sizeLabel,
+            quantity: c.quantity,
+            unitPrice: c.unitPrice,
+            customization: c.customization,
+          })),
+        },
+        tenant.nextOrderSeq
+      );
       setCart([]);
       setCartOpen(false);
       setTestGuided(false);
@@ -520,6 +612,7 @@ export function PublicCatalog({
         [deliveryDate]: (prev[deliveryDate] || 0) + 1,
       }));
       setCart([]);
+      persistCart([]);
       setCartOpen(false);
       setClientConfirmation({
         orderCode: payload.order.code,
@@ -634,10 +727,7 @@ export function PublicCatalog({
               const active = category === cat;
               const href =
                 cat === "Todos" ? catalogHref() : catalogHref({ cat });
-              const qtyInCart = cart
-              .filter((c) => c.productId === p.id)
-              .reduce((sum, c) => sum + c.quantity, 0);
-            return (
+              return (
                 <Link
                   key={cat}
                   href={href}

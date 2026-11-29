@@ -107,14 +107,13 @@ export function useAtelierSandbox() {
   );
 
   const addSimulatedOrder = useCallback(
-    (input: NewSimulatedOrderInput): SimulatedOrder => {
+    (input: NewSimulatedOrderInput, minNextSeq = 1050): SimulatedOrder => {
       const current = readSandboxFromStorage();
       const existingNums = current.simulatedOrders
         .map((o) => Number(o.code.replace(/\D/g, "")))
         .filter((n) => Number.isFinite(n));
-      const nextNum = existingNums.includes(1046)
-        ? Math.max(1046, ...existingNums) + 1
-        : 1046;
+      const baseFloor = Math.max(1050, minNextSeq - 1);
+      const nextNum = Math.max(baseFloor, ...existingNums) + 1;
       const code = `#CF-${nextNum}`;
       const id = `sim_${nextNum}_${Date.now()}`;
 

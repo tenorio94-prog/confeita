@@ -38,11 +38,7 @@ export default async function PainelPage({
 
   const rawTab = params.tab as BakerTab | undefined;
   const initialTab: BakerTab =
-    rawTab && VALID_TABS.includes(rawTab)
-      ? rawTab
-      : params.order
-      ? "orders"
-      : "agenda";
+    rawTab && VALID_TABS.includes(rawTab) ? rawTab : "agenda";
 
   const initialOrdersView = params.view === "list" ? "list" : "kanban";
   const initialStatusFilter = params.status || "all";

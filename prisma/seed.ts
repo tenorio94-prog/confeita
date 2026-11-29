@@ -259,7 +259,7 @@ async function main() {
       deliveryType: "retirada",
       address: "Retirada no Ateliê",
       totalAmount: 201,
-      depositPaid: 100,
+      depositPaid: 100.5,
       notes: "Decorar com pistache triturado nas laterais.",
       source: "whatsapp",
       items: {

@@ -63,8 +63,20 @@ export const CATEGORIES = [
   "Sobremesas",
 ];
 
+export function parseLocalISODate(isoDate: string): Date {
+  const [y, m, d] = (isoDate || "").split("-").map(Number);
+  return new Date(y || 2026, (m || 1) - 1, d || 1, 12, 0, 0);
+}
+
 export function addDays(baseDate: Date, days: number): Date {
-  const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+  const d = new Date(
+    baseDate.getFullYear(),
+    baseDate.getMonth(),
+    baseDate.getDate(),
+    12,
+    0,
+    0
+  );
   d.setDate(d.getDate() + days);
   return d;
 }
@@ -77,16 +89,26 @@ export function toISODate(d: Date): string {
 }
 
 export function addDaysISO(isoDate: string, days: number): string {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + days));
-  const yy = dt.getUTCFullYear();
-  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(dt.getUTCDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
+  const base = parseLocalISODate(isoDate);
+  base.setDate(base.getDate() + days);
+  return toISODate(base);
 }
 
 export function todayISO(): string {
-  return toISODate(new Date());
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Sao_Paulo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  } catch {
+    const brt = new Date(Date.now() - 3 * 60 * 60 * 1000);
+    const y = brt.getUTCFullYear();
+    const m = String(brt.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(brt.getUTCDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
 }
 
 export function pluralize(count: number, singular: string, plural: string): string {
@@ -117,8 +139,23 @@ export function formatOrderBagSummary(
   return items.length > 3 ? `${head} +${items.length - 3} itens` : head;
 }
 
+export function toCents(val: number): number {
+  const n = Number(val);
+  return Number.isFinite(n) ? Math.round(n * 100) : 0;
+}
+
+export function fromCents(cents: number): number {
+  return cents / 100;
+}
+
+export function getHalfDeposit(totalAmount: number): number {
+  return fromCents(Math.round(toCents(totalAmount) / 2));
+}
+
 export function formatBRL(val: number): string {
-  return Number(val || 0).toLocaleString("pt-BR", {
+  const n = Number(val);
+  const safe = Number.isFinite(n) ? n : 0;
+  return safe.toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL",
   });
@@ -138,10 +175,9 @@ export function formatShortDateBR(isoDate: string): string {
 
 export function getWeekdayShort(isoDate: string): string {
   if (!isoDate || !isoDate.includes("-")) return "";
-  const [y, m, d] = isoDate.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
+  const dt = parseLocalISODate(isoDate);
   const names = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-  return names[dt.getUTCDay()] ?? "";
+  return names[dt.getDay()] ?? "";
 }
 
 export function relativeDayLabel(
@@ -172,7 +208,9 @@ export function getNextStatus(status: OrderStatus) {
 }
 
 export function getOrderBalance(order: Pick<OrderDTO, "totalAmount" | "depositPaid">): number {
-  return Math.max(0, Number(order.totalAmount) - Number(order.depositPaid || 0));
+  return fromCents(
+    Math.max(0, toCents(order.totalAmount) - toCents(order.depositPaid || 0))
+  );
 }
 
 export function buildOrderUpdateMessage(
@@ -187,7 +225,7 @@ export function buildOrderUpdateMessage(
     .join("\n");
 
   if (order.status === "orcamento") {
-    const deposit = Math.round(order.totalAmount * 0.5);
+    const deposit = getHalfDeposit(order.totalAmount);
     return (
       `Olá ${firstName}! Recebi seu pedido ${order.code} aqui na *${tenant.name}* 🎂\n\n` +
       `${itemsText}\n` +
@@ -303,7 +341,7 @@ export function buildCatalogCheckoutMessage(params: {
     `${deliveryLine}\n\n` +
     `*Itens do pedido:*\n${lines}\n\n` +
     `💰 *Total estimado: ${formatBRL(total)}*\n` +
-    `💳 *Sinal 50% no Pix: ${formatBRL(Math.round(total * 0.5))}*\n` +
+    `💳 *Sinal 50% no Pix: ${formatBRL(getHalfDeposit(total))}*\n` +
     (notes ? `📝 Observações: ${notes}\n` : "") +
     `\nPode confirmar a disponibilidade na agenda?`
   );

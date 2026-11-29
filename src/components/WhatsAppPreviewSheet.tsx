@@ -6,7 +6,9 @@ import {
   cleanPhone,
   formatBRL,
   formatDateBR,
+  getHalfDeposit,
   getOrderBalance,
+  toCents,
 } from "@/lib/format";
 import type { CustomerDTO, OrderDTO, TenantDTO } from "@/lib/types";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
@@ -22,7 +24,7 @@ export function composeWhatsAppMessage(
   tenant: TenantDTO
 ): string {
   const firstName = customerName.split(" ")[0] || "Cliente";
-  const halfAmount = Math.round(order.totalAmount * 0.5);
+  const halfAmount = getHalfDeposit(order.totalAmount);
   const balance = getOrderBalance(order);
   const itemsText = order.items
     .map((it) => `• ${it.quantity}x ${it.itemName} (${it.sizeLabel})`)
@@ -104,8 +106,8 @@ export function WhatsAppPreviewSheet({
   );
   const [copied, setCopied] = useState(false);
 
-  const halfAmount = Math.round(order.totalAmount * 0.5);
-  const isDepositPaid = order.depositPaid >= halfAmount;
+  const halfAmount = getHalfDeposit(order.totalAmount);
+  const isDepositPaid = toCents(order.depositPaid) >= toCents(halfAmount);
 
   function handleToneChange(nextTone: MessageTone) {
     setTone(nextTone);

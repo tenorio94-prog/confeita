@@ -17,9 +17,11 @@ import {
   formatBRL,
   formatDateBR,
   formatOrderItemSummary,
+  getHalfDeposit,
   getOrderBalance,
   getStatusMeta,
   STATUSES,
+  toCents,
 } from "@/lib/format";
 import type { CustomerDTO, OrderDTO, TenantDTO } from "@/lib/types";
 import { AtelierStamp, TicketNotchDivider } from "./ui/AtelierArt";
@@ -60,8 +62,9 @@ export function OrderDetailModal({
 
   const st = getStatusMeta(order.status);
   const balance = getOrderBalance(order);
-  const halfAmount = Math.round(order.totalAmount * 0.5);
-  const isDepositPaid = order.depositPaid >= halfAmount;
+  const halfAmount = getHalfDeposit(order.totalAmount);
+  const isFullyPaid = balance <= 0;
+  const isDepositPaid = toCents(order.depositPaid) >= toCents(halfAmount);
   const itemNotes = order.items
     .map((it) => it.customization?.tema || "")
     .join(" ");
@@ -345,7 +348,16 @@ export function OrderDetailModal({
               </strong>
             </p>
           </div>
-          {isDepositPaid ? (
+          {isFullyPaid ? (
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md border-[1.5px] border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[11px] font-bold uppercase tracking-[0.12em] whitespace-nowrap ${
+                justStamped ? "paid-stamp-animate" : "-rotate-3"
+              }`}
+            >
+              <Check className="w-3.5 h-3.5" />
+              QUITADO · 100%
+            </span>
+          ) : isDepositPaid ? (
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md border-[1.5px] border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[11px] font-bold uppercase tracking-[0.12em] whitespace-nowrap ${
                 justStamped ? "paid-stamp-animate" : "-rotate-3"
@@ -441,7 +453,13 @@ export function OrderDetailModal({
             ))}
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
+
+        <pre className="text-xs whitespace-pre-wrap font-sans p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border-warm)] text-[var(--ink-soft)] leading-relaxed">
+          {waMsg}
+        </pre>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div className="flex flex-wrap items-center gap-2">
             {onOpenWhatsAppSheet && (
               <button
                 type="button"
@@ -470,19 +488,17 @@ export function OrderDetailModal({
                 </>
               )}
             </button>
-            <a
-              href={waHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-zap px-4 min-h-[40px] rounded-[10px] text-xs font-bold flex items-center gap-1.5"
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-              <span>Abrir no WhatsApp</span>
-            </a>
+          </div>
+          <a
+            href={waHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-zap px-4 min-h-[44px] rounded-[10px] text-xs font-bold inline-flex items-center justify-center gap-1.5"
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            <span>Abrir no WhatsApp</span>
+          </a>
         </div>
-        <pre className="text-xs whitespace-pre-wrap font-sans p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border-warm)] text-[var(--ink-soft)] leading-relaxed">
-          {waMsg}
-        </pre>
       </div>
     </BottomSheetModal>
   );

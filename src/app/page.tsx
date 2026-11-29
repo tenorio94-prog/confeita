@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarCheck2, MessageCircle } from "lucide-react";
 import { ConfeitaLogo } from "@/components/BrandMark";
 import { HeroAtelierMirror } from "@/components/HeroAtelierMirror";
+import { SandboxStorefrontLink } from "@/components/SandboxStorefrontLink";
 import { EditorialStorySection } from "@/components/ui/EditorialStorySection";
 import { OvenSpectrumBand } from "@/components/ui/OvenSpectrumBand";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
@@ -37,21 +38,21 @@ export default async function LandingPage() {
             >
               Por dentro
             </a>
-            <Link
-              href={`/${tenant.slug}`}
+            <SandboxStorefrontLink
+              defaultSlug={tenant.slug}
               className="hover:text-[var(--ink)] transition-colors"
             >
               Catálogo exemplo
-            </Link>
+            </SandboxStorefrontLink>
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <Link
-              href={`/${tenant.slug}`}
+            <SandboxStorefrontLink
+              defaultSlug={tenant.slug}
               className="hidden sm:inline-flex btn-ghost px-4 min-h-[40px] rounded-[10px] text-xs font-bold items-center"
             >
               Ver vitrine
-            </Link>
+            </SandboxStorefrontLink>
             <Link
               href="/painel"
               className="btn-brand px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"

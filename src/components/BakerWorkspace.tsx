@@ -54,6 +54,8 @@ import {
   formatOrderBagSummary,
   formatOrderItemSummary,
   formatShortDateBR,
+  fromCents,
+  getHalfDeposit,
   getNextStatus,
   getOrderBalance,
   getStatusMeta,
@@ -61,6 +63,7 @@ import {
   pluralize,
   relativeDayLabel,
   STATUSES,
+  toCents,
 } from "@/lib/format";
 import type {
   BootstrapPayload,
@@ -126,7 +129,7 @@ function buildPainelHref(params: {
   q?: string;
 }): string {
   const q = new URLSearchParams();
-  if (params.tab !== "agenda") q.set("tab", params.tab);
+  if (params.tab !== "agenda" || params.order) q.set("tab", params.tab);
   if (params.view === "list") q.set("view", "list");
   if (params.status && params.status !== "all") q.set("status", params.status);
   if (params.filter && params.filter !== "all") q.set("filter", params.filter);
@@ -175,6 +178,10 @@ export function BakerWorkspace({
       ...initialData.tenant,
       name: sandbox.atelierName,
       slug: sandbox.slug,
+      pixKey:
+        sandbox.slug !== initialData.tenant.slug
+          ? `pix@${sandbox.slug}.com.br`
+          : initialData.tenant.pixKey,
       primaryColor: sandbox.activePalette.accent,
       dailyOrderLimit: sandbox.dailyLimit,
     };
@@ -206,7 +213,22 @@ export function BakerWorkspace({
     if (!sandbox.hydrated || sandbox.simulatedOrders.length === 0) {
       return basePatched;
     }
-    return [...sandbox.simulatedOrders, ...basePatched];
+    const usedCodes = new Set(basePatched.map((o) => o.code));
+    let maxCodeNum = basePatched.reduce((max, o) => {
+      const n = Number(o.code.replace(/\D/g, ""));
+      return Number.isFinite(n) && n > max ? n : max;
+    }, 1049);
+    const dedupedSimulated = sandbox.simulatedOrders.map((so) => {
+      if (!usedCodes.has(so.code)) {
+        usedCodes.add(so.code);
+        return so;
+      }
+      maxCodeNum += 1;
+      const nextCode = `#CF-${maxCodeNum}`;
+      usedCodes.add(nextCode);
+      return { ...so, code: nextCode };
+    });
+    return [...dedupedSimulated, ...basePatched];
   }, [
     initialData.orders,
     orderPatches,
@@ -291,8 +313,8 @@ export function BakerWorkspace({
     stampedDepositStep ||
     Boolean(
       simulatedOrder &&
-        simulatedOrder.depositPaid >=
-          Math.round(simulatedOrder.totalAmount * 0.5)
+        toCents(simulatedOrder.depositPaid) >=
+          toCents(getHalfDeposit(simulatedOrder.totalAmount))
     );
   const completedAtLeastOneStep = testedWhatsAppStep || simulatedDepositDone;
 
@@ -384,6 +406,12 @@ export function BakerWorkspace({
     }
   }
   const [notice, setNotice] = useState<string | null>(initialNotice);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   // Reset scroll position when switching tabs (mobile bottom nav & desktop)
   useEffect(() => {
@@ -495,9 +523,15 @@ export function BakerWorkspace({
   const activeOrdersCount = orders.filter((o) => o.status !== "entregue").length;
 
   const confirmedWeek = weekOrders.filter((o) => o.status !== "orcamento");
-  const weekTotal = confirmedWeek.reduce((s, o) => s + o.totalAmount, 0);
-  const weekPaid = confirmedWeek.reduce((s, o) => s + o.depositPaid, 0);
-  const weekPending = Math.max(0, weekTotal - weekPaid);
+  const weekTotal = fromCents(
+    confirmedWeek.reduce((s, o) => s + toCents(o.totalAmount), 0)
+  );
+  const weekPaid = fromCents(
+    confirmedWeek.reduce((s, o) => s + toCents(o.depositPaid || 0), 0)
+  );
+  const weekPending = fromCents(
+    Math.max(0, toCents(weekTotal) - toCents(weekPaid))
+  );
   const paidPct =
     weekTotal > 0 ? Math.min(100, Math.round((weekPaid / weekTotal) * 100)) : 0;
 
@@ -882,8 +916,8 @@ export function BakerWorkspace({
                     if (typeof navigator !== "undefined" && navigator.vibrate) {
                       navigator.vibrate(15);
                     }
-                    const halfAmount = Math.round(
-                      simulatedOrder.totalAmount * 0.5
+                    const halfAmount = getHalfDeposit(
+                      simulatedOrder.totalAmount
                     );
                     patchAnyOrder(
                       simulatedOrder,
@@ -939,20 +973,26 @@ export function BakerWorkspace({
           </div>
         )}
 
-        {/* Feedback Notice Banner (from 303 action redirects) */}
+        {/* Feedback Notice Toast flutuante (sem layout shift e sem bloquear cliques) */}
         {notice && (
-          <div className="mb-5 surface-card rounded-2xl px-4 py-3 border border-[var(--success)]/30 bg-[var(--success-soft)]/80 flex items-center justify-between gap-3 text-xs font-bold text-[var(--success)]">
-            <span className="flex items-center gap-2">
-              <Check className="w-4 h-4 shrink-0" />
-              <span>{notice}</span>
-            </span>
-            <Link
-              href={currentBaseHref}
-              onClick={() => setNotice(null)}
-              className="text-xs underline opacity-85 hover:opacity-100"
-            >
-              OK
-            </Link>
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed top-4 right-4 z-[55] pointer-events-none max-w-sm w-[calc(100%-2rem)]"
+          >
+            <div className="pointer-events-auto surface-card rounded-2xl px-4 py-3 border border-[var(--success)]/35 bg-white shadow-lg flex items-center justify-between gap-3 text-xs font-bold text-[var(--success)]">
+              <span className="flex items-center gap-2 min-w-0">
+                <Check className="w-4 h-4 shrink-0" />
+                <span className="truncate">{notice}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setNotice(null)}
+                className="text-xs underline opacity-85 hover:opacity-100 cursor-pointer shrink-0 min-h-[32px] px-1"
+              >
+                OK
+              </button>
+            </div>
           </div>
         )}
 
@@ -1050,7 +1090,10 @@ export function BakerWorkspace({
                       tab: "agenda",
                       order: nextUpcomingOrder.id,
                     })}
-                    onClick={() => setActiveOrderId(nextUpcomingOrder.id)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setActiveOrderId(nextUpcomingOrder.id);
+                    }}
                     className="surface-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-[var(--border-input)] transition-colors"
                   >
                     <div className="min-w-0">
@@ -1412,8 +1455,11 @@ export function BakerWorkspace({
                                 const allergy = detectAllergyAlert(
                                   `${order.notes} ${cust.notes} ${itemNotes}`
                                 );
-                                const half = Math.round(order.totalAmount * 0.5);
-                                const isPaid = order.depositPaid >= half;
+                                const half = getHalfDeposit(order.totalAmount);
+                                const bal = getOrderBalance(order);
+                                const isFullyPaid = bal <= 0;
+                                const isPaid =
+                                  toCents(order.depositPaid) >= toCents(half);
                                 const justStamped = Boolean(
                                   stampedOrderIds[order.id]
                                 );
@@ -1492,7 +1538,18 @@ export function BakerWorkspace({
                                         </div>
                                       </div>
 
-                                      {isPaid && (
+                                      {isFullyPaid ? (
+                                        <div>
+                                          <span
+                                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold uppercase tracking-[0.12em] ${
+                                              justStamped ? "paid-stamp-animate" : ""
+                                            }`}
+                                          >
+                                            <Check className="w-3 h-3" />
+                                            QUITADO · 100%
+                                          </span>
+                                        </div>
+                                      ) : isPaid && (
                                         <div>
                                           <span
                                             className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold uppercase tracking-[0.12em] ${
@@ -1614,8 +1671,10 @@ export function BakerWorkspace({
                       const allergy = detectAllergyAlert(
                         `${order.notes} ${cust.notes} ${itemNotes}`
                       );
-                      const half = Math.round(order.totalAmount * 0.5);
-                      const isPaid = order.depositPaid >= half;
+                      const half = getHalfDeposit(order.totalAmount);
+                      const isFullyPaid = bal <= 0;
+                      const isPaid =
+                        toCents(order.depositPaid) >= toCents(half);
                       const isSimulatedTarget = Boolean(
                         celebrationCode && order.code === celebrationCode
                       );
@@ -1678,7 +1737,11 @@ export function BakerWorkspace({
                                 <span className="text-xs font-semibold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
                                   {order.code}
                                 </span>
-                                {isPaid && (
+                                {isFullyPaid ? (
+                                  <span className="px-2 py-0.5 rounded-md border border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold uppercase tracking-[0.1em] whitespace-nowrap">
+                                    Quitado · 100%
+                                  </span>
+                                ) : isPaid && (
                                   <span className="px-2 py-0.5 rounded-md border border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold uppercase tracking-[0.1em] whitespace-nowrap">
                                     Sinal Pago
                                   </span>
@@ -2080,8 +2143,8 @@ export function BakerWorkspace({
             </div>
 
             {ordersView === "kanban" ? (
-              <div className="scroll-fade-x">
-                <div className="flex gap-3.5 overflow-x-auto pb-3 pr-6 items-start">
+              <div className="w-full min-w-0 overflow-x-auto pb-4 kanban-scroll">
+                <div className="flex gap-3.5 pr-8 w-max items-start">
                   {(ordersStatusFilter === "all"
                     ? STATUSES
                     : STATUSES.filter((s) => s.id === ordersStatusFilter)
@@ -2096,7 +2159,7 @@ export function BakerWorkspace({
                     return (
                       <div
                         key={col.id}
-                        className="w-[272px] shrink-0 rounded-2xl p-3 space-y-2.5 bg-[var(--surface-subtle)] border border-[var(--border-warm)]"
+                        className="w-[280px] min-w-[280px] shrink-0 rounded-2xl p-3 space-y-2.5 bg-[var(--surface-subtle)] border border-[var(--border-warm)]"
                       >
                         <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border-warm)]">
                           <div className="flex items-center gap-2">

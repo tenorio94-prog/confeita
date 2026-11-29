@@ -126,7 +126,7 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
             <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[#5C554E] mb-2">
               Escolha a paleta da sua vitrine
             </p>
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <div className="flex flex-wrap items-center gap-2">
               {PALETTE_LIST.map((pal) => {
                 const active = palette === pal.id;
                 return (

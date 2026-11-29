@@ -662,6 +662,25 @@ body {
 .safe-pb-floating {
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
+
+.kanban-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-muted) var(--surface-subtle);
+}
+.kanban-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+.kanban-scroll::-webkit-scrollbar-track {
+  background: var(--surface-subtle);
+  border-radius: 9999px;
+}
+.kanban-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-input);
+  border-radius: 9999px;
+}
+.kanban-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
+}
 @media (min-width: 1024px) {
   .safe-pb-main {
     padding-bottom: 2.5rem;
