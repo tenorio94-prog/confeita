@@ -122,7 +122,7 @@ export function BottomSheetModal({
       {footer && (
         <div
           style={{ backgroundColor: "#FFFFFF" }}
-          className="sticky bottom-0 z-10 bg-white border-t border-[var(--border-warm)] px-5 py-3.5 sm:px-6 shrink-0 md:rounded-b-3xl"
+          className="sticky bottom-0 z-10 bg-white border-t border-[var(--border-warm)] px-5 pt-3.5 safe-pb-sheet sm:px-6 shrink-0 md:rounded-b-3xl"
           aria-busy={submitting || undefined}
         >
           {footer}

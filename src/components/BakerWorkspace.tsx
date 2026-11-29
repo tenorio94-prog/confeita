@@ -24,6 +24,7 @@ import {
   Users,
 } from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
+import { InstallAppBanner } from "./InstallAppBanner";
 import { OrderDetailModal } from "./OrderDetailModal";
 import { NewOrderModal } from "./NewOrderModal";
 import { NewCustomerModal } from "./NewCustomerModal";
@@ -703,7 +704,7 @@ export function BakerWorkspace({
       </aside>
 
       {/* ==================== MOBILE TOP BAR ==================== */}
-      <header className="lg:hidden sticky top-0 z-30 bg-[var(--bg-page)]/92 backdrop-blur-md border-b border-[var(--border-warm)] px-4 py-2.5 flex items-center justify-between gap-2">
+      <header className="lg:hidden sticky top-0 z-30 bg-[var(--bg-page)]/92 backdrop-blur-md border-b border-[var(--border-warm)] px-4 pb-2.5 safe-pt-header flex items-center justify-between gap-2">
         <Link href="/">
           <ConfeitaLogo size="sm" />
         </Link>
@@ -727,7 +728,8 @@ export function BakerWorkspace({
       </header>
 
       {/* ==================== MAIN WORKSPACE ==================== */}
-      <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-5 sm:py-8 pb-24 lg:pb-10">
+      <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-5 sm:py-8 safe-pb-main">
+        <InstallAppBanner />
         {/* Celebration Banner pós-simulação 30s */}
         {celebrationCode && (
           <div className="mb-5 rounded-2xl bg-[#E6F3EC] border border-[#B6DEC9] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#1F5B40]">
@@ -2771,7 +2773,7 @@ export function BakerWorkspace({
       </main>
 
       {/* ==================== MOBILE BOTTOM NAV ==================== */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--surface)] border-t border-[var(--border-warm)] px-2 py-1.5 grid grid-cols-4 gap-1 shadow-[0_-4px_16px_oklch(0.22_0.02_255_/_5%)]">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--surface)] border-t border-[var(--border-warm)] px-2 pt-1.5 safe-pb-nav grid grid-cols-4 gap-1 shadow-[0_-4px_16px_oklch(0.22_0.02_255_/_5%)]">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
