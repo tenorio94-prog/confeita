@@ -35,6 +35,7 @@ export function OrderDetailModal({
   onClose,
 }: OrderDetailModalProps) {
   const [copied, setCopied] = useState(false);
+  const [advancingStatus, setAdvancingStatus] = useState<string | null>(null);
 
   const st = getStatusMeta(order.status);
   const balance = getOrderBalance(order);
@@ -107,7 +108,7 @@ export function OrderDetailModal({
             <input type="hidden" name="returnTo" value={closeHref} />
             <button
               type="submit"
-              className="px-4 min-h-[44px] rounded-full text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger-soft)] transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-4 min-h-[44px] rounded-[10px] text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger-soft)] transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Excluir</span>
@@ -116,7 +117,7 @@ export function OrderDetailModal({
           <Link
             href={closeHref}
             onClick={onClose}
-            className="btn-ghost px-5 min-h-[44px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
+            className="btn-ghost px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
           >
             Fechar
           </Link>
@@ -136,6 +137,7 @@ export function OrderDetailModal({
                 key={s.id}
                 method="POST"
                 action="/api/actions"
+                onSubmit={() => setAdvancingStatus(s.id)}
                 className="w-full"
               >
                 <input type="hidden" name="intent" value="update_order" />
@@ -145,11 +147,12 @@ export function OrderDetailModal({
                 <button
                   type="submit"
                   disabled={isCurrent}
-                  className={`w-full px-3 min-h-[42px] rounded-full text-xs font-bold cursor-pointer transition-all ${
+                  className={`w-full px-3 min-h-[42px] rounded-[10px] text-xs font-bold cursor-pointer transition-all inline-flex items-center justify-center gap-1.5 ${
                     isCurrent ? "btn-ink" : "btn-ghost"
-                  }`}
+                  } ${advancingStatus === s.id ? "badge-pulse" : ""}`}
                 >
-                  {s.shortLabel}
+                  {advancingStatus === s.id && <Check className="w-3.5 h-3.5" />}
+                  <span>{s.shortLabel}</span>
                 </button>
               </form>
             );
@@ -234,10 +237,10 @@ export function OrderDetailModal({
       <div className="order-stub rounded-2xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-bold text-[var(--ink-muted)]">
-              Dinheiro e sinal
+            <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[var(--ink-muted)] tabular-nums">
+              Comanda financeira · {order.code}
             </p>
-            <p className="text-sm mt-1 tabular-nums">
+            <p className="text-sm mt-1.5 tabular-nums">
               Total:{" "}
               <strong className="whitespace-nowrap">
                 {formatBRL(order.totalAmount)}
@@ -267,7 +270,7 @@ export function OrderDetailModal({
         </div>
 
         {balance > 0 && (
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <div className="comanda-divider flex flex-wrap items-center justify-end gap-2 pt-3">
             {order.depositPaid < halfAmount && (
               <form method="POST" action="/api/actions">
                 <input type="hidden" name="intent" value="update_order" />
@@ -279,7 +282,7 @@ export function OrderDetailModal({
                 <input type="hidden" name="returnTo" value={currentHref} />
                 <button
                   type="submit"
-                  className="btn-ghost px-4 min-h-[44px] rounded-full text-xs font-bold cursor-pointer tabular-nums whitespace-nowrap"
+                  className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer tabular-nums whitespace-nowrap"
                 >
                   Recebi sinal 50% ({formatBRL(halfAmount)})
                 </button>
@@ -299,7 +302,7 @@ export function OrderDetailModal({
               <input type="hidden" name="returnTo" value={currentHref} />
               <button
                 type="submit"
-                className="btn-brand px-4 min-h-[44px] rounded-full text-xs font-bold cursor-pointer whitespace-nowrap"
+                className="btn-brand px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer whitespace-nowrap"
               >
                 Quitar 100%
               </button>
@@ -318,7 +321,7 @@ export function OrderDetailModal({
             <button
               type="button"
               onClick={handleCopy}
-              className={`px-3.5 min-h-[44px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-colors duration-150 ease-out ${
+              className={`px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-colors duration-150 ease-out ${
                 copied
                   ? "bg-[var(--success-soft)] text-[var(--success)] border-[1.5px] border-[var(--success)]/35"
                   : "btn-ghost"
@@ -338,7 +341,7 @@ export function OrderDetailModal({
               href={waHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-zap px-4 min-h-[40px] rounded-full text-xs font-bold flex items-center gap-1.5"
+              className="btn-zap px-4 min-h-[40px] rounded-[10px] text-xs font-bold flex items-center gap-1.5"
             >
               <MessageCircle className="w-3.5 h-3.5" />
               <span>Abrir no WhatsApp</span>

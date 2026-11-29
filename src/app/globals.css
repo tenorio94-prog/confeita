@@ -50,6 +50,12 @@
   --dur-sheet: 165ms;
   --dur-editorial: 560ms;
   --dur-bar: 680ms;
+  --ease-dramatic: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Contraste espresso editorial */
+  --surface-espresso: oklch(0.20 0.018 55);
+  --ink-on-espresso: oklch(0.975 0.006 85);
+  --ink-on-espresso-muted: oklch(0.80 0.012 78);
 }
 
 @theme inline {
@@ -83,8 +89,8 @@ body {
 /* Superfícies */
 .surface-card {
   background-color: var(--surface);
-  border: 1px solid var(--border-warm);
-  box-shadow: 0 1px 2px oklch(0.22 0.02 255 / 4%), 0 2px 6px oklch(0.22 0.02 255 / 4%);
+  border: 1px solid oklch(0.86 0.01 85 / 68%);
+  box-shadow: 0 1px 2px oklch(0.22 0.02 255 / 3%);
 }
 
 .surface-editorial {
@@ -398,6 +404,130 @@ body {
 .collapse-row[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
 .collapse-row[data-open="false"] { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
 
+
+/* ==========================================================================
+   ATMOSFERA TÁTIL & COMANDA EDITORIAL (v3)
+   ========================================================================== */
+.paper-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  opacity: 0.028;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.paper-grain-dark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.045;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.editorial-index {
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.comanda-ticket {
+  background-color: var(--surface);
+  border: 1px solid var(--border-warm);
+  box-shadow: 0 12px 30px -10px oklch(0.22 0.02 255 / 12%), 0 2px 6px oklch(0.22 0.02 255 / 4%);
+}
+.comanda-divider {
+  border-top: 1.5px dashed oklch(0.74 0.014 85);
+}
+
+@keyframes maskedLineUp {
+  from { opacity: 0.01; transform: translate3d(0, 105%, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.masked-line-hero {
+  animation: maskedLineUp 700ms var(--ease-dramatic) var(--line-delay, 0ms) both;
+}
+.masked-line-scroll {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: transform 700ms var(--ease-dramatic) var(--line-delay, 0ms),
+    opacity 420ms ease-out var(--line-delay, 0ms);
+}
+[data-reveal="hidden"] .masked-line-scroll {
+  opacity: 0.01;
+  transform: translate3d(0, 105%, 0);
+}
+[data-reveal="visible"] .masked-line-scroll {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@keyframes imgClipIn {
+  from { clip-path: inset(8% 0 0 0 round 20px); }
+  to { clip-path: inset(0% 0 0 0 round 20px); }
+}
+@keyframes imgScaleDown {
+  from { transform: scale(1.07); }
+  to { transform: scale(1); }
+}
+.hero-img-clip {
+  animation: imgClipIn 800ms var(--ease-dramatic) 120ms both;
+}
+.hero-img-scale {
+  animation: imgScaleDown 800ms var(--ease-dramatic) 120ms both;
+}
+.img-clip-frame {
+  clip-path: inset(0% 0 0 0 round 20px);
+  transition: clip-path 800ms var(--ease-dramatic) var(--img-delay, 0ms);
+}
+.img-clip-media {
+  transform: scale(1);
+  transition: transform 800ms var(--ease-dramatic) var(--img-delay, 0ms);
+}
+[data-reveal="hidden"] .img-clip-frame {
+  clip-path: inset(8% 0 0 0 round 20px);
+}
+[data-reveal="hidden"] .img-clip-media {
+  transform: scale(1.07);
+}
+
+/* ==========================================================================
+   DNA MISTRAL + AMIE (v4)
+   ========================================================================== */
+.hero-recipe-grid {
+  background-image:
+    linear-gradient(to right, oklch(0.76 0.014 85 / 36%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.76 0.014 85 / 36%) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse 76% 72% at 50% 50%, #000 32%, transparent 100%);
+  mask-image: radial-gradient(ellipse 76% 72% at 50% 50%, #000 32%, transparent 100%);
+}
+
+.spectrum-strip {
+  transform-origin: left;
+  transform: scaleX(1) translate3d(0, 0, 0);
+  transition: transform 520ms var(--ease-editorial) var(--strip-delay, 0ms),
+    opacity 360ms ease-out var(--strip-delay, 0ms);
+}
+[data-reveal="hidden"] .spectrum-strip {
+  opacity: 0;
+  transform: scaleX(0.92) translate3d(0, 6px, 0);
+}
+
+@keyframes statusPulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+.badge-pulse {
+  animation: statusPulse 180ms ease-out;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -410,6 +540,10 @@ body {
   }
   .reveal-item[data-reveal="hidden"] { opacity: 1 !important; transform: none !important; }
   [data-reveal="hidden"] .bar-reveal { transform: scaleX(1) !important; }
+  [data-reveal="hidden"] .masked-line-scroll { opacity: 1 !important; transform: none !important; }
+  [data-reveal="hidden"] .img-clip-frame { clip-path: none !important; }
+  [data-reveal="hidden"] .img-clip-media { transform: none !important; }
+  [data-reveal="hidden"] .spectrum-strip { opacity: 1 !important; transform: none !important; }
 }
 .tabular-nums {
   font-variant-numeric: tabular-nums;

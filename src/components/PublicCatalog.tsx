@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   Clock,
   Copy,
@@ -64,6 +65,19 @@ export function PublicCatalog({
     "retirada"
   );
   const [copied, setCopied] = useState(false);
+  const addressWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (deliveryType !== "entrega") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const id = window.setTimeout(() => {
+      addressWrapRef.current?.scrollIntoView({
+        behavior: reduce ? "auto" : "smooth",
+        block: "nearest",
+      });
+    }, 120);
+    return () => window.clearTimeout(id);
+  }, [deliveryType]);
 
   useEffect(() => {
     setCategory(initialCategory);
@@ -137,7 +151,7 @@ export function PublicCatalog({
     : 0;
 
   return (
-    <div style={tenantThemeVars} className="min-h-screen flex flex-col">
+    <div style={tenantThemeVars} className="min-h-screen flex flex-col paper-grain">
       {/* Barra discreta de prévia (separada da vitrine pública) */}
       <div className="bg-[var(--surface-subtle)] border-b border-[var(--border-warm)]">
         <div className="max-w-4xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
@@ -146,7 +160,7 @@ export function PublicCatalog({
           </span>
           <Link
             href="/painel"
-            className="btn-ghost px-3.5 min-h-[38px] rounded-full text-xs font-bold inline-flex items-center gap-1.5"
+            className="btn-ghost px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Painel da confeiteira</span>
@@ -182,29 +196,29 @@ export function PublicCatalog({
                   className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-10 sm:-mt-12 relative z-10"
                 />
                 <div className="pt-2 sm:pt-3">
-                  <p className="text-xs font-bold text-[var(--brand)]">
-                    Confeitaria artesanal
+                  <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--brand)]">
+                    Ateliê de confeitaria · /{tenant.slug}
                   </p>
-                  <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-[var(--ink)] leading-tight mt-0.5">
+                  <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-[-0.025em] text-[var(--ink)] leading-[1.02] mt-1">
                     {tenant.name}
                   </h1>
                 </div>
               </div>
-              <span className="text-xs font-medium text-[var(--ink-muted)] pb-1">
-                /{tenant.slug}
+              <span className="hidden sm:inline-block editorial-index pb-1">
+                Feito sob encomenda
               </span>
             </div>
 
-            <p className="text-sm text-[var(--ink-soft)] mt-4 max-w-2xl leading-relaxed">
+            <p className="text-sm sm:text-base text-[var(--ink-soft)] mt-4 max-w-2xl leading-relaxed">
               {tenant.bio}
             </p>
 
-            <div className="mt-4 pt-4 border-t border-[var(--border-warm)] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[var(--ink-soft)]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink)]">
+            <div className="mt-5 pt-4 border-t border-[var(--border-warm)] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[var(--ink-soft)]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink)] tabular-nums">
                 <Clock className="w-3.5 h-3.5 text-[var(--brand)]" />
                 Encomendas com {tenant.minLeadHours}h de antecedência
               </span>
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
                 <Truck className="w-3.5 h-3.5 text-[var(--brand)]" />
                 Entrega ({formatBRL(tenant.deliveryFee)}) ou retirada gratuita
               </span>
@@ -257,26 +271,28 @@ export function PublicCatalog({
                 key={p.id}
                 as="article"
                 delay={(idx % 4) * 60}
-                className="surface-card rounded-2xl overflow-hidden flex flex-col hover:border-[var(--border-input)] hover:shadow-[0_10px_26px_-10px_oklch(0.22_0.02_255_/_14%)] group"
+                className="surface-card rounded-2xl overflow-hidden flex flex-col hover:-translate-y-0.5 hover:border-[var(--border-input)] hover:shadow-[0_14px_30px_-14px_oklch(0.22_0.02_255_/_16%)] transition-[transform,border-color,box-shadow] duration-200 ease-out group"
               >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--surface-subtle)]">
-                  <img
-                    src={p.imageUrl}
-                    alt={p.name}
-                    className="w-full h-full object-cover ring-1 ring-black/5 group-hover:scale-[1.03] transition-transform duration-[350ms] ease-out"
-                  />
+                <div className="img-clip-frame relative aspect-[4/3] w-full overflow-hidden bg-[var(--surface-subtle)]">
+                  <div className="img-clip-media w-full h-full">
+                    <img
+                      src={p.imageUrl}
+                      alt={p.name}
+                      className="w-full h-full object-cover ring-1 ring-black/5 group-hover:scale-[1.035] transition-transform duration-[380ms] ease-out"
+                    />
+                  </div>
                 </div>
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div>
-                    <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+                    <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
                       <span>{p.category}</span>
                       {p.customizable && (
-                        <span className="font-semibold text-[var(--brand)]">
+                        <span className="font-semibold text-[var(--brand)] normal-case tracking-normal text-xs">
                           Personalize o sabor
                         </span>
                       )}
                     </div>
-                    <h2 className="font-display text-xl font-bold mt-1">
+                    <h2 className="font-display text-xl font-bold mt-1.5">
                       {p.name}
                     </h2>
                     <p className="text-xs sm:text-sm text-[var(--ink-soft)] mt-1.5 leading-relaxed">
@@ -296,9 +312,10 @@ export function PublicCatalog({
                     <Link
                       href={productHref}
                       onClick={() => setSelectedProductId(p.id)}
-                      className="btn-brand px-5 min-h-[44px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center whitespace-nowrap"
+                      className="group/cta btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                     >
-                      {p.customizable ? "Montar pedido" : "Encomendar"}
+                      <span>{p.customizable ? "Montar pedido" : "Encomendar"}</span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
                     </Link>
                   </div>
                 </div>
@@ -327,7 +344,7 @@ export function PublicCatalog({
           subtitle={activeProduct.category}
           closeHref={closeProductHref}
           onClose={() => setSelectedProductId(null)}
-          maxWidth="lg"
+          maxWidth="xl"
           formProps={{
             action: "/api/actions",
             method: "POST",
@@ -367,7 +384,7 @@ export function PublicCatalog({
 
               <button
                 type="submit"
-                className="btn-brand flex-1 sm:flex-initial px-5 min-h-[44px] rounded-full text-xs sm:text-sm font-bold cursor-pointer tabular-nums whitespace-nowrap"
+                className="btn-brand flex-1 sm:flex-initial px-5 min-h-[44px] rounded-[10px] text-xs sm:text-sm font-bold cursor-pointer tabular-nums whitespace-nowrap"
               >
                 Enviar pedido · {formatBRL(currentTotal)}
               </button>
@@ -468,25 +485,25 @@ export function PublicCatalog({
             <p className="text-xs font-bold text-[var(--ink-soft)]">
               2. Seus dados e data desejada
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <input
                 type="text"
                 name="customerName"
                 required
                 placeholder="Seu nome"
-                className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
+                className="sm:col-span-5 input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
               />
               <input
                 type="text"
                 name="phone"
                 required
                 placeholder="Seu WhatsApp (11) 99999-9999"
-                className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
+                className="sm:col-span-7 input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div className="sm:col-span-4">
                 <label className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">
                   Data (DD/MM/AAAA)
                 </label>
@@ -497,13 +514,13 @@ export function PublicCatalog({
                   required
                 />
               </div>
-              <div>
+              <div className="sm:col-span-3">
                 <label className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">
                   Horário (24h)
                 </label>
                 <PtBrTimeField name="deliveryTime" defaultValue="15:00" />
               </div>
-              <div>
+              <div className="sm:col-span-5">
                 <label className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">
                   Recebimento
                 </label>
@@ -534,6 +551,7 @@ export function PublicCatalog({
             )}
 
             <div
+              ref={addressWrapRef}
               className="collapse-row"
               data-open={deliveryType === "entrega" ? "true" : "false"}
               aria-hidden={deliveryType !== "entrega"}
@@ -578,7 +596,7 @@ export function PublicCatalog({
                 <button
                   type="button"
                   onClick={handleCopyConfirmation}
-                  className={`px-3.5 min-h-[44px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-colors duration-150 ease-out ${
+                  className={`px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-colors duration-150 ease-out ${
                     copied
                       ? "bg-[var(--success-soft)] text-[var(--success)] border-[1.5px] border-[var(--success)]/35"
                       : "btn-ghost"
@@ -598,7 +616,7 @@ export function PublicCatalog({
                   href={initialConfirmation.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-zap px-4 min-h-[42px] rounded-full text-xs font-bold flex items-center gap-1.5"
+                  className="btn-zap px-4 min-h-[42px] rounded-[10px] text-xs font-bold flex items-center gap-1.5"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
                   <span>WhatsApp</span>
@@ -607,7 +625,7 @@ export function PublicCatalog({
               </div>
               <Link
                 href={`/painel?tab=orders&order=${initialConfirmation.orderId}`}
-                className="btn-brand px-4 min-h-[42px] rounded-full text-xs font-bold inline-flex items-center"
+                className="btn-brand px-4 min-h-[42px] rounded-[10px] text-xs font-bold inline-flex items-center"
               >
                 Ver no painel
               </Link>

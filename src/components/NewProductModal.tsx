@@ -46,13 +46,13 @@ export function NewProductModal({
           <Link
             href={closeHref}
             onClick={onClose}
-            className="btn-ghost px-4 min-h-[44px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
+            className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
           >
             Cancelar
           </Link>
           <button
             type="submit"
-            className="btn-brand px-5 min-h-[44px] rounded-full text-xs font-bold cursor-pointer"
+            className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
           >
             Adicionar ao cardápio
           </button>

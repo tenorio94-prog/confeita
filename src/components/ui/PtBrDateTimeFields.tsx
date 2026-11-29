@@ -109,7 +109,7 @@ export function PtBrDateField({
                 key={preset.label}
                 type="button"
                 onClick={() => applyQuick(target)}
-                className={`px-2 min-h-[28px] rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-2.5 min-w-[44px] min-h-[28px] rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 inline-flex items-center justify-center cursor-pointer ${
                   active ? "btn-ink" : "btn-ghost"
                 }`}
               >

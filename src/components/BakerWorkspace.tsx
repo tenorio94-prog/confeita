@@ -64,6 +64,21 @@ const PRESET_COLORS = [
   { name: "Ameixa", hex: "#5C2E52" },
 ];
 
+function getStatusBarColor(status: string): string {
+  switch (status) {
+    case "orcamento":
+      return "oklch(0.68 0.14 72)";
+    case "confirmado":
+      return "oklch(0.54 0.08 252)";
+    case "producao":
+      return "oklch(0.60 0.11 52)";
+    case "pronto":
+      return "oklch(0.56 0.13 152)";
+    default:
+      return "oklch(0.76 0.01 85)";
+  }
+}
+
 function hasAllergyWarning(text: string): boolean {
   const lower = (text || "").toLowerCase();
   return (
@@ -163,6 +178,7 @@ export function BakerWorkspace({
     "new-order" | "new-customer" | "new-product" | null
   >(initialModal);
   const [copiedSlug, setCopiedSlug] = useState(false);
+  const [advancingId, setAdvancingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(initialNotice);
 
   // Reset scroll position when switching tabs (mobile bottom nav & desktop)
@@ -505,7 +521,7 @@ export function BakerWorkspace({
         <div className="space-y-2.5">
           <Link
             href="/mobile"
-            className="btn-ghost w-full min-h-[38px] px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5"
+            className="btn-ghost w-full min-h-[38px] px-3 rounded-[10px] text-xs font-bold flex items-center justify-center gap-1.5"
           >
             <Smartphone className="w-3.5 h-3.5 text-[var(--brand)]" />
             <span>Ver no modo mobile</span>
@@ -533,7 +549,7 @@ export function BakerWorkspace({
               <button
                 type="button"
                 onClick={handleCopyStorefrontLink}
-                className="btn-ghost min-h-[36px] px-2 rounded-full text-xs font-bold cursor-pointer flex items-center justify-center gap-1"
+                className="btn-ghost min-h-[36px] px-2 rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1"
               >
                 {copiedSlug ? (
                   <>
@@ -547,7 +563,7 @@ export function BakerWorkspace({
               </button>
               <Link
                 href={`/${tenant.slug}`}
-                className="btn-tonal min-h-[36px] px-2 rounded-full text-xs font-bold flex items-center justify-center gap-1"
+                className="btn-tonal min-h-[36px] px-2 rounded-[10px] text-xs font-bold flex items-center justify-center gap-1"
               >
                 <span>Vitrine</span>
                 <ExternalLink className="w-3 h-3" />
@@ -565,7 +581,7 @@ export function BakerWorkspace({
         <div className="flex items-center gap-2">
           <Link
             href={`/${tenant.slug}`}
-            className="btn-ghost px-3.5 min-h-[44px] rounded-full text-xs font-bold flex items-center gap-1.5"
+            className="btn-ghost px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold flex items-center gap-1.5"
           >
             <Store className="w-3.5 h-3.5 text-[var(--brand)]" />
             <span>Vitrine</span>
@@ -573,7 +589,7 @@ export function BakerWorkspace({
           <Link
             href={newOrderHref}
             onClick={() => setActiveModal("new-order")}
-            className="btn-brand px-4 min-h-[44px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1"
+            className="btn-brand px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Encomenda</span>
@@ -603,7 +619,7 @@ export function BakerWorkspace({
         {/* Contextual Workspace Header */}
         <div className="flex flex-wrap items-end justify-between gap-4 pb-5 mb-6 border-b border-[var(--border-warm)]">
           <div>
-            <p className="text-xs font-semibold text-[var(--ink-muted)]">
+            <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[var(--ink-muted)]">
               {tenant.name}
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] mt-0.5">
@@ -633,7 +649,7 @@ export function BakerWorkspace({
               <Link
                 href={newCustomerHref}
                 onClick={() => setActiveModal("new-customer")}
-                className="btn-brand px-5 min-h-[44px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 <span>Novo cliente</span>
@@ -642,7 +658,7 @@ export function BakerWorkspace({
               <Link
                 href={newOrderHref}
                 onClick={() => setActiveModal("new-order")}
-                className="hidden lg:inline-flex btn-brand px-5 min-h-[44px] rounded-full text-xs font-bold cursor-pointer items-center gap-1.5"
+                className="hidden lg:inline-flex btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 <span>Nova encomenda</span>
@@ -732,7 +748,7 @@ export function BakerWorkspace({
                         filter: agendaFilter,
                       })}
                       onClick={() => setSelectedAgendaDate(null)}
-                      className="btn-ghost px-3.5 min-h-[36px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
+                      className="btn-ghost px-3.5 min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
                     >
                       Semana toda
                     </Link>
@@ -769,9 +785,9 @@ export function BakerWorkspace({
                         onClick={() =>
                           setSelectedAgendaDate(isSel ? null : iso)
                         }
-                        className={`block rounded-2xl p-2 sm:p-3 text-center transition-all cursor-pointer border ${
+                        className={`block rounded-2xl p-2 sm:p-3 text-center transition-[background-color,border-color,transform] duration-150 ease-out cursor-pointer border ${
                           isSel
-                            ? "border-[var(--brand)] bg-[var(--brand-soft)]"
+                            ? "border-[var(--brand)] bg-[var(--brand-soft)] shadow-xs"
                             : isToday
                             ? "border-[var(--border-warm)] bg-[var(--surface)] shadow-xs"
                             : "border-transparent hover:bg-[var(--surface)]/80"
@@ -793,10 +809,18 @@ export function BakerWorkspace({
                         >
                           {formatShortDateBR(iso).split("/")[0]}
                         </div>
-                        <div className="mt-1.5 text-[11px] font-bold tabular-nums text-[var(--ink-soft)]">
+                        <div className="mt-1 h-1 flex justify-center">
+                          {isToday && (
+                            <span
+                              aria-hidden="true"
+                              className="w-1 h-1 rounded-full bg-[var(--brand)]"
+                            />
+                          )}
+                        </div>
+                        <div className="mt-1 text-[11px] font-bold tabular-nums text-[var(--ink-soft)]">
                           {dayOrders.length}/{tenant.dailyOrderLimit}
                         </div>
-                        <div className="mt-1 w-full h-1.5 rounded-full overflow-hidden bg-[var(--border-warm)]">
+                        <div className="mt-1.5 w-full h-1 rounded-full overflow-hidden bg-[var(--border-warm)]">
                           <div
                             className="bar-grow-x h-full rounded-full"
                             style={{
@@ -842,7 +866,7 @@ export function BakerWorkspace({
                             date: selectedAgendaDate,
                           })}
                           onClick={() => setAgendaFilter(f.id)}
-                          className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-full text-xs font-bold cursor-pointer whitespace-nowrap inline-flex items-center ${
+                          className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-full text-xs font-bold cursor-pointer whitespace-nowrap inline-flex items-center transition-[background-color,border-color,color,transform] duration-150 ease-out ${
                             agendaFilter === f.id ? "btn-ink" : "btn-ghost"
                           }`}
                         >
@@ -854,20 +878,23 @@ export function BakerWorkspace({
                 </div>
 
                 {agendaFilteredOrders.length === 0 ? (
-                  <div className="surface-card rounded-2xl py-10 px-6 text-center space-y-3">
-                    <p className="text-sm font-medium">
+                  <div className="surface-card rounded-2xl py-12 px-6 text-center space-y-3">
+                    <p className="editorial-index">Agenda livre</p>
+                    <p className="font-display text-lg font-semibold text-[var(--ink)]">
                       Nenhuma encomenda encontrada para este filtro.
                     </p>
-                    <Link
-                      href="/painel"
-                      onClick={() => {
-                        setAgendaFilter("all");
-                        setSelectedAgendaDate(null);
-                      }}
-                      className="inline-flex items-center btn-ghost px-4 min-h-[40px] rounded-full text-xs font-bold cursor-pointer"
-                    >
-                      Limpar filtros
-                    </Link>
+                    <div className="pt-1">
+                      <Link
+                        href="/painel"
+                        onClick={() => {
+                          setAgendaFilter("all");
+                          setSelectedAgendaDate(null);
+                        }}
+                        className="inline-flex items-center btn-ghost px-4 min-h-[44px] sm:min-h-[40px] rounded-[10px] text-xs font-bold cursor-pointer"
+                      >
+                        Limpar filtros
+                      </Link>
+                    </div>
                   </div>
                 ) : (
                   <div className="surface-card rounded-2xl divide-y divide-[var(--border-warm)]">
@@ -890,13 +917,20 @@ export function BakerWorkspace({
                       return (
                         <div
                           key={order.id}
-                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 hover:bg-[var(--bg-page)]/60 transition-colors"
+                          className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 hover:bg-[var(--bg-page)]/60 transition-[background-color,opacity] duration-150 ${
+                            order.status === "entregue" ? "opacity-65 hover:opacity-100" : ""
+                          }`}
                         >
                           <Link
                             href={orderHref}
                             onClick={() => setActiveOrderId(order.id)}
-                            className="flex items-start gap-3.5 min-w-0 flex-1 cursor-pointer"
+                            className="flex items-stretch gap-3.5 min-w-0 flex-1 cursor-pointer"
                           >
+                            <span
+                              aria-hidden="true"
+                              className="w-[3px] rounded-full shrink-0"
+                              style={{ backgroundColor: getStatusBarColor(order.status) }}
+                            />
                             <div className="min-w-[68px] shrink-0 pt-0.5">
                               <div className="font-display text-base font-bold tabular-nums text-[var(--ink)] leading-tight whitespace-nowrap">
                                 {order.deliveryTime}
@@ -912,7 +946,9 @@ export function BakerWorkspace({
                             />
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <StatusBadge status={order.status} />
+                                <span className={advancingId === order.id ? "inline-flex badge-pulse" : "inline-flex"}>
+                                  <StatusBadge status={order.status} />
+                                </span>
                                 <span className="text-xs font-semibold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
                                   {order.code}
                                 </span>
@@ -958,12 +994,16 @@ export function BakerWorkspace({
                             <Link
                               href={orderHref}
                               onClick={() => setActiveOrderId(order.id)}
-                              className="btn-ghost px-4 min-h-[44px] sm:min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
+                              className="btn-ghost px-4 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
                             >
                               Ficha
                             </Link>
                             {nextSt && (
-                              <form method="POST" action="/api/actions">
+                              <form
+                                method="POST"
+                                action="/api/actions"
+                                onSubmit={() => setAdvancingId(order.id)}
+                              >
                                 <input
                                   type="hidden"
                                   name="intent"
@@ -988,10 +1028,23 @@ export function BakerWorkspace({
                                   type="submit"
                                   title={`Avançar para ${nextSt.label}`}
                                   aria-label={`Avançar ${cust.name} para ${nextSt.label}`}
-                                  className="group/advance btn-tonal px-4 min-h-[44px] sm:min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap active:scale-[0.95]"
+                                  className="group/advance btn-tonal px-4 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap active:scale-[0.95]"
                                 >
-                                  {nextSt.shortLabel}
-                                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/advance:translate-x-0.5" />
+                                  {advancingId === order.id ? (
+                                    <>
+                                      <Check className="w-3.5 h-3.5 badge-pulse" />
+                                      <span>{nextSt.shortLabel}</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <span>{nextSt.shortLabel}</span>
+                                      {advancingId === order.id ? (
+                                            <Check className="w-3.5 h-3.5 badge-pulse" />
+                                          ) : (
+                                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/advance:translate-x-0.5" />
+                                          )}
+                                    </>
+                                  )}
                                 </button>
                               </form>
                             )}
@@ -1054,7 +1107,7 @@ export function BakerWorkspace({
                       order: nextUpcomingOrder.id,
                     })}
                     onClick={() => setActiveOrderId(nextUpcomingOrder.id)}
-                    className="btn-tonal flex items-center justify-center w-full min-h-[42px] rounded-full text-xs font-bold cursor-pointer"
+                    className="btn-tonal flex items-center justify-center w-full min-h-[42px] rounded-[10px] text-xs font-bold cursor-pointer"
                   >
                     Abrir ficha e avisar no WhatsApp
                   </Link>
@@ -1168,13 +1221,23 @@ export function BakerWorkspace({
                   </div>
                   <button
                     type="submit"
-                    className="btn-ghost px-4 min-h-[40px] rounded-full text-xs font-bold cursor-pointer"
+                    className="btn-ghost px-4 min-h-[40px] rounded-[10px] text-xs font-bold cursor-pointer"
                   >
                     Buscar
                   </button>
                 </form>
 
-                <div className="flex items-center p-1 rounded-full surface-subtle">
+                <div className="relative grid grid-cols-2 p-1 rounded-xl surface-subtle">
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-lg bg-[var(--surface)] shadow-xs transition-transform duration-150 ease-out pointer-events-none"
+                    style={{
+                      transform:
+                        ordersView === "list"
+                          ? "translateX(100%)"
+                          : "translateX(0%)",
+                    }}
+                  />
                   <Link
                     href={buildPainelHref({
                       tab: "orders",
@@ -1183,10 +1246,10 @@ export function BakerWorkspace({
                       q: ordersSearch,
                     })}
                     onClick={() => setOrdersView("kanban")}
-                    className={`px-3.5 min-h-[44px] lg:min-h-[34px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5 ${
+                    className={`relative z-10 justify-center px-3.5 min-h-[44px] lg:min-h-[34px] rounded-lg text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-colors duration-150 ${
                       ordersView === "kanban"
-                        ? "bg-[var(--surface)] text-[var(--ink)] shadow-xs"
-                        : "text-[var(--ink-muted)]"
+                        ? "text-[var(--ink)]"
+                        : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                     }`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5" />
@@ -1200,10 +1263,10 @@ export function BakerWorkspace({
                       q: ordersSearch,
                     })}
                     onClick={() => setOrdersView("list")}
-                    className={`px-3.5 min-h-[44px] lg:min-h-[34px] rounded-full text-xs font-bold cursor-pointer flex items-center gap-1.5 ${
+                    className={`relative z-10 justify-center px-3.5 min-h-[44px] lg:min-h-[34px] rounded-lg text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-colors duration-150 ${
                       ordersView === "list"
-                        ? "bg-[var(--surface)] text-[var(--ink)] shadow-xs"
-                        : "text-[var(--ink-muted)]"
+                        ? "text-[var(--ink)]"
+                        : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                     }`}
                   >
                     <List className="w-3.5 h-3.5" />
@@ -1302,7 +1365,9 @@ export function BakerWorkspace({
                             return (
                               <article
                                 key={order.id}
-                                className="surface-card rounded-xl p-3.5 space-y-2.5 hover:border-[var(--border-input)] transition-colors"
+                                className={`surface-card rounded-xl p-3.5 space-y-2.5 hover:border-[var(--border-input)] transition-[border-color,opacity] duration-150 ${
+                                  order.status === "entregue" ? "opacity-65 hover:opacity-100" : ""
+                                }`}
                               >
                                 <Link
                                   href={orderHref}
@@ -1368,12 +1433,16 @@ export function BakerWorkspace({
                                     <Link
                                       href={orderHref}
                                       onClick={() => setActiveOrderId(order.id)}
-                                      className="btn-ghost px-3 min-h-[36px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
+                                      className="btn-ghost px-3 min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
                                     >
                                       Abrir
                                     </Link>
                                     {nextSt && (
-                                      <form method="POST" action="/api/actions">
+                                      <form
+                                        method="POST"
+                                        action="/api/actions"
+                                        onSubmit={() => setAdvancingId(order.id)}
+                                      >
                                         <input
                                           type="hidden"
                                           name="intent"
@@ -1400,7 +1469,11 @@ export function BakerWorkspace({
                                           aria-label={`Avançar ${cust.name} para ${nextSt.label}`}
                                           className="group/advance btn-tonal w-11 h-11 sm:w-9 sm:h-9 rounded-full cursor-pointer inline-flex items-center justify-center active:scale-[0.95]"
                                         >
-                                          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/advance:translate-x-0.5" />
+                                          {advancingId === order.id ? (
+                                            <Check className="w-3.5 h-3.5 badge-pulse" />
+                                          ) : (
+                                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/advance:translate-x-0.5" />
+                                          )}
                                         </button>
                                       </form>
                                     )}
@@ -1431,7 +1504,10 @@ export function BakerWorkspace({
                     return (
                       <article
                         key={o.id}
-                        className="surface-card rounded-2xl p-4 space-y-2.5"
+                        className={`surface-card rounded-2xl p-4 space-y-2.5 border-l-[3px] ${
+                          o.status === "entregue" ? "opacity-65 hover:opacity-100" : ""
+                        }`}
+                        style={{ borderLeftColor: getStatusBarColor(o.status) }}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
@@ -1482,7 +1558,7 @@ export function BakerWorkspace({
                           <Link
                             href={orderHref}
                             onClick={() => setActiveOrderId(o.id)}
-                            className="btn-ghost px-4 min-h-[44px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center whitespace-nowrap"
+                            className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center whitespace-nowrap"
                           >
                             Abrir ficha
                           </Link>
@@ -1527,7 +1603,9 @@ export function BakerWorkspace({
                         return (
                           <tr
                             key={o.id}
-                            className="hover:bg-[var(--bg-page)]/60 transition-colors"
+                            className={`hover:bg-[var(--bg-page)]/60 transition-[background-color,opacity] duration-150 ${
+                              o.status === "entregue" ? "opacity-65 hover:opacity-100" : ""
+                            }`}
                           >
                             <td className="py-3 pl-4 pr-2.5 xl:px-3 xl:pl-4 text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
                               {o.code}
@@ -1576,7 +1654,7 @@ export function BakerWorkspace({
                               <Link
                                 href={orderHref}
                                 onClick={() => setActiveOrderId(o.id)}
-                                className="btn-ghost px-3.5 min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
+                                className="btn-ghost px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
                               >
                                 Ficha
                               </Link>
@@ -1619,7 +1697,7 @@ export function BakerWorkspace({
                 </div>
                 <button
                   type="submit"
-                  className="btn-ghost px-4 min-h-[44px] rounded-full text-xs font-bold cursor-pointer"
+                  className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
                 >
                   Buscar
                 </button>
@@ -1704,7 +1782,7 @@ export function BakerWorkspace({
                     window.scrollTo({ top: 0 });
                   }
                 }}
-                className="lg:hidden btn-ghost px-4 min-h-[44px] rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="lg:hidden btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Voltar para clientes</span>
@@ -1759,7 +1837,7 @@ export function BakerWorkspace({
                             href={`https://wa.me/${cleanPhone(c.phone)}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="btn-zap px-3.5 min-h-[38px] rounded-full text-xs font-bold inline-flex items-center gap-1.5"
+                            className="btn-zap px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />
                             <span>WhatsApp</span>
@@ -1771,7 +1849,7 @@ export function BakerWorkspace({
                               modal: "new-order",
                             })}
                             onClick={() => setActiveModal("new-order")}
-                            className="btn-brand px-4 min-h-[38px] rounded-full text-xs font-bold cursor-pointer inline-flex items-center"
+                            className="btn-brand px-4 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
                           >
                             + Nova encomenda
                           </Link>
@@ -1864,7 +1942,7 @@ export function BakerWorkspace({
                                     <div className="text-sm font-bold tabular-nums whitespace-nowrap">
                                       {formatBRL(o.totalAmount)}
                                     </div>
-                                    <span className="btn-ghost px-3 min-h-[34px] rounded-full text-xs font-bold inline-flex items-center whitespace-nowrap">
+                                    <span className="btn-ghost px-3 min-h-[34px] rounded-[10px] text-xs font-bold inline-flex items-center whitespace-nowrap">
                                       Abrir ficha
                                     </span>
                                   </div>
@@ -1900,14 +1978,14 @@ export function BakerWorkspace({
                 <div className="flex items-center gap-2">
                   <Link
                     href={`/${tenant.slug}`}
-                    className="btn-ghost px-3.5 min-h-[40px] rounded-full text-xs font-bold inline-flex items-center"
+                    className="btn-ghost px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
                   >
                     Ver catálogo
                   </Link>
                   <Link
                     href={newProductHref}
                     onClick={() => setActiveModal("new-product")}
-                    className="btn-brand px-4 min-h-[40px] rounded-full text-xs font-bold inline-flex items-center gap-1.5"
+                    className="btn-brand px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Novo produto</span>
@@ -1998,7 +2076,7 @@ export function BakerWorkspace({
                         />
                         <button
                           type="submit"
-                          className="btn-ghost px-3.5 min-h-[44px] sm:min-h-[38px] rounded-full text-xs font-bold cursor-pointer"
+                          className="btn-ghost px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer"
                         >
                           Salvar
                         </button>
@@ -2186,7 +2264,7 @@ export function BakerWorkspace({
 
                 <button
                   type="submit"
-                  className="btn-brand w-full min-h-[44px] rounded-full text-xs sm:text-sm font-bold cursor-pointer"
+                  className="btn-brand w-full min-h-[44px] rounded-[10px] text-xs sm:text-sm font-bold cursor-pointer"
                 >
                   Salvar configurações
                 </button>

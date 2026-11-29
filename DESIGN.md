@@ -1,6 +1,6 @@
 # Confeita — Contrato de Design ("Confeitaria Editorial Contemporânea")
 
-Este documento trava os tokens, regras tipográficas, estados interativos, motion e padrões responsivos do **Confeita** para manter consistência visual entre Desktop (`1440px`) e Mobile (`390×780`), livre de *AI slop*.
+Este documento trava os tokens, direção de arte v4 (evolução com **DNA Mistral AI** na geometria arquitetônica, grade hairline de receitas no Hero, alternância de faixas e espectro proprietário no rodapé + **DNA Amie** na leveza tátil e *joyful productivity* do `/painel`), tipografia, motion e padrões responsivos do **Confeita** entre Desktop (`1440px`) e Mobile (`390×780`).
 
 ---
 
@@ -18,6 +18,9 @@ Este documento trava os tokens, regras tipográficas, estados interativos, motio
 | Grafite secundário | `--ink-muted` | `oklch(0.49 0.018 255)` | Metadados, placeholders e legendas (≥ 5.5:1) |
 | Borda sutil translúcida | `--border-warm` | `oklch(0.84 0.012 85 / 72%)` | Divisórias `1px` entre seções e cartões |
 | Borda de controle | `--border-input` | `oklch(0.62 0.018 255)` | Campos de formulário e contornos ativos (≥ 3.5:1) |
+| Espresso profundo (Clímax) | `--surface-espresso` | `oklch(0.20 0.018 55)` | Bloco de contraste escuro final da Landing |
+| Papel sobre espresso | `--ink-on-espresso` | `oklch(0.975 0.006 85)` | Tipografia clara de alto contraste sobre espresso |
+| Papel suave espresso | `--ink-on-espresso-muted` | `oklch(0.80 0.012 78)` | Subtítulos sobre espresso |
 | Azul Louça (Marca) | `--brand` | `oklch(0.47 0.175 262)` | **Exclusivo** para 1 CTA primário por área e foco |
 | Cobalto profundo (Hover) | `--brand-hover` | `oklch(0.40 0.17 262)` | Estado hover/pressed de `.btn-brand` |
 | Névoa de louça | `--brand-soft` | `oklch(0.945 0.025 255)` | Realce tonal e botões secundários `.btn-tonal` |
@@ -30,13 +33,23 @@ Este documento trava os tokens, regras tipográficas, estados interativos, motio
 - **Atraso / Dia cheio / Restrição / Excluir:** `--danger: oklch(0.49 0.175 25)` sobre `--danger-soft: oklch(0.95 0.03 22)`
 - **WhatsApp (exclusivo):** `--zap: oklch(0.50 0.135 152)`, `--zap-hover: oklch(0.43 0.125 152)`
 
+### Espectro do Forno & Porcelana (Faixa de Assinatura Mistral-inspired)
+6 degraus cromáticos nítidos em OKLCH (zero gradiente borrado):
+1. Creme papel `oklch(0.965 0.012 85)`
+2. Manteiga / baunilha `oklch(0.915 0.048 86)`
+3. Caramelo dourado `oklch(0.76 0.115 68)`
+4. Terracota / framboesa `oklch(0.56 0.14 28)`
+5. Azul-louça `oklch(0.47 0.175 262)`
+6. Espresso `oklch(0.20 0.018 55)`
+
 Na **Vitrine Pública (`/[slug]`)**, `--brand` recebe dinamicamente a cor da confeitaria (ex.: `#8C1D40`), aplicada com parcimônia apenas no CTA principal, abas e detalhes de identidade.
 
 ---
 
 ## 2. Tipografia e Números
 
-- **Display / Títulos / Nomes em destaque / KPIs / Wordmark:** `Fraunces` (`600`, `700`, `font-variation-settings: "SOFT" 50`)
+- **Display / Títulos / Nomes em destaque / KPIs / Wordmark:** `Fraunces` (`400`, `500`, `600`, `700`, normal e `italic`, `font-variation-settings: "SOFT" 50`). Títulos principais da Landing usam escala dramática (`clamp(2.65rem, 5vw, 4.65rem)`, `leading-[0.98]`, `tracking-[-0.03em]`) e **itálico serifado puro** em 1–2 palavras-chave (nunca gradiente).
+- **Índices editoriais e atmosfera tátil:** marcadores de seção (`01 / RITMO DA COZINHA`, etc.) em `11px` uppercase `tracking-[0.14em]` com linha hairline `1px`; grão de papel artesanal SVG `<feTurbulence>` (`0.03` claro / `0.045` escuro, `pointer-events: none`) na Landing e Vitrine; assinatura de comanda picotada (`1.5px dashed`) no Hero e `Ficha do pedido`.
 - **UI / Metadados / Botões / Valores / Códigos:** `DM Sans` (`400`, `500`, `600`, `700`)
 - **`tabular-nums` obrigatório** em valores monetários (`R$`), contadores (`2/5`), datas e códigos (`#CF-1042`).
 - **`whitespace-nowrap` obrigatório** em códigos de pedido, badges de status e valores financeiros — nunca quebrar em 2 linhas.
@@ -45,7 +58,7 @@ Na **Vitrine Pública (`/[slug]`)**, `--brand` recebe dinamicamente a cor da con
 
 ## 3. Raios, Espaçamentos e Superfícies
 
-- **Raios:** `--radius-card: 16px` (`rounded-2xl`), `--radius-sheet: 24px` (`rounded-3xl`), `--radius-control: 12px` (`rounded-xl`), `--radius-pill: 999px` (`rounded-full` em botões e badges).
+- **Raios e Geometria Arquitetônica (DNA Mistral):** `--radius-card: 16px` (`rounded-2xl`), `--radius-sheet: 24px` (`rounded-3xl`), `--radius-control: 12px` (`rounded-xl`), `--radius-cta: 10px` (`rounded-[10px]` em **todos os CTAs principais e secundários**, com seta `→` deslizando `3px` no hover nos CTAs principais). `rounded-full` fica reservado **exclusivamente** para badges pequenos de status, selos/carimbos, chips de filtro e botões circulares de ícone único.
 - **Sombras difusas mínimas:** `0 1px 2px oklch(0.22 0.02 255 / 4%), 0 2px 6px oklch(0.22 0.02 255 / 4%)` em cartões; `0 10px 26px -8px oklch(0.22 0.02 255 / 10%)` em destaques.
 - **Alvos de toque:** mínimo **`44×44px`** no mobile para todos os botões, seletores, abas, linhas clicáveis e botões de stepper.
 
@@ -84,6 +97,14 @@ Todo botão, input, select customizado, aba, chip de filtro e card clicável imp
 - `.filter-fade` (150ms): troca de categoria na vitrine. `.collapse-row`: campo condicional (ex.: endereço) por `grid-template-rows` + `opacity` (180ms).
 - `.modal-backdrop-enter/exit` (150/130ms) e `.sheet-enter/exit` (mobile: slide-up 16px; desktop: `scale(0.98 → 1)`).
 
+### Coreografia Editorial v3 (Landing & Vitrine) e Precisão Things 3 (Painel)
+- `ScrollProgressBar`: linha hairline `2px` azul-louça no topo da Landing via `requestAnimationFrame` + `scaleX`.
+- `Masked Line Reveal`: `.masked-line-hero` / `.masked-line-scroll` (`translateY(105% → 0%)`, `700ms var(--ease-dramatic)`).
+- `Image Clip-Path + Scale-Down`: `.hero-img-clip` / `.img-clip-frame` (`inset(8% 0 0 0 round 20px) → inset(0%)` + `scale(1.07 → 1)` em `800ms`).
+- `EditorialStorySection`: split layout `sticky` (`>= 1024px`) em `01 / RITMO DA COZINHA` sincronizado com os 3 passos via `IntersectionObserver`.
+- **DNA Mistral na Landing:** grade hairline `1px` estilo caderno de receitas com máscara radial atrás do Hero (`.hero-recipe-grid`), alternância nítida de faixas (`papel creme → areia suave → papel creme → espresso → espectro → rodapé`) e `OvenSpectrumBand` em degraus cromáticos (`stagger 40ms`).
+- **DNA Amie no Painel (`/painel`):** calendário leve de 7 dias, barra lateral vertical `3px` arredondada por status em `Entregas e retiradas`, suavização visual (`opacity-65`) em pedidos `Entregues`, indicador deslizante suave no alternador `Kanban / Lista` (`150ms ease-out`) e micro-delight tátil (`.badge-pulse` + ícone de check `140–180ms`) ao avançar etapa.
+
 ### Regras
 - **Painel (`/painel`, `/mobile`): sem scroll reveal em listas e formulários.** Somente micro-interações 120–180ms, barras e feedback tátil (`active:scale-[0.95–0.97]`, `✓ Copiado` por 2s).
 - **Modais 100% opacos:** `.modal-surface` (`--surface` sólido) sobre `.modal-backdrop`; nunca vazar o fundo.
@@ -94,7 +115,7 @@ Todo botão, input, select customizado, aba, chip de filtro e card clicável imp
 
 1. **Proibido** borda superior espessa decorativa repetitiva (`border-top: 3px solid ...`).
 2. **Proibido** gradientes decorativos roxo/azul/vinho ou palavras com gradiente em títulos.
-3. **Proibido** eyebrows em `UPPERCASE` espaçado e setas `→` decorativas penduradas em botões/links.
+3. **Proibido** setas `→` decorativas penduradas em textos genéricos (setas são permitidas apenas em micro-interações de avanço/CTA); índices editoriais de seção (`11px`, `tracking-[0.14em]`, uppercase + linha hairline) substituem eyebrows genéricos.
 4. **Proibido** `<select>` nativo cru sem padding/tipografia do sistema ou inputs americanos (`mm/dd/yyyy`, `03:00 PM`) — usar `CustomSelect`, `PtBrDateField` (`DD/MM/AAAA`) e `PtBrTimeField` (`24h`).
 5. **Proibido** scrollbars duplas em modais ou cortes de CTA inferior — todo modal usa `BottomSheetModal` com trava de scroll no `body`, cabeçalho e rodapé `sticky`.
 6. **Proibido** pluralizações robóticas com `(s)` (`entrega(s)`) e parênteses duplos em itens (`(2 kg (20 fatias))`).
