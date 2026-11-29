@@ -2,7 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Copy, MapPin, MessageCircle, Store, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  MapPin,
+  MessageCircle,
+  Store,
+  Trash2,
+} from "lucide-react";
+import { detectAllergyAlert } from "@/lib/allergy";
 import {
   buildOrderUpdateMessage,
   cleanPhone,
@@ -19,12 +28,15 @@ import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { StatusBadge } from "./ui/StatusBadge";
 
 interface OrderDetailModalProps {
-  order: OrderDTO;
+  order: OrderDTO & { isSimulated?: boolean };
   customer: CustomerDTO;
   tenant: TenantDTO;
   currentHref: string;
   closeHref: string;
   onClose: () => void;
+  onPatchOrder?: (patch: Partial<Pick<OrderDTO, "status" | "depositPaid">>) => void;
+  onDeleteSimulated?: () => void;
+  onOpenWhatsAppSheet?: (mode: "charge_deposit" | "notify_ready") => void;
 }
 
 export function OrderDetailModal({
@@ -34,17 +46,45 @@ export function OrderDetailModal({
   currentHref,
   closeHref,
   onClose,
+  onPatchOrder,
+  onDeleteSimulated,
+  onOpenWhatsAppSheet,
 }: OrderDetailModalProps) {
   const [copied, setCopied] = useState(false);
   const [advancingStatus, setAdvancingStatus] = useState<string | null>(null);
+  const [justStamped, setJustStamped] = useState(false);
 
   const st = getStatusMeta(order.status);
   const balance = getOrderBalance(order);
   const halfAmount = Math.round(order.totalAmount * 0.5);
+  const isDepositPaid = order.depositPaid >= halfAmount;
+  const allergy = detectAllergyAlert(`${order.notes} ${customer.notes}`);
   const waMsg = buildOrderUpdateMessage(order, customer.name, tenant);
   const waHref = `https://wa.me/${cleanPhone(customer.phone)}?text=${encodeURIComponent(
     waMsg
   )}`;
+
+  async function applyInteractivePatch(
+    patch: Partial<Pick<OrderDTO, "status" | "depositPaid">>,
+    triggerStamp = false
+  ) {
+    if (triggerStamp) {
+      if (typeof navigator !== "undefined" && navigator.vibrate) {
+        navigator.vibrate(15);
+      }
+      setJustStamped(true);
+    }
+    if (order.isSimulated) {
+      onPatchOrder?.(patch);
+      return;
+    }
+    onPatchOrder?.(patch);
+    await fetch(`/api/orders/${order.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    }).catch(() => undefined);
+  }
 
   const stampLabel =
     balance === 0
@@ -103,18 +143,32 @@ export function OrderDetailModal({
       }
       footer={
         <div className="flex items-center justify-between gap-3">
-          <form method="POST" action="/api/actions">
-            <input type="hidden" name="intent" value="delete_order" />
-            <input type="hidden" name="orderId" value={order.id} />
-            <input type="hidden" name="returnTo" value={closeHref} />
+          {order.isSimulated ? (
             <button
-              type="submit"
+              type="button"
+              onClick={() => {
+                onDeleteSimulated?.();
+                onClose();
+              }}
               className="px-4 min-h-[44px] rounded-[10px] text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger-soft)] transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Excluir</span>
+              <span>Excluir teste</span>
             </button>
-          </form>
+          ) : (
+            <form method="POST" action="/api/actions">
+              <input type="hidden" name="intent" value="delete_order" />
+              <input type="hidden" name="orderId" value={order.id} />
+              <input type="hidden" name="returnTo" value={closeHref} />
+              <button
+                type="submit"
+                className="px-4 min-h-[44px] rounded-[10px] text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger-soft)] transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Excluir</span>
+              </button>
+            </form>
+          )}
           <Link
             href={closeHref}
             onClick={onClose}
@@ -125,6 +179,14 @@ export function OrderDetailModal({
         </div>
       }
     >
+      {/* Fita vermelha fixa de alergia */}
+      {allergy && (
+        <div className="rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] px-4 py-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em]">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>{allergy.label}</span>
+        </div>
+      )}
+
       {/* Status Stepper */}
       <div>
         <p className="text-xs font-bold text-[var(--ink-muted)] mb-2">
@@ -138,7 +200,13 @@ export function OrderDetailModal({
                 key={s.id}
                 method="POST"
                 action="/api/actions"
-                onSubmit={() => setAdvancingStatus(s.id)}
+                onSubmit={(e) => {
+                  setAdvancingStatus(s.id);
+                  if (order.isSimulated) {
+                    e.preventDefault();
+                    applyInteractivePatch({ status: s.id });
+                  }
+                }}
                 className="w-full"
               >
                 <input type="hidden" name="intent" value="update_order" />
@@ -260,10 +328,19 @@ export function OrderDetailModal({
               </strong>
             </p>
           </div>
-          {balance === 0 || order.status === "pronto" ? (
+          {isDepositPaid ? (
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md border-[1.5px] border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[11px] font-bold uppercase tracking-[0.12em] whitespace-nowrap ${
+                justStamped ? "paid-stamp-animate" : "-rotate-3"
+              }`}
+            >
+              <Check className="w-3.5 h-3.5" />
+              SINAL PAGO · PIX
+            </span>
+          ) : order.status === "pronto" ? (
             <AtelierStamp
               variant="rect"
-              label={balance === 0 ? "PAGO 100%" : "PRONTO"}
+              label="PRONTO"
               color="var(--success)"
             />
           ) : (
@@ -276,44 +353,44 @@ export function OrderDetailModal({
 
         {balance > 0 && (
           <>
-            <TicketNotchDivider notchBg="#FEFCF9" className="-mx-4" />
+            <TicketNotchDivider notchBg="#FFFFFF" className="-mx-4" />
             <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
             {order.depositPaid < halfAmount && (
-              <form method="POST" action="/api/actions">
-                <input type="hidden" name="intent" value="update_order" />
-                <input type="hidden" name="orderId" value={order.id} />
-                <input type="hidden" name="depositPaid" value={halfAmount} />
-                {order.status === "orcamento" && (
-                  <input type="hidden" name="status" value="confirmado" />
-                )}
-                <input type="hidden" name="returnTo" value={currentHref} />
-                <button
-                  type="submit"
-                  className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer tabular-nums whitespace-nowrap"
-                >
-                  Recebi sinal 50% ({formatBRL(halfAmount)})
-                </button>
-              </form>
-            )}
-            <form method="POST" action="/api/actions">
-              <input type="hidden" name="intent" value="update_order" />
-              <input type="hidden" name="orderId" value={order.id} />
-              <input
-                type="hidden"
-                name="depositPaid"
-                value={order.totalAmount}
-              />
-              {order.status === "orcamento" && (
-                <input type="hidden" name="status" value="confirmado" />
-              )}
-              <input type="hidden" name="returnTo" value={currentHref} />
               <button
-                type="submit"
-                className="btn-brand px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer whitespace-nowrap"
+                type="button"
+                onClick={() =>
+                  applyInteractivePatch(
+                    {
+                      depositPaid: halfAmount,
+                      ...(order.status === "orcamento"
+                        ? { status: "confirmado" }
+                        : {}),
+                    },
+                    true
+                  )
+                }
+                className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer tabular-nums whitespace-nowrap"
               >
-                Quitar 100%
+                Recebi sinal 50% ({formatBRL(halfAmount)})
               </button>
-            </form>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                applyInteractivePatch(
+                  {
+                    depositPaid: order.totalAmount,
+                    ...(order.status === "orcamento"
+                      ? { status: "confirmado" }
+                      : {}),
+                  },
+                  true
+                )
+              }
+              className="btn-brand px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer whitespace-nowrap"
+            >
+              Quitar 100%
+            </button>
             </div>
           </>
         )}
@@ -325,7 +402,20 @@ export function OrderDetailModal({
           <span className="text-xs font-bold text-[var(--ink-muted)]">
             Mensagem pronta para WhatsApp ({st.label})
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenWhatsAppSheet && (
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenWhatsAppSheet(
+                    order.status === "orcamento" ? "charge_deposit" : "notify_ready"
+                  )
+                }
+                className="btn-tonal px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+              >
+                Editar mensagem
+              </button>
+            )}
             <button
               type="button"
               onClick={handleCopy}

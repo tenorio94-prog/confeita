@@ -1,13 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, CalendarCheck2, Check, MessageCircle, Store } from "lucide-react";
+import { ArrowRight, CalendarCheck2, MessageCircle } from "lucide-react";
 import { ConfeitaLogo } from "@/components/BrandMark";
-import { AtelierStamp, TicketNotchDivider } from "@/components/ui/AtelierArt";
+import { HeroAtelierMirror } from "@/components/HeroAtelierMirror";
 import { EditorialStorySection } from "@/components/ui/EditorialStorySection";
-import { HeroParallaxCard } from "@/components/ui/HeroParallaxCard";
 import { OvenSpectrumBand } from "@/components/ui/OvenSpectrumBand";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { ScrollProgressBar } from "@/components/ui/ScrollProgressBar";
-import { formatBRL } from "@/lib/format";
 import { getActiveTenant } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +24,7 @@ export default async function LandingPage() {
             <ConfeitaLogo size="md" />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm text-[var(--ink-muted)] font-medium">
+          <nav className="hidden md:flex items-center gap-8 text-sm text-[var(--ink-soft)] font-medium">
             <a
               href="#como-funciona"
               className="hover:text-[var(--ink)] transition-colors"
@@ -65,184 +63,9 @@ export default async function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* ==================== HERO ==================== */}
-        <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-10 pb-16 sm:pt-16 sm:pb-24 overflow-x-clip">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <div
-                className="hero-reveal flex items-center gap-3"
-                style={{ "--delay": "0ms" } as React.CSSProperties}
-              >
-                <span className="editorial-index text-[var(--brand)]">
-                  Ateliê digital · Encomendas artesanais
-                </span>
-                <span className="h-px flex-1 bg-[var(--border-warm)] hidden sm:block" />
-              </div>
-
-              <h1 className="font-display text-[clamp(2.65rem,5vw,4.65rem)] font-bold tracking-[-0.03em] leading-[0.98] text-[var(--ink)]">
-                <span className="block overflow-hidden pb-[0.1em] -mb-[0.1em]">
-                  <span
-                    className="masked-line-hero block"
-                    style={{ "--line-delay": "40ms" } as React.CSSProperties}
-                  >
-                    Sua confeitaria
-                  </span>
-                </span>
-                <span className="block overflow-hidden pb-[0.1em] -mb-[0.1em]">
-                  <span
-                    className="masked-line-hero block"
-                    style={{ "--line-delay": "110ms" } as React.CSSProperties}
-                  >
-                    organizada do
-                  </span>
-                </span>
-                <span className="block overflow-hidden pb-[0.14em] -mb-[0.14em]">
-                  <span
-                    className="masked-line-hero block"
-                    style={{ "--line-delay": "180ms" } as React.CSSProperties}
-                  >
-                    <em className="italic font-normal text-[var(--brand)]">
-                      orçamento à entrega
-                    </em>
-                    .
-                  </span>
-                </span>
-              </h1>
-
-              <p
-                style={{ "--delay": "220ms" } as React.CSSProperties}
-                className="hero-reveal text-base sm:text-lg text-[var(--ink-soft)] leading-relaxed max-w-xl"
-              >
-                Chega de caçar recheio, data e comprovante de sinal perdidos no
-                WhatsApp. No{" "}
-                <strong className="font-semibold text-[var(--ink)]">
-                  Confeita
-                </strong>
-                , sua cliente escolhe no seu link e a encomenda já cai
-                organizada na sua agenda de produção.
-              </p>
-
-              <div
-                style={{ "--delay": "280ms" } as React.CSSProperties}
-                className="hero-reveal flex flex-wrap items-center gap-3 pt-1"
-              >
-                <Link
-                  href="/painel"
-                  className="group/cta btn-brand px-6 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center gap-2"
-                >
-                  <span>Explorar o painel</span>
-                  <ArrowRight className="w-4 h-4 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
-                </Link>
-                <Link
-                  href={`/${tenant.slug}`}
-                  className="btn-ghost px-5 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center gap-2"
-                >
-                  <Store className="w-4 h-4 text-[var(--brand)]" />
-                  <span>Ver catálogo exemplo</span>
-                </Link>
-              </div>
-
-              <div
-                style={{ "--delay": "340ms" } as React.CSSProperties}
-                className="hero-reveal pt-4 border-t border-[var(--border-warm)] flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-[var(--ink-soft)]"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-4 h-4 text-[var(--success)]" />
-                  Limite diário de produção
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-4 h-4 text-[var(--success)]" />
-                  Controle de sinal Pix (50%)
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-4 h-4 text-[var(--success)]" />
-                  Histórico de alergias e sabores
-                </span>
-              </div>
-            </div>
-
-            {/* Foto do ateliê + Comanda picotada sobre grade hairline de receitas */}
-            <div className="lg:col-span-6 relative">
-              <div
-                aria-hidden="true"
-                className="hero-recipe-grid pointer-events-none absolute inset-0 sm:-inset-5 rounded-3xl"
-              />
-              <AtelierStamp
-                variant="circular"
-                spin
-                color="var(--brand)"
-                className="hidden sm:block absolute -top-5 -right-4 z-20 pointer-events-none bg-[var(--bg-page)]/90 rounded-full"
-              />
-              <div className="relative z-10 rounded-3xl overflow-hidden surface-editorial bg-[var(--surface)]">
-                <div className="relative overflow-hidden hero-img-clip">
-                  <img
-                    src="/images/hero-atelie.jpg"
-                    alt="Confeiteira finalizando bolo artesanal com framboesas frescas e suspiros"
-                    className="hero-img-scale w-full aspect-[4/3] object-cover object-top ring-1 ring-black/5"
-                  />
-                  <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-[oklch(0.22_0.02_255_/_40%)] via-transparent to-transparent" />
-                  <div className="hidden sm:flex absolute bottom-4 left-4 right-4 items-end justify-between gap-3">
-                    <HeroParallaxCard className="max-w-sm w-full">
-                      <div className="comanda-ticket bg-[var(--surface)]/98 rounded-2xl p-4 max-w-sm w-full overflow-hidden">
-                        <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.1em]">
-                          <span className="font-semibold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
-                            Comanda Nº #CF-1042 · Hoje 15:00
-                          </span>
-                          <span className="stub-stamp stub-stamp-paid">
-                            <span className="tag-dot" />
-                            Sinal 50%
-                          </span>
-                        </div>
-                        <p className="font-display text-base font-bold mt-2 text-[var(--ink)]">
-                          Camila Ferreira — Bolo 2 kg
-                        </p>
-                        <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                          Baunilha Amanteigada · Ninho com Morango Fresco
-                        </p>
-                        <TicketNotchDivider notchBg="var(--bg-page)" className="-mx-4 my-2.5" />
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-[var(--ink-muted)]">
-                            Entrega · Vila Madalena
-                          </span>
-                          <span className="font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
-                            {formatBRL(218)}
-                          </span>
-                        </div>
-                      </div>
-                    </HeroParallaxCard>
-                  </div>
-                </div>
-
-                {/* Comanda empilhada abaixo da imagem no mobile (< sm) */}
-                <div className="sm:hidden p-4 border-t border-[var(--border-warm)] bg-[var(--surface)] overflow-hidden">
-                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[10.5px] uppercase tracking-[0.05em]">
-                    <span className="font-semibold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
-                      Comanda Nº #CF-1042 · Hoje 15:00
-                    </span>
-                    <span className="stub-stamp stub-stamp-paid !px-2.5 !py-0.5 !text-[11px]">
-                      <span className="tag-dot" />
-                      Sinal 50%
-                    </span>
-                  </div>
-                  <p className="font-display text-base font-bold mt-2 text-[var(--ink)]">
-                    Camila Ferreira — Bolo 2 kg
-                  </p>
-                  <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                    Baunilha Amanteigada · Ninho com Morango Fresco
-                  </p>
-                  <TicketNotchDivider notchBg="var(--bg-page)" className="-mx-4 my-2.5" />
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[var(--ink-muted)]">
-                      Entrega · Vila Madalena
-                    </span>
-                    <span className="font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
-                      {formatBRL(218)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+        {/* ==================== HERO: ESPELHO DO ATELIÊ ==================== */}
+        <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-14 sm:pt-14 sm:pb-20 overflow-x-clip">
+          <HeroAtelierMirror demoSlug={tenant.slug} />
         </section>
 
         {/* ==================== FAIXA TIPOGRÁFICA EDITORIAL (MARQUEE) ==================== */}
@@ -337,7 +160,7 @@ export default async function LandingPage() {
                 href="/painel"
                 className="btn-tonal px-5 min-h-[44px] rounded-[10px] text-xs font-bold inline-flex items-center"
               >
-                Testar ao vivo no painel
+                Abrir painel ao vivo
               </Link>
             </div>
           </RevealOnScroll>
@@ -424,7 +247,7 @@ export default async function LandingPage() {
               </div>
             </RevealOnScroll>
 
-            {/* Mensagens prontas — Bloco cromático Azul Louça profundo */}
+            {/* Mensagens prontas — Bloco cromático Terracota profundo */}
             <RevealOnScroll
               delay={60}
               className="lg:col-span-5 rounded-3xl bg-[var(--brand)] text-[var(--brand-foreground)] relative overflow-hidden paper-grain-dark p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-lg"
@@ -436,7 +259,7 @@ export default async function LandingPage() {
                 </span>
                 <h3 className="font-display text-2xl font-bold text-white leading-snug">
                   Cobrança de sinal e aviso de bolo pronto{" "}
-                  <em className="italic font-normal text-[oklch(0.95_0.03_85)]">
+                  <em className="italic font-normal text-[#FBF3E0]">
                     em 1 toque
                   </em>
                   .
@@ -481,10 +304,11 @@ export default async function LandingPage() {
                 </p>
                 <div className="pt-2">
                   <Link
-                    href={`/${tenant.slug}`}
-                    className="btn-tonal px-5 min-h-[44px] rounded-[10px] text-xs font-bold inline-flex items-center"
+                    href={`/${tenant.slug}?teste=1`}
+                    className="btn-tonal px-5 min-h-[44px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
                   >
-                    Abrir vitrine da {tenant.name}
+                    <span>Testar pedido guiado</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </div>
@@ -529,18 +353,18 @@ export default async function LandingPage() {
           <RevealOnScroll className="relative overflow-hidden rounded-3xl bg-[var(--surface-espresso)] text-[var(--ink-on-espresso)] paper-grain-dark px-6 py-14 sm:px-14 sm:py-20 text-center space-y-6 shadow-xl">
             <div className="relative z-10 max-w-2xl mx-auto space-y-5">
               <div className="flex items-center justify-center gap-3">
-                <span className="h-px w-8 bg-[oklch(0.975_0.006_85_/_25%)]" />
+                <span className="h-px w-8 bg-[#FAF6F0]/25" />
                 <span className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--ink-on-espresso-muted)]">
                   04 / Próximo passo
                 </span>
-                <span className="h-px w-8 bg-[oklch(0.975_0.006_85_/_25%)]" />
+                <span className="h-px w-8 bg-[#FAF6F0]/25" />
               </div>
 
               <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.025em] leading-[1.04]">
                 <span className="block overflow-hidden pb-[0.12em] -mb-[0.12em]">
                   <span className="masked-line-scroll block">
                     Pronta para tirar as encomendas{" "}
-                    <em className="italic font-normal text-[oklch(0.92_0.025_82)]">
+                    <em className="italic font-normal text-[#FBF3E0]">
                       do caderninho
                     </em>
                     ?
@@ -549,24 +373,23 @@ export default async function LandingPage() {
               </h2>
 
               <p className="text-sm sm:text-base text-[var(--ink-on-espresso-muted)] max-w-lg mx-auto leading-relaxed">
-                Experimente agora com a confeitaria de demonstração já carregada
-                — crie um pedido no catálogo e acompanhe ele cair na agenda na
-                hora.
+                Simule um pedido em 30 segundos com a sua confeitaria e veja a
+                comanda cair pronta na sua agenda.
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <Link
-                  href="/painel"
+                  href={`/${tenant.slug}?teste=1`}
                   className="group/cta bg-[var(--ink-on-espresso)] text-[var(--surface-espresso)] hover:bg-white px-7 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center gap-2 transition-colors duration-150 active:scale-[0.985]"
                 >
-                  <span>Abrir painel</span>
+                  <span>Receber um pedido de teste</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
                 </Link>
                 <Link
-                  href={`/${tenant.slug}`}
-                  className="border border-[oklch(0.975_0.006_85_/_30%)] text-[var(--ink-on-espresso)] hover:bg-[oklch(0.975_0.006_85_/_10%)] px-6 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center transition-colors duration-150 active:scale-[0.985]"
+                  href="/painel"
+                  className="border border-[#FAF6F0]/30 text-[var(--ink-on-espresso)] hover:bg-[#FAF6F0]/10 px-6 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center transition-colors duration-150 active:scale-[0.985]"
                 >
-                  Montar pedido no catálogo
+                  Explorar o painel
                 </Link>
               </div>
             </div>

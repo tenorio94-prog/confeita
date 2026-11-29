@@ -33,6 +33,7 @@ export default async function PublicCatalogPage({
     product?: string;
     confirmed?: string;
     notice?: string;
+    teste?: string;
   }>;
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
@@ -97,6 +98,7 @@ export default async function PublicCatalogPage({
       initialProductId={query.product || null}
       initialConfirmation={initialConfirmation}
       initialNotice={query.notice || null}
+      initialTestMode={query.teste === "1"}
     />
   );
 }

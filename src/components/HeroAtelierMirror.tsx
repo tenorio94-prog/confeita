@@ -1,0 +1,278 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, Clock, ExternalLink, Sparkles } from "lucide-react";
+import { useAtelierSandbox } from "@/hooks/useAtelierSandbox";
+import {
+  DEFAULT_ATELIER_NAME,
+  PALETTE_LIST,
+} from "@/lib/atelier-sandbox";
+import { formatBRL } from "@/lib/format";
+import { AtelierStamp } from "./ui/AtelierArt";
+
+const PREVIEW_ITEMS = [
+  {
+    name: "Bolo Artesanal Decorado",
+    desc: "Massa amanteigada · Ninho com morango",
+    price: 155,
+    image: "/images/bolo-artesanal.jpg",
+  },
+  {
+    name: "Cento de Docinhos Gourmet",
+    desc: "Brigadeiro belga · Pistache · Ninho",
+    price: 120,
+    image: "/images/brigadeiros-gourmet.jpg",
+  },
+  {
+    name: "Bento Cake Personalizado",
+    desc: "Frase personalizada · Caixa presente",
+    price: 85,
+    image: "/images/bento-cake.jpg",
+  },
+] as const;
+
+export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
+  const {
+    atelierName,
+    slug,
+    palette,
+    activePalette,
+    setAtelierName,
+    setPalette,
+  } = useAtelierSandbox();
+
+  const querySuffix = `?atelier=${encodeURIComponent(
+    atelierName.trim() || DEFAULT_ATELIER_NAME
+  )}&palette=${palette}`;
+  const testHref = `/${demoSlug}?teste=1&atelier=${encodeURIComponent(
+    atelierName.trim() || DEFAULT_ATELIER_NAME
+  )}&palette=${palette}`;
+  const liveHref = `/${demoSlug}${querySuffix}`;
+
+  const displayName = atelierName.trim() || DEFAULT_ATELIER_NAME;
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      {/* Coluna esquerda: Copy de conversão + Personalização em 1 linha */}
+      <div className="lg:col-span-6 space-y-5">
+        <div
+          className="hero-reveal flex items-center gap-3"
+          style={{ "--delay": "0ms" } as React.CSSProperties}
+        >
+          <span className="editorial-index text-[var(--brand)]">
+            Espelho do ateliê · A Comanda Viva
+          </span>
+          <span className="h-px flex-1 bg-[var(--border-warm)] hidden sm:block" />
+        </div>
+
+        <h1 className="font-display text-[clamp(2.25rem,4.4vw,3.9rem)] font-bold tracking-[-0.03em] leading-[1.02] text-[var(--ink)]">
+          Transforme seu link da bio em pedidos organizados —{" "}
+          <em className="italic font-normal text-[var(--brand)]">
+            sem sair do WhatsApp
+          </em>
+          .
+        </h1>
+
+        <p
+          style={{ "--delay": "120ms" } as React.CSSProperties}
+          className="hero-reveal text-base sm:text-lg text-[var(--ink-soft)] leading-relaxed max-w-xl"
+        >
+          Sua cliente escolhe massa, recheio e data respeitando seu limite
+          diário. Você recebe a comanda pronta e cobra os 50% do Pix em 1 toque.
+        </p>
+
+        {/* Módulo interativo acima da dobra */}
+        <div
+          style={{ "--delay": "180ms" } as React.CSSProperties}
+          className="hero-reveal rounded-2xl bg-white border border-[#E8E0D5] p-4 sm:p-5 space-y-4 shadow-[0_2px_10px_rgba(26,24,22,0.04)]"
+        >
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label
+                htmlFor="hero-atelier-name"
+                className="text-xs font-bold text-[var(--ink)]"
+              >
+                Qual o nome da sua confeitaria?
+              </label>
+              <button
+                type="button"
+                onClick={() => setAtelierName(DEFAULT_ATELIER_NAME)}
+                className="px-2.5 min-h-[44px] sm:min-h-[30px] rounded-full text-[11px] font-bold bg-[#F3ECE2] text-[#5C554E] hover:text-[#1A1816] cursor-pointer transition-colors"
+              >
+                Usar Doceria da Marina
+              </button>
+            </div>
+            <input
+              id="hero-atelier-name"
+              type="text"
+              value={atelierName}
+              onChange={(e) => setAtelierName(e.target.value)}
+              placeholder="Ex: Ateliê da Clara"
+              className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm font-medium"
+            />
+          </div>
+
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[#5C554E] mb-2">
+              Escolha a paleta da sua vitrine
+            </p>
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+              {PALETTE_LIST.map((pal) => {
+                const active = palette === pal.id;
+                return (
+                  <button
+                    key={pal.id}
+                    type="button"
+                    onClick={() => setPalette(pal.id)}
+                    aria-pressed={active}
+                    className={`shrink-0 min-h-[44px] sm:min-h-[38px] px-3 rounded-full text-xs font-bold inline-flex items-center gap-2 cursor-pointer border transition-all duration-150 ${
+                      active
+                        ? "bg-white text-[#1A1816] shadow-xs"
+                        : "bg-[#FAF6F0] border-[#E8E0D5] text-[#5C554E] hover:text-[#1A1816]"
+                    }`}
+                    style={
+                      active
+                        ? {
+                            borderColor: pal.accent,
+                            backgroundColor: pal.soft,
+                          }
+                        : undefined
+                    }
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-3.5 h-3.5 rounded-full shrink-0 ring-1 ring-black/10"
+                      style={{ backgroundColor: pal.accent }}
+                    />
+                    <span className="whitespace-nowrap">{pal.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* CTAs + Microcopy anti-ansiedade */}
+        <div
+          style={{ "--delay": "240ms" } as React.CSSProperties}
+          className="hero-reveal space-y-2.5"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={testHref}
+              className="group/cta btn-brand px-6 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center gap-2"
+            >
+              <span>Receber um pedido de teste</span>
+              <ArrowRight className="w-4 h-4 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
+            </Link>
+            <Link
+              href={liveHref}
+              className="btn-ghost px-5 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center gap-2"
+            >
+              <span>Abrir minha vitrine ao vivo</span>
+              <ExternalLink className="w-3.5 h-3.5 text-[var(--brand)]" />
+            </Link>
+          </div>
+          <p className="text-xs text-[#5C554E]">
+            Sem cadastro agora · Já vem com cardápio de exemplo · Sua cliente não
+            precisa baixar nada
+          </p>
+        </div>
+      </div>
+
+      {/* Coluna direita: Preview vivo em formato de celular */}
+      <div className="lg:col-span-6 relative">
+        <div
+          aria-hidden="true"
+          className="hero-recipe-grid pointer-events-none absolute inset-0 sm:-inset-5 rounded-3xl"
+        />
+        <AtelierStamp
+          variant="circular"
+          spin
+          color={activePalette.accent}
+          className="hidden sm:block absolute -top-4 -right-2 z-20 pointer-events-none bg-[#FAF6F0]/90 rounded-full"
+        />
+
+        <div className="relative z-10 max-w-[372px] mx-auto w-full rounded-[34px] border border-[#E8E0D5] bg-white p-2.5 shadow-[0_20px_50px_-14px_rgba(26,24,22,0.16)]">
+          {/* Notch / Barra de URL viva */}
+          <div className="rounded-t-[26px] bg-[#FAF6F0] border-b border-[#E8E0D5] px-4 py-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="w-2 h-2 rounded-full bg-[#E8E0D5]" />
+              <span className="w-2 h-2 rounded-full bg-[#E8E0D5]" />
+            </div>
+            <div className="px-3 py-1 rounded-full bg-white border border-[#E8E0D5] text-[11px] font-semibold text-[#5C554E] tabular-nums truncate max-w-[230px]">
+              confeita.app/{slug}
+            </div>
+            <Sparkles
+              className="w-3.5 h-3.5 shrink-0 transition-colors duration-200"
+              style={{ color: activePalette.accent }}
+            />
+          </div>
+
+          {/* Cabeçalho da vitrine no celular */}
+          <div
+            className="px-4 py-4 border-b border-[#E8E0D5] transition-colors duration-200"
+            style={{ backgroundColor: activePalette.soft }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className="text-[10px] uppercase tracking-[0.14em] font-bold"
+                style={{ color: activePalette.accent }}
+              >
+                Catálogo sob encomenda
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-[#E8E0D5] text-[10px] font-bold text-[#1A1816] tabular-nums whitespace-nowrap">
+                <Clock className="w-3 h-3" style={{ color: activePalette.accent }} />
+                48h antes
+              </span>
+            </div>
+            <h2 className="font-display text-xl font-bold text-[#1A1816] mt-1 truncate">
+              {displayName}
+            </h2>
+            <p className="text-[11px] text-[#5C554E] mt-0.5">
+              Escolha massa, recheio e data · Sinal 50% no Pix
+            </p>
+          </div>
+
+          {/* 3 itens clássicos */}
+          <div className="p-3 space-y-2.5 bg-white rounded-b-[26px]">
+            {PREVIEW_ITEMS.map((item) => (
+              <div
+                key={item.name}
+                className="flex items-center gap-3 p-2 rounded-2xl border border-[#E8E0D5] bg-[#FAF6F0]/55"
+              >
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="w-12 h-12 rounded-xl object-cover shrink-0 ring-1 ring-black/5"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-[#1A1816] truncate">
+                    {item.name}
+                  </p>
+                  <p className="text-[11px] text-[#5C554E] truncate">
+                    {item.desc}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[#1A1816]">
+                    {formatBRL(item.price)}
+                  </span>
+                </div>
+              </div>
+            ))}
+
+            <Link
+              href={testHref}
+              style={{ backgroundColor: activePalette.accent }}
+              className="mt-1 w-full min-h-[44px] rounded-[10px] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-opacity hover:opacity-95"
+            >
+              <span>Simular pedido nessa vitrine</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

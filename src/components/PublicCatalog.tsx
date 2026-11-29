@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -27,8 +29,12 @@ import { AtelierStamp } from "./ui/AtelierArt";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { CustomSelect } from "./ui/CustomSelect";
 import { OvenSpectrumBand } from "./ui/OvenSpectrumBand";
+import { OvenThermometer } from "./ui/OvenThermometer";
 import { PtBrDateField, PtBrTimeField } from "./ui/PtBrDateTimeFields";
 import { RevealOnScroll } from "./ui/RevealOnScroll";
+import { useAtelierSandbox } from "@/hooks/useAtelierSandbox";
+import { detectAllergyAlert } from "@/lib/allergy";
+import { ATELIER_PALETTES, paletteFromHex } from "@/lib/atelier-sandbox";
 
 interface PublicCatalogProps {
   tenant: TenantDTO;
@@ -44,6 +50,7 @@ interface PublicCatalogProps {
     whatsappUrl: string;
   } | null;
   initialNotice?: string | null;
+  initialTestMode?: boolean;
 }
 
 export function PublicCatalog({
@@ -55,7 +62,16 @@ export function PublicCatalog({
   initialProductId = null,
   initialConfirmation = null,
   initialNotice = null,
+  initialTestMode = false,
 }: PublicCatalogProps) {
+  const router = useRouter();
+  const sandbox = useAtelierSandbox();
+  const [testGuided, setTestGuided] = useState(false);
+  const [tema, setTema] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [deliveryTime, setDeliveryTime] = useState("15:00");
+  const [address, setAddress] = useState("");
   const [category, setCategory] = useState(initialCategory);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(
     initialProductId
@@ -86,10 +102,30 @@ export function PublicCatalog({
   }, [initialCategory]);
 
   useEffect(() => {
-    setSelectedProductId(initialProductId);
-    setSizeIdx(0);
-    setQty(1);
-    setDeliveryType("retirada");
+    if (initialTestMode && products.length > 0 && !initialProductId) {
+      const firstProd = products[0];
+      const idx15 = firstProd.sizes.findIndex((s) => s.label.includes("1,5"));
+      setSelectedProductId(firstProd.id);
+      setSizeIdx(idx15 >= 0 ? idx15 : 0);
+      setQty(1);
+      setDeliveryDate(initialToday);
+      setDeliveryTime("16:30");
+      setDeliveryType("retirada");
+      setTema("Aniversariante tem intolerância à lactose");
+      setCustomerName("Clara Mendes");
+      setCustomerPhone("(11) 98765-4321");
+      setTestGuided(true);
+    }
+  }, [initialTestMode, products, initialProductId, initialToday]);
+
+  useEffect(() => {
+    if (initialProductId) {
+      setSelectedProductId(initialProductId);
+      setSizeIdx(0);
+      setQty(1);
+      setDeliveryType("retirada");
+      setTestGuided(false);
+    }
   }, [initialProductId]);
 
   const filteredProducts = useMemo(() => {
@@ -100,8 +136,27 @@ export function PublicCatalog({
   const activeProduct =
     products.find((p) => p.id === selectedProductId) || null;
 
-  const dateOccupancy = occupancy[deliveryDate] || 0;
-  const isDateFull = dateOccupancy >= tenant.dailyOrderLimit;
+  const effectiveOccupancy = useMemo(() => {
+    const merged: Record<string, number> = { ...occupancy };
+    if (sandbox.hydrated) {
+      for (const so of sandbox.simulatedOrders) {
+        merged[so.deliveryDate] = (merged[so.deliveryDate] || 0) + 1;
+      }
+    }
+    return merged;
+  }, [occupancy, sandbox.hydrated, sandbox.simulatedOrders]);
+
+  const effectiveDailyLimit = sandbox.hydrated
+    ? sandbox.dailyLimit
+    : tenant.dailyOrderLimit;
+  const dateOccupancy = effectiveOccupancy[deliveryDate] || 0;
+  const isDateFull = dateOccupancy >= effectiveDailyLimit;
+
+  const effectiveName = sandbox.hydrated ? sandbox.atelierName : tenant.name;
+  const effectiveSlug = sandbox.hydrated ? sandbox.slug : tenant.slug;
+  const fallbackPalette = ATELIER_PALETTES[paletteFromHex(tenant.primaryColor)];
+  const activePalette = sandbox.hydrated ? sandbox.activePalette : fallbackPalette;
+  const allergyDetection = detectAllergyAlert(tema);
 
   function handleCopyConfirmation() {
     if (!initialConfirmation) return;
@@ -136,9 +191,9 @@ export function PublicCatalog({
 
   // Dynamic tenant brand color override on the storefront wrapper
   const tenantThemeVars = {
-    "--brand": tenant.primaryColor,
-    "--brand-hover": `color-mix(in oklch, ${tenant.primaryColor} 84%, black)`,
-    "--brand-soft": `color-mix(in oklch, ${tenant.primaryColor} 12%, white)`,
+    "--brand": activePalette.accent,
+    "--brand-hover": activePalette.accentHover,
+    "--brand-soft": activePalette.soft,
   } as React.CSSProperties;
 
   const closeProductHref =
@@ -199,22 +254,22 @@ export function PublicCatalog({
               <div className="flex items-end gap-4">
                 <img
                   src="/images/marina-avatar.jpg"
-                  alt={tenant.name}
+                  alt={effectiveName}
                   className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-10 sm:-mt-12 relative z-10"
                 />
                 <div className="pt-2 sm:pt-3">
-                  <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--brand)]">
-                    Ateliê de confeitaria · /{tenant.slug}
+                  <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--brand)] tabular-nums">
+                    confeita.app/{effectiveSlug}
                   </p>
                   <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-[-0.025em] text-[var(--ink)] leading-[1.02] mt-1">
-                    {tenant.name}
+                    {effectiveName}
                   </h1>
                 </div>
               </div>
               <div className="flex items-center gap-3 shrink-0">
                 <AtelierStamp
                   variant="circular"
-                  color={tenant.primaryColor}
+                  color={activePalette.accent}
                   className="hidden sm:block"
                 />
               </div>
@@ -347,7 +402,7 @@ export function PublicCatalog({
 
         {/* Quiet Brand Attribution */}
         <footer className="pt-8 border-t border-[var(--border-warm)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
-          <span>{tenant.name} · Feito artesanalmente sob encomenda</span>
+          <span>{effectiveName} · Feito artesanalmente sob encomenda</span>
           <Link
             href="/"
             className="inline-flex items-center gap-2 opacity-85 hover:opacity-100"
@@ -358,26 +413,37 @@ export function PublicCatalog({
         </footer>
       </main>
 
-      <OvenSpectrumBand compact accentColor={tenant.primaryColor} />
+      <OvenSpectrumBand compact accentColor={activePalette.accent} />
 
       {/* Modal 1: Product Order Builder (BottomSheetModal + Sticky CTA + Stepper) */}
       {activeProduct && (
         <BottomSheetModal
           title={activeProduct.name}
-          subtitle={activeProduct.category}
-          closeHref={closeProductHref}
-          onClose={() => setSelectedProductId(null)}
-          maxWidth="xl"
-          formProps={{
-            action: "/api/actions",
-            method: "POST",
-            hiddenInputs: {
-              intent: "catalog_direct_order",
-              slug: tenant.slug,
-              productId: activeProduct.id,
-              qty: String(qty),
-            },
+          subtitle={
+            testGuided
+              ? "Simulação guiada (30s) · Confira e envie o pedido de teste"
+              : activeProduct.category
+          }
+          closeHref={testGuided ? `/${tenant.slug}` : closeProductHref}
+          onClose={() => {
+            setSelectedProductId(null);
+            setTestGuided(false);
           }}
+          maxWidth="xl"
+          formProps={
+            testGuided
+              ? undefined
+              : {
+                  action: "/api/actions",
+                  method: "POST",
+                  hiddenInputs: {
+                    intent: "catalog_direct_order",
+                    slug: tenant.slug,
+                    productId: activeProduct.id,
+                    qty: String(qty),
+                  },
+                }
+          }
           footer={
             <div className="flex items-center justify-between gap-3">
               {/* Stepper tátil 44x44 */}
@@ -406,10 +472,53 @@ export function PublicCatalog({
               </div>
 
               <button
-                type="submit"
+                type={testGuided ? "button" : "submit"}
+                disabled={isDateFull && !testGuided}
+                onClick={() => {
+                  if (!testGuided) return;
+                  const chosenSize =
+                    activeProduct.sizes[sizeIdx] ?? {
+                      label: "Padrão",
+                      delta: 0,
+                    };
+                  const created = sandbox.addSimulatedOrder({
+                    customerName: customerName.trim() || "Clara Mendes",
+                    customerPhone: customerPhone.trim() || "(11) 98765-4321",
+                    deliveryDate,
+                    deliveryTime,
+                    deliveryType,
+                    address: deliveryType === "entrega" ? address : "",
+                    totalAmount: currentTotal,
+                    notes: tema.trim(),
+                    items: [
+                      {
+                        id: `sim_item_${Date.now()}`,
+                        productId: activeProduct.id,
+                        itemName: activeProduct.name,
+                        sizeLabel: chosenSize.label,
+                        quantity: qty,
+                        unitPrice: activeProduct.basePrice + chosenSize.delta,
+                        customization: activeProduct.customizable
+                          ? {
+                              massa: MASSAS[0],
+                              recheio: RECHEIOS[0],
+                              tema: tema.trim(),
+                            }
+                          : { tema: tema.trim() },
+                      },
+                    ],
+                  });
+                  setSelectedProductId(null);
+                  setTestGuided(false);
+                  router.push(
+                    `/painel?simulated=${encodeURIComponent(created.code)}`
+                  );
+                }}
                 className="btn-brand flex-1 sm:flex-initial px-5 min-h-[44px] rounded-[10px] text-xs sm:text-sm font-bold cursor-pointer tabular-nums whitespace-nowrap"
               >
-                Enviar pedido · {formatBRL(currentTotal)}
+                {testGuided
+                  ? `Confirmar pedido de teste · ${formatBRL(currentTotal)}`
+                  : `Enviar pedido · ${formatBRL(currentTotal)}`}
               </button>
             </div>
           }
@@ -494,6 +603,8 @@ export function PublicCatalog({
             <input
               type="text"
               name="tema"
+              value={tema}
+              onChange={(e) => setTema(e.target.value)}
               placeholder={
                 activeProduct.customizable
                   ? 'Ex.: Tons pastéis, escrever "Parabéns Clara!"'
@@ -501,6 +612,14 @@ export function PublicCatalog({
               }
               className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
             />
+            {allergyDetection && (
+              <div className="mt-2 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] px-3 py-2 flex items-center gap-2 text-xs font-bold">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>
+                  {allergyDetection.label} — destacaremos na comanda da cozinha!
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Contact & Delivery */}
@@ -512,6 +631,8 @@ export function PublicCatalog({
               <input
                 type="text"
                 name="customerName"
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
                 required
                 placeholder="Seu nome"
                 className="sm:col-span-5 input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
@@ -519,6 +640,8 @@ export function PublicCatalog({
               <input
                 type="text"
                 name="phone"
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
                 required
                 placeholder="Seu WhatsApp (11) 99999-9999"
                 className="sm:col-span-7 input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
@@ -541,7 +664,7 @@ export function PublicCatalog({
                 <label className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">
                   Horário (24h)
                 </label>
-                <PtBrTimeField name="deliveryTime" defaultValue="15:00" />
+                <PtBrTimeField name="deliveryTime" value={deliveryTime} onChange={setDeliveryTime} />
               </div>
               <div className="sm:col-span-5">
                 <label className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">
@@ -565,11 +688,15 @@ export function PublicCatalog({
               </div>
             </div>
 
-            {isDateFull && (
-              <div className="badge-orcamento rounded-xl p-3 text-xs font-medium">
-                Atenção: a agenda desta data está cheia ({dateOccupancy}/
-                {tenant.dailyOrderLimit}). Você pode enviar para consultar
-                encaixe!
+            <OvenThermometer
+              used={dateOccupancy}
+              limit={effectiveDailyLimit}
+              dateLabel={deliveryDate === initialToday ? "Hoje" : deliveryDate.split("-").reverse().slice(0, 2).join("/")}
+              compact
+            />
+            {isDateFull && !testGuided && (
+              <div className="rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] p-3 text-xs font-bold">
+                Agenda cheia neste dia — escolha outra data para garantir sua vaga.
               </div>
             )}
 
@@ -588,6 +715,8 @@ export function PublicCatalog({
                   <input
                     type="text"
                     name="address"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
                     required={deliveryType === "entrega"}
                     disabled={deliveryType !== "entrega"}
                     tabIndex={deliveryType === "entrega" ? 0 : -1}

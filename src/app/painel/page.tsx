@@ -31,6 +31,7 @@ export default async function PainelPage({
     modal?: string;
     q?: string;
     notice?: string;
+    simulated?: string;
   }>;
 }) {
   const [data, params] = await Promise.all([getBootstrapData(), searchParams]);
@@ -69,6 +70,7 @@ export default async function PainelPage({
       }
       initialSearch={params.q || ""}
       initialNotice={params.notice || null}
+      initialSimulatedCode={params.simulated || null}
     />
   );
 }

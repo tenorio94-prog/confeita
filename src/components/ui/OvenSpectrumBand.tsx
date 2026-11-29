@@ -6,9 +6,8 @@ interface OvenSpectrumBandProps {
 }
 
 /**
- * Faixa gráfica proprietária "Espectro do Forno & Porcelana":
- * 6 degraus cromáticos nítidos inspirados na geometria do Mistral AI,
- * traduzidos para a paleta quente de ateliê e porcelana do Confeita.
+ * Faixa gráfica proprietária "Espectro do Forno & Comanda Viva":
+ * 6 degraus cromáticos nítidos em paleta quente de ateliê.
  */
 export function OvenSpectrumBand({
   compact = false,
@@ -16,34 +15,34 @@ export function OvenSpectrumBand({
 }: OvenSpectrumBandProps) {
   const strips = [
     {
-      color: "oklch(0.965 0.012 85)",
+      color: "#FAF6F0",
       height: compact ? "h-1" : "h-2",
-      label: "Creme papel",
+      label: "Papel manteiga",
     },
     {
-      color: "oklch(0.915 0.048 86)",
+      color: "#F3ECE2",
       height: compact ? "h-1.5" : "h-2.5",
-      label: "Manteiga de baunilha",
+      label: "Areia baunilha",
     },
     {
-      color: "oklch(0.76 0.115 68)",
+      color: "#E2C39C",
       height: compact ? "h-1.5" : "h-3",
       label: "Caramelo dourado",
     },
     {
-      color: "oklch(0.56 0.14 28)",
+      color: "#B86B4B",
       height: compact ? "h-2" : "h-3.5",
-      label: "Terracota & framboesa",
+      label: "Cacau tostado",
     },
     {
-      color: accentColor || "oklch(0.47 0.175 262)",
+      color: accentColor || "#8C3B2B",
       height: compact ? "h-2" : "h-4",
-      label: "Porcelana / Marca",
+      label: "Terracota / Marca",
     },
     {
-      color: "oklch(0.20 0.018 55)",
+      color: "#1A1816",
       height: compact ? "h-2.5" : "h-5",
-      label: "Espresso",
+      label: "Carvão espresso",
     },
   ];
 

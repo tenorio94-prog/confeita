@@ -28,8 +28,17 @@ import { OrderDetailModal } from "./OrderDetailModal";
 import { NewOrderModal } from "./NewOrderModal";
 import { NewCustomerModal } from "./NewCustomerModal";
 import { NewProductModal } from "./NewProductModal";
+import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { ClientMonogram, TicketNotchDivider } from "./ui/AtelierArt";
+import { OvenThermometer } from "./ui/OvenThermometer";
 import { StatusBadge } from "./ui/StatusBadge";
+import {
+  WhatsAppPreviewSheet,
+  type WhatsAppSheetMode,
+} from "./WhatsAppPreviewSheet";
+import { useAtelierSandbox } from "@/hooks/useAtelierSandbox";
+import { detectAllergyAlert } from "@/lib/allergy";
+import { PALETTE_LIST } from "@/lib/atelier-sandbox";
 import {
   addDaysISO,
   cleanPhone,
@@ -56,14 +65,13 @@ import type {
 type BakerTab = "agenda" | "orders" | "customers" | "menu";
 type AgendaFilter = "all" | "today" | "pending" | "entrega" | "retirada";
 
-const PRESET_COLORS = [
-  { name: "Azul Louça", soft: "#DCE6FA", hex: "#1D449B", deep: "#132D6B" },
-  { name: "Framboesa", soft: "#F6DCE4", hex: "#8E2A48", deep: "#5B172C" },
-  { name: "Cacau", soft: "#EFE2DC", hex: "#5C3A2E", deep: "#382119" },
-  { name: "Terracota", soft: "#F6E0D9", hex: "#A84A32", deep: "#6F2D1C" },
-  { name: "Pistache", soft: "#DFECE3", hex: "#3F6B4E", deep: "#254430" },
-  { name: "Ameixa", soft: "#EFE0EC", hex: "#5C2E52", deep: "#3A1A33" },
-];
+const PRESET_COLORS = PALETTE_LIST.map((p) => ({
+  id: p.id,
+  name: p.name,
+  soft: p.soft,
+  hex: p.accent,
+  deep: p.deep,
+}));
 
 function getStatusBarColor(status: string): string {
   switch (status) {
@@ -130,6 +138,7 @@ export function BakerWorkspace({
   initialModal = null,
   initialSearch = "",
   initialNotice = null,
+  initialSimulatedCode = null,
 }: {
   initialData: BootstrapPayload;
   initialToday: string;
@@ -143,11 +152,53 @@ export function BakerWorkspace({
   initialModal?: "new-order" | "new-customer" | "new-product" | null;
   initialSearch?: string;
   initialNotice?: string | null;
+  initialSimulatedCode?: string | null;
 }) {
-  const tenant: TenantDTO = initialData.tenant;
+  const sandbox = useAtelierSandbox();
+  const tenant: TenantDTO = useMemo(() => {
+    if (!sandbox.hydrated) return initialData.tenant;
+    return {
+      ...initialData.tenant,
+      name: sandbox.atelierName,
+      slug: sandbox.slug,
+      primaryColor: sandbox.activePalette.accent,
+      dailyOrderLimit: sandbox.dailyLimit,
+    };
+  }, [
+    initialData.tenant,
+    sandbox.hydrated,
+    sandbox.atelierName,
+    sandbox.slug,
+    sandbox.activePalette.accent,
+    sandbox.dailyLimit,
+  ]);
+
   const products: ProductDTO[] = initialData.products;
   const customers: CustomerDTO[] = initialData.customers;
-  const orders: OrderDTO[] = initialData.orders;
+  const [orderPatches, setOrderPatches] = useState<
+    Record<string, Partial<Pick<OrderDTO, "status" | "depositPaid">>>
+  >({});
+
+  type WorkspaceOrder = OrderDTO & {
+    isSimulated?: boolean;
+    customerName?: string;
+    customerPhone?: string;
+  };
+
+  const orders: WorkspaceOrder[] = useMemo(() => {
+    const basePatched = initialData.orders.map((o) =>
+      orderPatches[o.id] ? { ...o, ...orderPatches[o.id] } : o
+    );
+    if (!sandbox.hydrated || sandbox.simulatedOrders.length === 0) {
+      return basePatched;
+    }
+    return [...sandbox.simulatedOrders, ...basePatched];
+  }, [
+    initialData.orders,
+    orderPatches,
+    sandbox.hydrated,
+    sandbox.simulatedOrders,
+  ]);
 
   const [activeTab, setActiveTab] = useState<BakerTab>(initialTab);
   const [agendaFilter, setAgendaFilter] =
@@ -182,6 +233,41 @@ export function BakerWorkspace({
   const [advancingId, setAdvancingId] = useState<string | null>(null);
   const [savingPriceId, setSavingPriceId] = useState<string | null>(null);
   const [savedPriceId, setSavedPriceId] = useState<string | null>(null);
+  const [celebrationCode, setCelebrationCode] = useState<string | null>(
+    initialSimulatedCode
+  );
+  const [reserveModalOpen, setReserveModalOpen] = useState(false);
+  const [reserveInput, setReserveInput] = useState("");
+  const [whatsAppSheet, setWhatsAppSheet] = useState<{
+    orderId: string;
+    mode: WhatsAppSheetMode;
+  } | null>(null);
+  const [stampedOrderIds, setStampedOrderIds] = useState<
+    Record<string, boolean>
+  >({});
+
+  function patchAnyOrder(
+    order: WorkspaceOrder,
+    patch: Partial<Pick<OrderDTO, "status" | "depositPaid">>,
+    triggerStamp = false
+  ) {
+    if (triggerStamp) {
+      setStampedOrderIds((prev) => ({ ...prev, [order.id]: true }));
+    }
+    if (order.isSimulated) {
+      sandbox.updateSimulatedOrder(order.id, patch);
+      return;
+    }
+    setOrderPatches((prev) => ({
+      ...prev,
+      [order.id]: { ...prev[order.id], ...patch },
+    }));
+    fetch(`/api/orders/${order.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    }).catch(() => undefined);
+  }
 
   async function handleSaveProductPrice(
     e: React.FormEvent<HTMLFormElement>,
@@ -259,19 +345,33 @@ export function BakerWorkspace({
   }, [products]);
 
   function getCustomer(id: string): CustomerDTO {
-    return (
-      customerMap.get(id) || {
+    const found = customerMap.get(id);
+    if (found) return found;
+    const sim = sandbox.simulatedOrders.find((o) => o.customerId === id);
+    if (sim) {
+      return {
         id,
         tenantId: tenant.id,
-        name: "Cliente",
-        phone: "",
-        address: "",
+        name: sim.customerName,
+        phone: sim.customerPhone,
+        address: sim.address,
         birthday: "",
-        tags: [],
-        notes: "",
-        createdAt: "",
-      }
-    );
+        tags: ["Pedido Teste"],
+        notes: sim.notes,
+        createdAt: sim.createdAt,
+      };
+    }
+    return {
+      id,
+      tenantId: tenant.id,
+      name: "Cliente",
+      phone: "",
+      address: "",
+      birthday: "",
+      tags: [],
+      notes: "",
+      createdAt: "",
+    };
   }
 
   function getOrderThumb(order: OrderDTO): string {
@@ -570,7 +670,7 @@ export function BakerWorkspace({
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: tenant.primaryColor }}
                   />
-                  <span className="truncate">/{tenant.slug}</span>
+                  <span className="truncate">confeita.app/{tenant.slug}</span>
                 </div>
               </div>
             </div>
@@ -628,6 +728,40 @@ export function BakerWorkspace({
 
       {/* ==================== MAIN WORKSPACE ==================== */}
       <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-5 sm:py-8 pb-24 lg:pb-10">
+        {/* Celebration Banner pós-simulação 30s */}
+        {celebrationCode && (
+          <div className="mb-5 rounded-2xl bg-[#E6F3EC] border border-[#B6DEC9] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#1F5B40]">
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+              <Check className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
+              <p className="font-semibold leading-relaxed">
+                Pedido <strong className="tabular-nums">{celebrationCode}</strong>{" "}
+                na sua agenda — 1 vaga descontada e mensagem de Pix 50% pronta.
+                Quer guardar o link{" "}
+                <strong className="whitespace-nowrap">
+                  confeita.app/{tenant.slug}
+                </strong>
+                ?
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setReserveModalOpen(true)}
+                className="btn-brand px-4 min-h-[44px] sm:min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer whitespace-nowrap"
+              >
+                {sandbox.reservedContact ? "Link reservado ✓" : "Reservar meu link"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCelebrationCode(null)}
+                className="px-3 min-h-[44px] sm:min-h-[36px] rounded-[10px] text-xs font-bold text-[#1F5B40] hover:bg-white/60 cursor-pointer"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Feedback Notice Banner (from 303 action redirects) */}
         {notice && (
           <div className="mb-5 surface-card rounded-2xl px-4 py-3 border border-[var(--success)]/30 bg-[var(--success-soft)]/80 flex items-center justify-between gap-3 text-xs font-bold text-[var(--success)]">
@@ -865,6 +999,13 @@ export function BakerWorkspace({
                 </div>
               </section>
 
+              {/* Termômetro de Forno Vivo */}
+              <OvenThermometer
+                used={todayOrders.length}
+                limit={tenant.dailyOrderLimit}
+                dateLabel="Hoje"
+              />
+
               {/* Kitchen Timeline */}
               <section className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -908,34 +1049,228 @@ export function BakerWorkspace({
 
                 {agendaFilteredOrders.length === 0 ? (
                   <div className="surface-card rounded-2xl py-12 px-6 text-center space-y-3">
-                    <p className="editorial-index">Agenda livre</p>
-                    <p className="font-display text-lg font-semibold text-[var(--ink)]">
-                      Nenhuma encomenda encontrada para este filtro.
+                    <p className="editorial-index">Forno livre hoje</p>
+                    <p className="font-display text-xl font-bold text-[var(--ink)]">
+                      Forno livre hoje.
                     </p>
-                    <div className="pt-1">
-                      <Link
-                        href="/painel"
-                        onClick={() => {
-                          setAgendaFilter("all");
-                          setSelectedAgendaDate(null);
-                        }}
-                        className="inline-flex items-center btn-ghost px-4 min-h-[44px] sm:min-h-[40px] rounded-[10px] text-xs font-bold cursor-pointer"
+                    <p className="text-xs sm:text-sm text-[var(--ink-soft)] max-w-md mx-auto leading-relaxed">
+                      Compartilhe seu link nos Stories para receber encomendas já
+                      com massa, recheio e data preenchidos.
+                    </p>
+                    <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleCopyStorefrontLink}
+                        className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                       >
-                        Limpar filtros
-                      </Link>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>
+                          {copiedSlug ? "Link copiado ✓" : "Copiar meu link da bio"}
+                        </span>
+                      </button>
+                      {(agendaFilter !== "all" || selectedAgendaDate) && (
+                        <Link
+                          href="/painel"
+                          onClick={() => {
+                            setAgendaFilter("all");
+                            setSelectedAgendaDate(null);
+                          }}
+                          className="inline-flex items-center btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+                        >
+                          Ver semana toda
+                        </Link>
+                      )}
                     </div>
                   </div>
                 ) : (
-                  <div className="surface-card rounded-2xl divide-y divide-[var(--border-warm)]">
+                  <>
+                    {/* MOBILE (< 768px): Comandas Vivas agrupadas por urgência temporal */}
+                    <div className="md:hidden space-y-5">
+                      {(
+                        [
+                          {
+                            title: "Hoje",
+                            list: agendaFilteredOrders.filter(
+                              (o) => o.deliveryDate === tISO
+                            ),
+                          },
+                          {
+                            title: "Amanhã",
+                            list: agendaFilteredOrders.filter(
+                              (o) => o.deliveryDate === addDaysISO(tISO, 1)
+                            ),
+                          },
+                          {
+                            title: "Próximos dias",
+                            list: agendaFilteredOrders.filter(
+                              (o) =>
+                                o.deliveryDate !== tISO &&
+                                o.deliveryDate !== addDaysISO(tISO, 1)
+                            ),
+                          },
+                        ] as const
+                      )
+                        .filter((g) => g.list.length > 0)
+                        .map((group) => (
+                          <div key={group.title} className="space-y-2.5">
+                            <div className="flex items-center justify-between">
+                              <h3 className="editorial-index text-[var(--ink)]">
+                                {group.title}
+                              </h3>
+                              <span className="text-[11px] font-bold tabular-nums text-[var(--ink-muted)]">
+                                {pluralize(group.list.length, "comanda", "comandas")}
+                              </span>
+                            </div>
+
+                            <div className="space-y-3">
+                              {group.list.map((order) => {
+                                const cust = getCustomer(order.customerId);
+                                const first = order.items[0];
+                                const allergy = detectAllergyAlert(
+                                  `${order.notes} ${cust.notes}`
+                                );
+                                const half = Math.round(order.totalAmount * 0.5);
+                                const isPaid = order.depositPaid >= half;
+                                const justStamped = Boolean(
+                                  stampedOrderIds[order.id]
+                                );
+
+                                return (
+                                  <article
+                                    key={order.id}
+                                    className="surface-card rounded-2xl overflow-hidden"
+                                  >
+                                    {allergy && (
+                                      <div className="bg-[#FEE2E2] border-b border-[#FCA5A5] text-[#991B1B] px-4 py-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em]">
+                                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                        <span>{allergy.label}</span>
+                                      </div>
+                                    )}
+
+                                    <div
+                                      onClick={() => setActiveOrderId(order.id)}
+                                      role="button"
+                                      tabIndex={0}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter" || e.key === " ") {
+                                          e.preventDefault();
+                                          setActiveOrderId(order.id);
+                                        }
+                                      }}
+                                      className="p-4 space-y-2.5 cursor-pointer"
+                                    >
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2">
+                                          <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
+                                            {order.code}
+                                          </span>
+                                          <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
+                                            {relativeDayLabel(order.deliveryDate, tISO)}{" "}
+                                            · {order.deliveryTime}
+                                          </span>
+                                        </div>
+                                        <StatusBadge status={order.status} />
+                                      </div>
+
+                                      <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                          <h4 className="font-display text-lg font-bold text-[var(--ink)] leading-snug">
+                                            {cust.name}
+                                          </h4>
+                                          <p className="text-xs text-[var(--ink-soft)] leading-snug mt-0.5">
+                                            {first ? formatOrderItemSummary(first) : ""}
+                                          </p>
+                                        </div>
+                                        <span className="font-display text-base font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
+                                          {formatBRL(order.totalAmount)}
+                                        </span>
+                                      </div>
+
+                                      {isPaid && (
+                                        <div>
+                                          <span
+                                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold uppercase tracking-[0.12em] ${
+                                              justStamped ? "paid-stamp-animate" : ""
+                                            }`}
+                                          >
+                                            <Check className="w-3 h-3" />
+                                            SINAL PAGO · PIX
+                                          </span>
+                                        </div>
+                                      )}
+                                    </div>
+
+                                    <div className="px-4 pb-4">
+                                      {order.status === "orcamento" ? (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setWhatsAppSheet({
+                                              orderId: order.id,
+                                              mode: "charge_deposit",
+                                            })
+                                          }
+                                          className="btn-brand w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
+                                        >
+                                          <MessageCircle className="w-4 h-4" />
+                                          <span>Cobrar sinal 50% no WhatsApp</span>
+                                        </button>
+                                      ) : order.status === "confirmado" ||
+                                        order.status === "producao" ? (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setWhatsAppSheet({
+                                              orderId: order.id,
+                                              mode: "notify_ready",
+                                            })
+                                          }
+                                          className="btn-tonal w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
+                                        >
+                                          <MessageCircle className="w-4 h-4" />
+                                          <span>Avisar que ficou pronto</span>
+                                        </button>
+                                      ) : order.status === "pronto" ? (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            patchAnyOrder(order, { status: "entregue" })
+                                          }
+                                          className="btn-zap w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
+                                        >
+                                          <Check className="w-4 h-4" />
+                                          <span>Marcar como entregue</span>
+                                        </button>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={() => setActiveOrderId(order.id)}
+                                          className="btn-ghost w-full min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+                                        >
+                                          Ver ficha
+                                        </button>
+                                      )}
+                                    </div>
+                                  </article>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+
+                    {/* DESKTOP (>= 768px): Timeline editorial completa */}
+                    <div className="hidden md:block surface-card rounded-2xl divide-y divide-[var(--border-warm)]">
                     {agendaFilteredOrders.map((order) => {
                       const cust = getCustomer(order.customerId);
-                      const st = getStatusMeta(order.status);
                       const nextSt = getNextStatus(order.status);
                       const bal = getOrderBalance(order);
                       const first = order.items[0];
-                      const allergy = hasAllergyWarning(
+                      const allergy = detectAllergyAlert(
                         `${order.notes} ${cust.notes}`
                       );
+                      const half = Math.round(order.totalAmount * 0.5);
+                      const isPaid = order.depositPaid >= half;
                       const orderHref = buildPainelHref({
                         tab: "agenda",
                         filter: agendaFilter,
@@ -946,13 +1281,23 @@ export function BakerWorkspace({
                       return (
                         <div
                           key={order.id}
-                          className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 hover:bg-[var(--bg-page)]/60 transition-[background-color,opacity] duration-150 ${
+                          className={`hover:bg-[var(--bg-page)]/60 transition-[background-color,opacity] duration-150 ${
                             order.status === "entregue" ? "opacity-65 hover:opacity-100" : ""
                           }`}
                         >
+                          {allergy && (
+                            <div className="bg-[#FEE2E2] border-b border-[#FCA5A5] text-[#991B1B] px-5 py-1.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em]">
+                              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                              <span>{allergy.label}</span>
+                            </div>
+                          )}
+                          <div className="p-4 sm:p-5 flex items-center justify-between gap-3.5">
                           <Link
                             href={orderHref}
-                            onClick={() => setActiveOrderId(order.id)}
+                            onClick={(e) => {
+                              if (order.isSimulated) e.preventDefault();
+                              setActiveOrderId(order.id);
+                            }}
                             className="flex items-stretch gap-3.5 min-w-0 flex-1 cursor-pointer"
                           >
                             <span
@@ -981,10 +1326,9 @@ export function BakerWorkspace({
                                 <span className="text-xs font-semibold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
                                   {order.code}
                                 </span>
-                                {allergy && (
-                                  <span className="whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-bold badge-danger inline-flex items-center gap-1">
-                                    <AlertTriangle className="w-3 h-3" />
-                                    Restrição
+                                {isPaid && (
+                                  <span className="px-2 py-0.5 rounded-md border border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold uppercase tracking-[0.1em] whitespace-nowrap">
+                                    Sinal Pago
                                   </span>
                                 )}
                               </div>
@@ -1019,10 +1363,28 @@ export function BakerWorkspace({
                             </div>
                           </Link>
 
-                          <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-center">
+                          <div className="flex items-center gap-2 shrink-0">
+                            {order.status === "orcamento" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setWhatsAppSheet({
+                                    orderId: order.id,
+                                    mode: "charge_deposit",
+                                  })
+                                }
+                                className="btn-brand px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                <span>Cobrar 50%</span>
+                              </button>
+                            )}
                             <Link
                               href={orderHref}
-                              onClick={() => setActiveOrderId(order.id)}
+                              onClick={(e) => {
+                                if (order.isSimulated) e.preventDefault();
+                                setActiveOrderId(order.id);
+                              }}
                               className="btn-ghost px-4 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
                             >
                               Ficha
@@ -1031,7 +1393,13 @@ export function BakerWorkspace({
                               <form
                                 method="POST"
                                 action="/api/actions"
-                                onSubmit={() => setAdvancingId(order.id)}
+                                onSubmit={(e) => {
+                                  setAdvancingId(order.id);
+                                  if (order.isSimulated) {
+                                    e.preventDefault();
+                                    patchAnyOrder(order, { status: nextSt.id });
+                                  }
+                                }}
                               >
                                 <input
                                   type="hidden"
@@ -1067,21 +1435,19 @@ export function BakerWorkspace({
                                   ) : (
                                     <>
                                       <span>{nextSt.shortLabel}</span>
-                                      {advancingId === order.id ? (
-                                            <Check className="w-3.5 h-3.5 badge-pulse" />
-                                          ) : (
-                                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/advance:translate-x-0.5" />
-                                          )}
+                                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/advance:translate-x-0.5" />
                                     </>
                                   )}
                                 </button>
                               </form>
                             )}
                           </div>
+                          </div>
                         </div>
                       );
                     })}
-                  </div>
+                    </div>
+                  </>
                 )}
               </section>
             </div>
@@ -2444,7 +2810,108 @@ export function BakerWorkspace({
           currentHref={currentOrderHref}
           closeHref={currentBaseHref}
           onClose={() => setActiveOrderId(null)}
+          onPatchOrder={(patch) =>
+            patchAnyOrder(activeOrder, patch, patch.depositPaid !== undefined)
+          }
+          onDeleteSimulated={
+            activeOrder.isSimulated
+              ? () => sandbox.deleteSimulatedOrder(activeOrder.id)
+              : undefined
+          }
+          onOpenWhatsAppSheet={(mode) => {
+            setActiveOrderId(null);
+            setWhatsAppSheet({ orderId: activeOrder.id, mode });
+          }}
         />
+      )}
+
+      {whatsAppSheet &&
+        (() => {
+          const target = orders.find((o) => o.id === whatsAppSheet.orderId);
+          if (!target) return null;
+          return (
+            <WhatsAppPreviewSheet
+              order={target}
+              customer={getCustomer(target.customerId)}
+              tenant={tenant}
+              mode={whatsAppSheet.mode}
+              justStamped={Boolean(stampedOrderIds[target.id])}
+              onClose={() => setWhatsAppSheet(null)}
+              onMarkDepositPaid={(amount) =>
+                patchAnyOrder(
+                  target,
+                  {
+                    depositPaid: amount,
+                    ...(target.status === "orcamento"
+                      ? { status: "confirmado" }
+                      : {}),
+                  },
+                  true
+                )
+              }
+              onMarkReady={() => patchAnyOrder(target, { status: "pronto" })}
+            />
+          );
+        })()}
+
+      {reserveModalOpen && (
+        <BottomSheetModal
+          title={`Reservar confeita.app/${tenant.slug}`}
+          subtitle="Pré-reserva gratuita para guardar seu link personalizado e receber aviso da abertura."
+          onClose={() => setReserveModalOpen(false)}
+          maxWidth="md"
+          footer={
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReserveModalOpen(false)}
+                className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sandbox.reserveLink(
+                    reserveInput.trim() || "pré-reserva confirmada"
+                  );
+                  setReserveModalOpen(false);
+                  setNotice(
+                    `Link confeita.app/${tenant.slug} pré-reservado no seu navegador!`
+                  );
+                }}
+                className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+              >
+                Confirmar pré-reserva
+              </button>
+            </div>
+          }
+        >
+          <div className="space-y-3">
+            <div className="rounded-xl bg-[#FAF6F0] border border-[#E8E0D5] p-3.5 text-xs text-[#5C554E]">
+              Seu link exclusivo:{" "}
+              <strong className="text-[#1A1816]">
+                confeita.app/{tenant.slug}
+              </strong>
+            </div>
+            <div>
+              <label
+                htmlFor="reserve-contact-input"
+                className="block text-xs font-bold text-[#5C554E] mb-1"
+              >
+                Seu WhatsApp ou e-mail
+              </label>
+              <input
+                id="reserve-contact-input"
+                type="text"
+                value={reserveInput}
+                onChange={(e) => setReserveInput(e.target.value)}
+                placeholder="(11) 99999-9999 ou voce@atelie.com"
+                className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+              />
+            </div>
+          </div>
+        </BottomSheetModal>
       )}
 
       {activeModal === "new-order" && (
