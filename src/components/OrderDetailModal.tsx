@@ -62,7 +62,12 @@ export function OrderDetailModal({
   const balance = getOrderBalance(order);
   const halfAmount = Math.round(order.totalAmount * 0.5);
   const isDepositPaid = order.depositPaid >= halfAmount;
-  const allergy = detectAllergyAlert(`${order.notes} ${customer.notes}`);
+  const itemNotes = order.items
+    .map((it) => it.customization?.tema || "")
+    .join(" ");
+  const allergy = detectAllergyAlert(
+    `${order.notes} ${customer.notes} ${itemNotes}`
+  );
   const waSheetMode =
     order.status === "orcamento" ? "charge_deposit" : "notify_ready";
   const waMsg = composeWhatsAppMessage(

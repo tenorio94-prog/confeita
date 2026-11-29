@@ -51,6 +51,7 @@ import {
   cleanPhone,
   formatBRL,
   formatDateBR,
+  formatOrderBagSummary,
   formatOrderItemSummary,
   formatShortDateBR,
   getNextStatus,
@@ -70,7 +71,13 @@ import type {
 } from "@/lib/types";
 
 type BakerTab = "agenda" | "orders" | "customers" | "menu";
-type AgendaFilter = "all" | "today" | "pending" | "entrega" | "retirada";
+type AgendaFilter =
+  | "all"
+  | "today"
+  | "pending"
+  | "producao"
+  | "entrega"
+  | "retirada";
 
 const PRESET_COLORS = PALETTE_LIST.map((p) => ({
   id: p.id,
@@ -208,6 +215,9 @@ export function BakerWorkspace({
   ]);
 
   const [activeTab, setActiveTab] = useState<BakerTab>(initialTab);
+  const [mobileKitchenMode, setMobileKitchenMode] = useState<
+    "timeline" | "kanban"
+  >("timeline");
   const [agendaFilter, setAgendaFilter] =
     useState<AgendaFilter>(initialAgendaFilter);
   const [selectedAgendaDate, setSelectedAgendaDate] = useState<string | null>(
@@ -524,7 +534,13 @@ export function BakerWorkspace({
       list = list.filter((o) => o.deliveryDate === tISO);
     if (agendaFilter === "pending")
       list = list.filter(
-        (o) => o.status === "orcamento" || getOrderBalance(o) > 0
+        (o) =>
+          o.status === "orcamento" ||
+          o.depositPaid < Math.round(o.totalAmount * 0.5)
+      );
+    if (agendaFilter === "producao")
+      list = list.filter(
+        (o) => o.status === "confirmado" || o.status === "producao"
       );
     if (agendaFilter === "entrega")
       list = list.filter((o) => o.deliveryType === "entrega");
@@ -969,6 +985,36 @@ export function BakerWorkspace({
           </div>
 
           <div className="flex items-center gap-2.5">
+            {activeTab === "agenda" && (
+              <div
+                role="group"
+                aria-label="Modo de visualização mobile"
+                className="md:hidden inline-grid grid-cols-2 p-0.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-warm)]"
+              >
+                <button
+                  type="button"
+                  onClick={() => setMobileKitchenMode("timeline")}
+                  className={`px-2.5 min-h-[36px] rounded-[9px] text-[11px] font-bold cursor-pointer transition-colors ${
+                    mobileKitchenMode === "timeline"
+                      ? "bg-white text-[var(--ink)] shadow-xs"
+                      : "text-[var(--ink-muted)]"
+                  }`}
+                >
+                  Timeline
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileKitchenMode("kanban")}
+                  className={`px-2.5 min-h-[36px] rounded-[9px] text-[11px] font-bold cursor-pointer transition-colors ${
+                    mobileKitchenMode === "kanban"
+                      ? "bg-white text-[var(--ink)] shadow-xs"
+                      : "text-[var(--ink-muted)]"
+                  }`}
+                >
+                  Quadro
+                </button>
+              </div>
+            )}
             {activeTab === "customers" ? (
               <Link
                 href={newCustomerHref}
@@ -1196,9 +1242,10 @@ export function BakerWorkspace({
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-8">
                       {(
                         [
-                          { id: "all", label: "Todas" },
+                          { id: "all", label: "Todos" },
                           { id: "today", label: "Hoje" },
-                          { id: "pending", label: "Com saldo/sinal" },
+                          { id: "pending", label: "Aguardando sinal" },
+                          { id: "producao", label: "Produção" },
                           { id: "entrega", label: "Entrega" },
                           { id: "retirada", label: "Retirada" },
                         ] as const
@@ -1259,7 +1306,66 @@ export function BakerWorkspace({
                   </div>
                 ) : (
                   <>
-                    {/* MOBILE (< 768px): Comandas Vivas agrupadas por urgência temporal */}
+                    {/* MOBILE (< 768px): Timeline Vertical "Hoje na Cozinha" ou Quadro Kanban opcional */}
+                    {mobileKitchenMode === "kanban" ? (
+                      <div className="md:hidden scroll-fade-x">
+                        <div className="flex gap-3 overflow-x-auto pb-2 pr-6 items-start">
+                          {STATUSES.map((col) => {
+                            const colOrders = agendaFilteredOrders.filter(
+                              (o) => o.status === col.id
+                            );
+                            return (
+                              <div
+                                key={col.id}
+                                className="w-[252px] shrink-0 rounded-2xl p-3 space-y-2.5 bg-[var(--surface-subtle)] border border-[var(--border-warm)]"
+                              >
+                                <div className="flex items-center justify-between pb-2 border-b border-[var(--border-warm)]">
+                                  <span className="text-[11px] uppercase tracking-[0.12em] font-bold text-[var(--ink)]">
+                                    {col.label}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-[var(--surface)] border border-[var(--border-warm)] text-[var(--ink-muted)]">
+                                    {colOrders.length}
+                                  </span>
+                                </div>
+                                {colOrders.length === 0 ? (
+                                  <p className="text-xs text-[var(--ink-muted)] py-4 text-center">
+                                    Sem comandas
+                                  </p>
+                                ) : (
+                                  <div className="space-y-2">
+                                    {colOrders.map((order) => {
+                                      const cust = getCustomer(order.customerId);
+                                      return (
+                                        <button
+                                          key={order.id}
+                                          type="button"
+                                          onClick={() => setActiveOrderId(order.id)}
+                                          className="w-full text-left surface-card rounded-xl p-3 space-y-1 cursor-pointer"
+                                        >
+                                          <div className="flex items-center justify-between gap-2 text-[11px] font-bold tabular-nums text-[var(--ink-muted)]">
+                                            <span>{order.code}</span>
+                                            <span>
+                                              {relativeDayLabel(order.deliveryDate, tISO)}{" "}
+                                              · {order.deliveryTime}
+                                            </span>
+                                          </div>
+                                          <p className="text-sm font-bold text-[var(--ink)] truncate">
+                                            {cust.name}
+                                          </p>
+                                          <p className="text-xs text-[var(--ink-soft)] line-clamp-1">
+                                            {formatOrderBagSummary(order.items)}
+                                          </p>
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : (
                     <div className="md:hidden space-y-5">
                       {(
                         [
@@ -1300,9 +1406,11 @@ export function BakerWorkspace({
                             <div className="space-y-3">
                               {group.list.map((order) => {
                                 const cust = getCustomer(order.customerId);
-                                const first = order.items[0];
+                                const itemNotes = order.items
+                                  .map((it) => it.customization?.tema || "")
+                                  .join(" ");
                                 const allergy = detectAllergyAlert(
-                                  `${order.notes} ${cust.notes}`
+                                  `${order.notes} ${cust.notes} ${itemNotes}`
                                 );
                                 const half = Math.round(order.totalAmount * 0.5);
                                 const isPaid = order.depositPaid >= half;
@@ -1349,12 +1457,15 @@ export function BakerWorkspace({
                                     >
                                       <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div className="flex items-center gap-2">
+                                          <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
+                                            {order.deliveryTime} ·{" "}
+                                            {relativeDayLabel(
+                                              order.deliveryDate,
+                                              tISO
+                                            )}
+                                          </span>
                                           <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
                                             {order.code}
-                                          </span>
-                                          <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
-                                            {relativeDayLabel(order.deliveryDate, tISO)}{" "}
-                                            · {order.deliveryTime}
                                           </span>
                                         </div>
                                         <StatusBadge status={order.status} />
@@ -1365,13 +1476,20 @@ export function BakerWorkspace({
                                           <h4 className="font-display text-lg font-bold text-[var(--ink)] leading-snug">
                                             {cust.name}
                                           </h4>
-                                          <p className="text-xs text-[var(--ink-soft)] leading-snug mt-0.5">
-                                            {first ? formatOrderItemSummary(first) : ""}
+                                          <p className="text-xs text-[var(--ink-soft)] leading-snug mt-0.5 line-clamp-2">
+                                            {formatOrderBagSummary(order.items)}
                                           </p>
                                         </div>
-                                        <span className="font-display text-base font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
-                                          {formatBRL(order.totalAmount)}
-                                        </span>
+                                        <div className="text-right shrink-0">
+                                          <span className="font-display text-base font-bold tabular-nums whitespace-nowrap text-[var(--ink)] block">
+                                            {formatBRL(order.totalAmount)}
+                                          </span>
+                                          {!isPaid && (
+                                            <span className="text-[11px] font-semibold tabular-nums text-[var(--ink-muted)] whitespace-nowrap">
+                                              Sinal {formatBRL(half)}
+                                            </span>
+                                          )}
+                                        </div>
                                       </div>
 
                                       {isPaid && (
@@ -1388,21 +1506,56 @@ export function BakerWorkspace({
                                       )}
                                     </div>
 
-                                    <div className="px-4 pb-4">
+                                    <div className="px-4 pb-4 space-y-2">
                                       {order.status === "orcamento" ? (
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            setWhatsAppSheet({
-                                              orderId: order.id,
-                                              mode: "charge_deposit",
-                                            })
-                                          }
-                                          className="btn-brand w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
-                                        >
-                                          <MessageCircle className="w-4 h-4" />
-                                          <span>Cobrar sinal 50% no WhatsApp</span>
-                                        </button>
+                                        <>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              if (order.code === celebrationCode) {
+                                                setTestedWhatsAppStep(true);
+                                              }
+                                              setWhatsAppSheet({
+                                                orderId: order.id,
+                                                mode: "charge_deposit",
+                                              });
+                                            }}
+                                            className="btn-brand w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
+                                          >
+                                            <MessageCircle className="w-4 h-4" />
+                                            <span>Cobrar sinal 50% no WhatsApp</span>
+                                          </button>
+                                          {!isPaid && (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                if (
+                                                  typeof navigator !== "undefined" &&
+                                                  navigator.vibrate
+                                                ) {
+                                                  navigator.vibrate(15);
+                                                }
+                                                if (order.code === celebrationCode) {
+                                                  setStampedDepositStep(true);
+                                                }
+                                                patchAnyOrder(
+                                                  order,
+                                                  {
+                                                    depositPaid: half,
+                                                    status: "confirmado",
+                                                  },
+                                                  true
+                                                );
+                                              }}
+                                              className="btn-ghost w-full min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                                            >
+                                              <Check className="w-3.5 h-3.5 text-[#1F5B40]" />
+                                              <span>
+                                                Carimbar pago ({formatBRL(half)})
+                                              </span>
+                                            </button>
+                                          )}
+                                        </>
                                       ) : order.status === "confirmado" ||
                                         order.status === "producao" ? (
                                         <button
@@ -1446,6 +1599,7 @@ export function BakerWorkspace({
                           </div>
                         ))}
                     </div>
+                    )}
 
                     {/* DESKTOP (>= 768px): Timeline editorial completa */}
                     <div className="hidden md:block surface-card rounded-2xl divide-y divide-[var(--border-warm)]">
@@ -1454,8 +1608,11 @@ export function BakerWorkspace({
                       const nextSt = getNextStatus(order.status);
                       const bal = getOrderBalance(order);
                       const first = order.items[0];
+                      const itemNotes = order.items
+                        .map((it) => it.customization?.tema || "")
+                        .join(" ");
                       const allergy = detectAllergyAlert(
-                        `${order.notes} ${cust.notes}`
+                        `${order.notes} ${cust.notes} ${itemNotes}`
                       );
                       const half = Math.round(order.totalAmount * 0.5);
                       const isPaid = order.depositPaid >= half;
@@ -1531,10 +1688,7 @@ export function BakerWorkspace({
                                 {cust.name}
                               </p>
                               <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-snug line-clamp-2">
-                                {first ? formatOrderItemSummary(first) : ""}
-                                {order.items.length > 1
-                                  ? ` +${order.items.length - 1}`
-                                  : ""}
+                                {formatOrderBagSummary(order.items)}
                               </p>
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-[var(--ink-muted)]">
                                 <span className="px-2 py-0.5 rounded-full bg-[var(--surface-subtle)] text-[var(--ink-soft)] font-medium">
@@ -1693,9 +1847,7 @@ export function BakerWorkspace({
 
                   <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-3.5 space-y-1 text-xs text-[var(--ink-soft)]">
                     <p className="font-bold text-[var(--ink)]">
-                      {nextUpcomingOrder.items[0]
-                        ? formatOrderItemSummary(nextUpcomingOrder.items[0])
-                        : ""}
+                      {formatOrderBagSummary(nextUpcomingOrder.items)}
                     </p>
                     {nextUpcomingOrder.items[0]?.customization?.recheio && (
                       <p>

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 const VALID_TABS = ["agenda", "orders", "customers", "menu"] as const;
 type BakerTab = (typeof VALID_TABS)[number];
 
-const VALID_FILTERS = ["all", "today", "pending", "entrega", "retirada"] as const;
+const VALID_FILTERS = ["all", "today", "pending", "producao", "entrega", "retirada"] as const;
 type AgendaFilter = (typeof VALID_FILTERS)[number];
 
 export default async function PainelPage({

@@ -101,6 +101,22 @@ export function formatOrderItemSummary(item: {
   return `${item.quantity}x ${item.itemName} · ${item.sizeLabel}`;
 }
 
+export function formatOrderBagSummary(
+  items: Array<{
+    itemName: string;
+    sizeLabel: string;
+    quantity: number;
+  }>
+): string {
+  if (!items || items.length === 0) return "";
+  if (items.length === 1) return formatOrderItemSummary(items[0]);
+  const head = items
+    .slice(0, 3)
+    .map((it) => `${it.quantity}x ${it.itemName} (${it.sizeLabel})`)
+    .join(" + ");
+  return items.length > 3 ? `${head} +${items.length - 3} itens` : head;
+}
+
 export function formatBRL(val: number): string {
   return Number(val || 0).toLocaleString("pt-BR", {
     style: "currency",
@@ -287,6 +303,7 @@ export function buildCatalogCheckoutMessage(params: {
     `${deliveryLine}\n\n` +
     `*Itens do pedido:*\n${lines}\n\n` +
     `💰 *Total estimado: ${formatBRL(total)}*\n` +
+    `💳 *Sinal 50% no Pix: ${formatBRL(Math.round(total * 0.5))}*\n` +
     (notes ? `📝 Observações: ${notes}\n` : "") +
     `\nPode confirmar a disponibilidade na agenda?`
   );

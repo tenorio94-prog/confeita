@@ -14,6 +14,8 @@ import {
   MessageCircle,
   Minus,
   Plus,
+  ShoppingBag,
+  Trash2,
   Truck,
 } from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
@@ -40,6 +42,21 @@ import {
   paletteFromHex,
   type PaletteKey,
 } from "@/lib/atelier-sandbox";
+
+interface CartEntry {
+  cartId: string;
+  productId: string;
+  itemName: string;
+  sizeLabel: string;
+  quantity: number;
+  unitPrice: number;
+  imageUrl: string;
+  customization: {
+    massa?: string;
+    recheio?: string;
+    tema?: string;
+  };
+}
 
 interface PublicCatalogProps {
   tenant: TenantDTO;
@@ -80,7 +97,12 @@ export function PublicCatalog({
   const router = useRouter();
   const sandbox = useAtelierSandbox();
   const [testGuided, setTestGuided] = useState(false);
-  const [tema, setTema] = useState("");
+  const [cart, setCart] = useState<CartEntry[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [selectedMassa, setSelectedMassa] = useState<string>(MASSAS[0]);
+  const [selectedRecheio, setSelectedRecheio] = useState<string>(RECHEIOS[0]);
+  const [itemNote, setItemNote] = useState("");
+  const [checkoutNotes, setCheckoutNotes] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [deliveryTime, setDeliveryTime] = useState("15:00");
@@ -95,8 +117,16 @@ export function PublicCatalog({
   const [deliveryType, setDeliveryType] = useState<"retirada" | "entrega">(
     "retirada"
   );
+  const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [clientConfirmation, setClientConfirmation] =
+    useState<PublicCatalogProps["initialConfirmation"]>(null);
+  const [localOccupancyBump, setLocalOccupancyBump] = useState<
+    Record<string, number>
+  >({});
   const [copied, setCopied] = useState(false);
   const addressWrapRef = useRef<HTMLDivElement>(null);
+  const didInitTestModeRef = useRef(false);
 
   useEffect(() => {
     if (deliveryType !== "entrega") return;
@@ -115,16 +145,57 @@ export function PublicCatalog({
   }, [initialCategory]);
 
   useEffect(() => {
-    if (initialTestMode && products.length > 0 && !initialProductId) {
+    if (
+      initialTestMode &&
+      products.length > 0 &&
+      !initialProductId &&
+      !didInitTestModeRef.current
+    ) {
+      didInitTestModeRef.current = true;
       const firstProd = products[0];
       const idx15 = firstProd.sizes.findIndex((s) => s.label.includes("1,5"));
-      setSelectedProductId(firstProd.id);
-      setSizeIdx(idx15 >= 0 ? idx15 : 0);
-      setQty(1);
+      const firstSize =
+        firstProd.sizes[idx15 >= 0 ? idx15 : 0] ?? { label: "Padrão", delta: 0 };
+
+      const seedItems: CartEntry[] = [
+        {
+          cartId: `seed_${firstProd.id}`,
+          productId: firstProd.id,
+          itemName: firstProd.name,
+          sizeLabel: firstSize.label,
+          quantity: 1,
+          unitPrice: firstProd.basePrice + firstSize.delta,
+          imageUrl: firstProd.imageUrl,
+          customization: firstProd.customizable
+            ? { massa: MASSAS[0], recheio: RECHEIOS[0] }
+            : {},
+        },
+      ];
+
+      const secondProd = products.find((p) => p.id !== firstProd.id);
+      if (secondProd) {
+        const secondSize = secondProd.sizes[0] ?? { label: "Padrão", delta: 0 };
+        seedItems.push({
+          cartId: `seed_${secondProd.id}`,
+          productId: secondProd.id,
+          itemName: secondProd.name,
+          sizeLabel: secondSize.label,
+          quantity: 1,
+          unitPrice: secondProd.basePrice + secondSize.delta,
+          imageUrl: secondProd.imageUrl,
+          customization: secondProd.customizable
+            ? { massa: MASSAS[0], recheio: RECHEIOS[0] }
+            : {},
+        });
+      }
+
+      setCart(seedItems);
+      setCartOpen(true);
+      setSelectedProductId(null);
       setDeliveryDate(initialToday);
       setDeliveryTime("16:30");
       setDeliveryType("retirada");
-      setTema("Aniversariante tem intolerância à lactose");
+      setCheckoutNotes("Aniversariante tem intolerância à lactose");
       setCustomerName("Clara Mendes");
       setCustomerPhone("(11) 98765-4321");
       setTestGuided(true);
@@ -151,13 +222,16 @@ export function PublicCatalog({
 
   const effectiveOccupancy = useMemo(() => {
     const merged: Record<string, number> = { ...occupancy };
+    for (const [dt, bump] of Object.entries(localOccupancyBump)) {
+      merged[dt] = (merged[dt] || 0) + bump;
+    }
     if (sandbox.hydrated) {
       for (const so of sandbox.simulatedOrders) {
         merged[so.deliveryDate] = (merged[so.deliveryDate] || 0) + 1;
       }
     }
     return merged;
-  }, [occupancy, sandbox.hydrated, sandbox.simulatedOrders]);
+  }, [occupancy, localOccupancyBump, sandbox.hydrated, sandbox.simulatedOrders]);
 
   const effectiveDailyLimit = sandbox.hydrated
     ? sandbox.dailyLimit
@@ -177,7 +251,11 @@ export function PublicCatalog({
     urlPalette ||
     (matchesSandboxSlug ? sandbox.palette : fallbackPaletteKey);
   const activePalette = ATELIER_PALETTES[effectivePaletteKey];
-  const allergyDetection = detectAllergyAlert(tema);
+  const itemAllergyDetection = detectAllergyAlert(itemNote);
+  const checkoutAllergy = detectAllergyAlert(
+    [checkoutNotes, ...cart.map((c) => c.customization.tema || "")].join(" ")
+  );
+  const activeConfirmation = clientConfirmation || initialConfirmation;
 
   const catalogHref = (extra?: { cat?: string; product?: string }) =>
     urlAtelier || urlPalette || matchesSandboxSlug
@@ -191,8 +269,8 @@ export function PublicCatalog({
       : `/${routeSlug}`;
 
   function handleCopyConfirmation() {
-    if (!initialConfirmation) return;
-    const text = initialConfirmation.whatsappMessage;
+    if (!activeConfirmation) return;
+    const text = activeConfirmation.whatsappMessage;
     const done = () => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -231,11 +309,230 @@ export function PublicCatalog({
   const closeProductHref =
     category !== "Todos" ? catalogHref({ cat: category }) : catalogHref();
 
-  const currentTotal = activeProduct
-    ? (activeProduct.basePrice + (activeProduct.sizes[sizeIdx]?.delta ?? 0)) *
-        qty +
-      (deliveryType === "entrega" ? tenant.deliveryFee : 0)
+  const currentItemUnitPrice = activeProduct
+    ? activeProduct.basePrice + (activeProduct.sizes[sizeIdx]?.delta ?? 0)
     : 0;
+  const currentItemTotal = currentItemUnitPrice * qty;
+
+  const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartSubtotal = cart.reduce(
+    (sum, item) => sum + item.unitPrice * item.quantity,
+    0
+  );
+  const cartDeliveryFee =
+    deliveryType === "entrega" ? tenant.deliveryFee : 0;
+  const cartTotal = cartSubtotal + cartDeliveryFee;
+  const cartHalfDeposit = Math.round(cartTotal * 0.5);
+
+  function openProductConfigurator(product: ProductDTO) {
+    setSelectedProductId(product.id);
+    setSizeIdx(0);
+    setQty(1);
+    setSelectedMassa(MASSAS[0]);
+    setSelectedRecheio(RECHEIOS[0]);
+    setItemNote("");
+  }
+
+  function handleAddToCart() {
+    if (!activeProduct) return;
+    const chosenSize =
+      activeProduct.sizes[sizeIdx] ?? { label: "Padrão", delta: 0 };
+    const unitPrice = activeProduct.basePrice + chosenSize.delta;
+    const trimmedNote = itemNote.trim();
+    const customization = activeProduct.customizable
+      ? {
+          massa: selectedMassa || MASSAS[0],
+          recheio: selectedRecheio || RECHEIOS[0],
+          ...(trimmedNote ? { tema: trimmedNote } : {}),
+        }
+      : trimmedNote
+      ? { tema: trimmedNote }
+      : {};
+
+    setCart((prev) => {
+      const existingIdx = prev.findIndex(
+        (entry) =>
+          entry.productId === activeProduct.id &&
+          entry.sizeLabel === chosenSize.label &&
+          (entry.customization.massa || "") === (customization.massa || "") &&
+          (entry.customization.recheio || "") ===
+            (customization.recheio || "") &&
+          (entry.customization.tema || "") === (customization.tema || "")
+      );
+      if (existingIdx >= 0) {
+        return prev.map((entry, idx) =>
+          idx === existingIdx
+            ? { ...entry, quantity: Math.min(20, entry.quantity + qty) }
+            : entry
+        );
+      }
+      return [
+        ...prev,
+        {
+          cartId: `${activeProduct.id}_${Date.now()}_${Math.random()
+            .toString(36)
+            .slice(2, 6)}`,
+          productId: activeProduct.id,
+          itemName: activeProduct.name,
+          sizeLabel: chosenSize.label,
+          quantity: qty,
+          unitPrice,
+          imageUrl: activeProduct.imageUrl,
+          customization,
+        },
+      ];
+    });
+
+    setSelectedProductId(null);
+    setQty(1);
+    setSizeIdx(0);
+    setItemNote("");
+    setCheckoutError(null);
+  }
+
+  function updateCartItemQty(cartId: string, delta: number) {
+    setCart((prev) => {
+      const next = prev
+        .map((item) =>
+          item.cartId === cartId
+            ? { ...item, quantity: item.quantity + delta }
+            : item
+        )
+        .filter((item) => item.quantity > 0);
+      if (next.length === 0) {
+        setCartOpen(false);
+      }
+      return next;
+    });
+  }
+
+  function removeCartItem(cartId: string) {
+    setCart((prev) => {
+      const next = prev.filter((item) => item.cartId !== cartId);
+      if (next.length === 0) {
+        setCartOpen(false);
+      }
+      return next;
+    });
+  }
+
+  async function handleCheckoutSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (cart.length === 0) return;
+
+    const cleanName = customerName.trim();
+    const cleanPhoneVal = customerPhone.trim();
+    const cleanAddress = address.trim();
+
+    if (!testGuided && cleanName.length < 2) {
+      setCheckoutError("Informe seu nome para enviar o pedido.");
+      return;
+    }
+    if (!testGuided && cleanPhoneVal.replace(/\D/g, "").length < 8) {
+      setCheckoutError("Informe um WhatsApp válido com DDD.");
+      return;
+    }
+    if (!testGuided && deliveryType === "entrega" && cleanAddress.length < 4) {
+      setCheckoutError("Informe o endereço completo para entrega.");
+      return;
+    }
+    if (isDateFull && !testGuided) {
+      setCheckoutError("Esta data está com a agenda cheia. Escolha outro dia.");
+      return;
+    }
+
+    setCheckoutError(null);
+
+    const itemNotes = cart
+      .map((c) => c.customization.tema?.trim())
+      .filter(Boolean)
+      .join(" · ");
+    const combinedNotes = [checkoutNotes.trim(), itemNotes]
+      .filter(Boolean)
+      .join(" · ");
+
+    if (testGuided) {
+      const created = sandbox.addSimulatedOrder({
+        customerName: cleanName || "Clara Mendes",
+        customerPhone: cleanPhoneVal || "(11) 98765-4321",
+        deliveryDate,
+        deliveryTime,
+        deliveryType,
+        address: deliveryType === "entrega" ? cleanAddress : "",
+        totalAmount: cartTotal,
+        notes: combinedNotes,
+        items: cart.map((c) => ({
+          id: `sim_item_${c.cartId}`,
+          productId: c.productId,
+          itemName: c.itemName,
+          sizeLabel: c.sizeLabel,
+          quantity: c.quantity,
+          unitPrice: c.unitPrice,
+          customization: c.customization,
+        })),
+      });
+      setCart([]);
+      setCartOpen(false);
+      setTestGuided(false);
+      router.push(`/painel?simulated=${encodeURIComponent(created.code)}`);
+      return;
+    }
+
+    setSubmittingOrder(true);
+    try {
+      const res = await fetch(`/api/catalog/${apiSlug}/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: cleanName,
+          phone: cleanPhoneVal,
+          deliveryDate,
+          deliveryTime,
+          deliveryType,
+          address: deliveryType === "entrega" ? cleanAddress : "",
+          notes: combinedNotes,
+          customTenantName: effectiveName,
+          items: cart.map((c) => ({
+            productId: c.productId,
+            itemName: c.itemName,
+            sizeLabel: c.sizeLabel,
+            quantity: c.quantity,
+            unitPrice: c.unitPrice,
+            customization: c.customization,
+          })),
+        }),
+      });
+      const payload = (await res.json()) as {
+        error?: string;
+        order?: { id: string; code: string };
+        whatsappMessage?: string;
+        whatsappUrl?: string;
+      };
+      if (!res.ok || !payload.order) {
+        setCheckoutError(
+          payload.error || "Não foi possível enviar seu pedido agora."
+        );
+        return;
+      }
+
+      setLocalOccupancyBump((prev) => ({
+        ...prev,
+        [deliveryDate]: (prev[deliveryDate] || 0) + 1,
+      }));
+      setCart([]);
+      setCartOpen(false);
+      setClientConfirmation({
+        orderCode: payload.order.code,
+        orderId: payload.order.id,
+        whatsappMessage: payload.whatsappMessage || "",
+        whatsappUrl: payload.whatsappUrl || "",
+      });
+    } catch {
+      setCheckoutError("Erro de conexão ao enviar pedido. Tente novamente.");
+    } finally {
+      setSubmittingOrder(false);
+    }
+  }
 
   return (
     <div style={tenantThemeVars} className="min-h-screen flex flex-col paper-grain">
@@ -256,7 +553,11 @@ export function PublicCatalog({
       </div>
 
       {/* Main Storefront */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 pt-5 pb-14 space-y-7 overflow-x-clip">
+      <main
+        className={`flex-1 max-w-4xl w-full mx-auto px-4 pt-5 space-y-7 overflow-x-clip ${
+          cart.length > 0 ? "pb-28" : "pb-14"
+        }`}
+      >
         {initialNotice && (
           <div className="badge-orcamento rounded-2xl px-4 py-3 text-xs font-bold">
             {initialNotice}
@@ -333,7 +634,10 @@ export function PublicCatalog({
               const active = category === cat;
               const href =
                 cat === "Todos" ? catalogHref() : catalogHref({ cat });
-              return (
+              const qtyInCart = cart
+              .filter((c) => c.productId === p.id)
+              .reduce((sum, c) => sum + c.quantity, 0);
+            return (
                 <Link
                   key={cat}
                   href={href}
@@ -364,6 +668,9 @@ export function PublicCatalog({
               category !== "Todos"
                 ? catalogHref({ cat: category, product: p.id })
                 : catalogHref({ product: p.id });
+            const qtyInCart = cart
+              .filter((c) => c.productId === p.id)
+              .reduce((sum, c) => sum + c.quantity, 0);
             return (
               <RevealOnScroll
                 key={p.id}
@@ -383,6 +690,11 @@ export function PublicCatalog({
                     <span className="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-full bg-[var(--surface)]/92 backdrop-blur-xs border border-[var(--border-warm)] editorial-index text-[var(--ink)]">
                       {p.category}
                     </span>
+                    {qtyInCart > 0 && (
+                      <span className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-full bg-[var(--brand)] text-white text-[11px] font-bold tabular-nums shadow-xs">
+                        {qtyInCart} na sacola
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
@@ -415,10 +727,13 @@ export function PublicCatalog({
                     </div>
                     <Link
                       href={productHref}
-                      onClick={() => setSelectedProductId(p.id)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        openProductConfigurator(p);
+                      }}
                       className="group/cta btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                     >
-                      <span>{p.customizable ? "Montar pedido" : "Encomendar"}</span>
+                      <span>{p.customizable ? "Montar pedido" : "Adicionar"}</span>
                       <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
                     </Link>
                   </div>
@@ -443,35 +758,15 @@ export function PublicCatalog({
 
       <OvenSpectrumBand compact accentColor={activePalette.accent} />
 
-      {/* Modal 1: Product Order Builder (BottomSheetModal + Sticky CTA + Stepper) */}
+      {/* Modal 1: Product Configurator -> Adicionar à sacola */}
       {activeProduct && (
         <BottomSheetModal
           title={activeProduct.name}
-          subtitle={
-            testGuided
-              ? "Simulação guiada (30s) · Confira e envie o pedido de teste"
-              : activeProduct.category
-          }
-          closeHref={testGuided ? catalogHref() : closeProductHref}
+          subtitle={activeProduct.category}
           onClose={() => {
             setSelectedProductId(null);
-            setTestGuided(false);
           }}
-          maxWidth="xl"
-          formProps={
-            testGuided
-              ? undefined
-              : {
-                  action: "/api/actions",
-                  method: "POST",
-                  hiddenInputs: {
-                    intent: "catalog_direct_order",
-                    slug: apiSlug,
-                    productId: activeProduct.id,
-                    qty: String(qty),
-                  },
-                }
-          }
+          maxWidth="lg"
           footer={
             <div className="flex items-center justify-between gap-3">
               {/* Stepper tátil 44x44 */}
@@ -500,53 +795,11 @@ export function PublicCatalog({
               </div>
 
               <button
-                type={testGuided ? "button" : "submit"}
-                disabled={isDateFull && !testGuided}
-                onClick={() => {
-                  if (!testGuided) return;
-                  const chosenSize =
-                    activeProduct.sizes[sizeIdx] ?? {
-                      label: "Padrão",
-                      delta: 0,
-                    };
-                  const created = sandbox.addSimulatedOrder({
-                    customerName: customerName.trim() || "Clara Mendes",
-                    customerPhone: customerPhone.trim() || "(11) 98765-4321",
-                    deliveryDate,
-                    deliveryTime,
-                    deliveryType,
-                    address: deliveryType === "entrega" ? address : "",
-                    totalAmount: currentTotal,
-                    notes: tema.trim(),
-                    items: [
-                      {
-                        id: `sim_item_${Date.now()}`,
-                        productId: activeProduct.id,
-                        itemName: activeProduct.name,
-                        sizeLabel: chosenSize.label,
-                        quantity: qty,
-                        unitPrice: activeProduct.basePrice + chosenSize.delta,
-                        customization: activeProduct.customizable
-                          ? {
-                              massa: MASSAS[0],
-                              recheio: RECHEIOS[0],
-                              tema: tema.trim(),
-                            }
-                          : { tema: tema.trim() },
-                      },
-                    ],
-                  });
-                  setSelectedProductId(null);
-                  setTestGuided(false);
-                  router.push(
-                    `/painel?simulated=${encodeURIComponent(created.code)}`
-                  );
-                }}
+                type="button"
+                onClick={handleAddToCart}
                 className="btn-brand flex-1 sm:flex-initial px-5 min-h-[44px] rounded-[10px] text-xs sm:text-sm font-bold cursor-pointer tabular-nums whitespace-nowrap"
               >
-                {testGuided
-                  ? `Confirmar pedido de teste · ${formatBRL(currentTotal)}`
-                  : `Enviar pedido · ${formatBRL(currentTotal)}`}
+                Adicionar à sacola · {formatBRL(currentItemTotal)}
               </button>
             </div>
           }
@@ -603,7 +856,8 @@ export function PublicCatalog({
                 </label>
                 <CustomSelect
                   name="massa"
-                  defaultValue={MASSAS[0]}
+                  value={selectedMassa}
+                  onChange={setSelectedMassa}
                   ariaLabel="Massa"
                   options={MASSAS.map((m) => ({ value: m, label: m }))}
                 />
@@ -614,7 +868,8 @@ export function PublicCatalog({
                 </label>
                 <CustomSelect
                   name="recheio"
-                  defaultValue={RECHEIOS[0]}
+                  value={selectedRecheio}
+                  onChange={setSelectedRecheio}
                   ariaLabel="Recheio"
                   options={RECHEIOS.map((r) => ({ value: r, label: r }))}
                 />
@@ -625,14 +880,14 @@ export function PublicCatalog({
           <div>
             <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
               {activeProduct.customizable
-                ? "Tema, frase no bolo ou alergias"
-                : "Sabores preferidos ou observações"}
+                ? "Tema, frase no bolo ou alergias deste item"
+                : "Sabores preferidos ou observações deste item"}
             </label>
             <input
               type="text"
-              name="tema"
-              value={tema}
-              onChange={(e) => setTema(e.target.value)}
+              name="itemNote"
+              value={itemNote}
+              onChange={(e) => setItemNote(e.target.value)}
               placeholder={
                 activeProduct.customizable
                   ? 'Ex.: Tons pastéis, escrever "Parabéns Clara!"'
@@ -640,20 +895,166 @@ export function PublicCatalog({
               }
               className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
             />
-            {allergyDetection && (
+            {itemAllergyDetection && (
               <div className="mt-2 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] px-3 py-2 flex items-center gap-2 text-xs font-bold">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>
-                  {allergyDetection.label} — destacaremos na comanda da cozinha!
+                  {itemAllergyDetection.label} — destacaremos na comanda da
+                  cozinha!
                 </span>
               </div>
             )}
           </div>
+        </BottomSheetModal>
+      )}
 
-          {/* Contact & Delivery */}
-          <div className="pt-3 border-t border-[var(--border-warm)] space-y-3">
+      {/* Barra flutuante fixa da sacola multi-itens */}
+      {cart.length > 0 && !activeProduct && !cartOpen && !activeConfirmation && (
+        <div className="fixed bottom-0 inset-x-0 z-40 px-4 pt-3 safe-pb-floating bg-gradient-to-t from-[var(--bg-page)] via-[var(--bg-page)]/95 to-transparent pointer-events-none">
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className="pointer-events-auto max-w-4xl mx-auto w-full min-h-[52px] rounded-[12px] btn-brand px-4 flex items-center justify-between gap-3 shadow-[0_12px_28px_-8px_rgba(26,24,22,0.35)] cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold">
+              <ShoppingBag className="w-4 h-4 shrink-0" />
+              <span>
+                Ver sacola ({cartItemCount}{" "}
+                {cartItemCount === 1 ? "item" : "itens"})
+              </span>
+            </span>
+            <span className="text-sm font-bold tabular-nums whitespace-nowrap">
+              {formatBRL(cartSubtotal)}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Modal 2: Checkout da Sacola Multi-Itens */}
+      {cartOpen && cart.length > 0 && (
+        <BottomSheetModal
+          title={testGuided ? "Simulação guiada · Sua sacola" : "Sua sacola"}
+          subtitle={`${cartItemCount} ${
+            cartItemCount === 1 ? "item" : "itens"
+          } · ${effectiveName}`}
+          onClose={() => {
+            setCartOpen(false);
+          }}
+          maxWidth="xl"
+          footer={
+            <div className="space-y-2">
+              {checkoutError && (
+                <p className="text-xs font-bold text-[#991B1B] bg-[#FEE2E2] border border-[#FCA5A5] rounded-xl px-3 py-2">
+                  {checkoutError}
+                </p>
+              )}
+              <button
+                type="submit"
+                form="confeita-bag-checkout-form"
+                disabled={submittingOrder || (isDateFull && !testGuided)}
+                className="btn-brand w-full min-h-[48px] rounded-[10px] text-xs sm:text-sm font-bold cursor-pointer tabular-nums flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                <span>
+                  {submittingOrder
+                    ? "Enviando pedido..."
+                    : testGuided
+                    ? `Confirmar pedido de teste · ${formatBRL(cartTotal)}`
+                    : `Enviar pedido · ${formatBRL(cartTotal)}`}
+                </span>
+              </button>
+            </div>
+          }
+        >
+          {/* Lista de itens da sacola */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-[var(--ink-soft)]">
+                1. Itens escolhidos
+              </p>
+              <button
+                type="button"
+                onClick={() => setCartOpen(false)}
+                className="text-xs font-bold text-[var(--brand)] hover:underline min-h-[36px] px-2 cursor-pointer inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Adicionar outro item</span>
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {cart.map((item) => {
+                const details = [
+                  item.sizeLabel,
+                  item.customization.massa,
+                  item.customization.recheio,
+                  item.customization.tema,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <div
+                    key={item.cartId}
+                    className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-page)] p-3 flex items-center gap-3"
+                  >
+                    <img
+                      src={item.imageUrl}
+                      alt={item.itemName}
+                      className="w-12 h-12 rounded-xl object-cover shrink-0 ring-1 ring-black/5"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs sm:text-sm font-bold text-[var(--ink)] truncate">
+                        {item.itemName}
+                      </p>
+                      <p className="text-[11px] text-[var(--ink-soft)] line-clamp-2">
+                        {details}
+                      </p>
+                      <p className="text-xs font-bold tabular-nums text-[var(--ink)] mt-0.5">
+                        {formatBRL(item.unitPrice * item.quantity)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => updateCartItemQty(item.cartId, -1)}
+                        aria-label={`Diminuir ${item.itemName}`}
+                        className="btn-ghost w-9 h-9 rounded-full inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="w-6 text-center text-xs font-bold tabular-nums">
+                        {item.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateCartItemQty(item.cartId, 1)}
+                        aria-label={`Aumentar ${item.itemName}`}
+                        className="btn-ghost w-9 h-9 rounded-full inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeCartItem(item.cartId)}
+                        aria-label={`Remover ${item.itemName}`}
+                        className="w-9 h-9 rounded-full text-[var(--ink-muted)] hover:text-[#991B1B] hover:bg-[#FEE2E2] inline-flex items-center justify-center cursor-pointer transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Bloco único de entrega, data e dados da cliente */}
+          <form
+            id="confeita-bag-checkout-form"
+            onSubmit={handleCheckoutSubmit}
+            className="pt-3 border-t border-[var(--border-warm)] space-y-3"
+          >
             <p className="text-xs font-bold text-[var(--ink-soft)]">
-              2. Seus dados e data desejada
+              2. Seus dados, data e recebimento
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <input
@@ -661,7 +1062,7 @@ export function PublicCatalog({
                 name="customerName"
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
-                required
+                required={!testGuided}
                 placeholder="Seu nome"
                 className="sm:col-span-5 input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
               />
@@ -670,7 +1071,7 @@ export function PublicCatalog({
                 name="phone"
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
-                required
+                required={!testGuided}
                 placeholder="Seu WhatsApp (11) 99999-9999"
                 className="sm:col-span-7 input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
               />
@@ -692,7 +1093,11 @@ export function PublicCatalog({
                 <label className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">
                   Horário (24h)
                 </label>
-                <PtBrTimeField name="deliveryTime" value={deliveryTime} onChange={setDeliveryTime} />
+                <PtBrTimeField
+                  name="deliveryTime"
+                  value={deliveryTime}
+                  onChange={setDeliveryTime}
+                />
               </div>
               <div className="sm:col-span-5">
                 <label className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">
@@ -719,12 +1124,17 @@ export function PublicCatalog({
             <OvenThermometer
               used={dateOccupancy}
               limit={effectiveDailyLimit}
-              dateLabel={deliveryDate === initialToday ? "Hoje" : deliveryDate.split("-").reverse().slice(0, 2).join("/")}
+              dateLabel={
+                deliveryDate === initialToday
+                  ? "Hoje"
+                  : deliveryDate.split("-").reverse().slice(0, 2).join("/")
+              }
               compact
             />
             {isDateFull && !testGuided && (
               <div className="rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] p-3 text-xs font-bold">
-                Agenda cheia neste dia — escolha outra data para garantir sua vaga.
+                Agenda cheia neste dia — escolha outra data para garantir sua
+                vaga.
               </div>
             )}
 
@@ -733,7 +1143,9 @@ export function PublicCatalog({
               className="collapse-row"
               data-open={deliveryType === "entrega" ? "true" : "false"}
               aria-hidden={deliveryType !== "entrega"}
-              style={{ gridTemplateRows: deliveryType === "entrega" ? "1fr" : "0fr" }}
+              style={{
+                gridTemplateRows: deliveryType === "entrega" ? "1fr" : "0fr",
+              }}
             >
               <div className="overflow-hidden min-h-0">
                 <div className="pb-0.5">
@@ -745,7 +1157,7 @@ export function PublicCatalog({
                     name="address"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    required={deliveryType === "entrega"}
+                    required={deliveryType === "entrega" && !testGuided}
                     disabled={deliveryType !== "entrega"}
                     tabIndex={deliveryType === "entrega" ? 0 : -1}
                     placeholder="Rua, número, complemento e bairro"
@@ -753,17 +1165,65 @@ export function PublicCatalog({
                   />
                 </div>
               </div>
-            </div>          </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                Observações gerais ou alergias
+              </label>
+              <input
+                type="text"
+                name="checkoutNotes"
+                value={checkoutNotes}
+                onChange={(e) => setCheckoutNotes(e.target.value)}
+                placeholder="Ex.: Intolerância à lactose, embalagem para presente..."
+                className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
+              />
+              {checkoutAllergy && (
+                <div className="mt-2 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] px-3 py-2 flex items-center gap-2 text-xs font-bold">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>
+                    {checkoutAllergy.label} — destacaremos na comanda da
+                    cozinha!
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Resumo total e sinal 50% Pix */}
+            <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-3.5 space-y-1.5 text-xs">
+              <div className="flex items-center justify-between text-[var(--ink-soft)] tabular-nums">
+                <span>Subtotal ({cartItemCount} {cartItemCount === 1 ? "item" : "itens"})</span>
+                <span>{formatBRL(cartSubtotal)}</span>
+              </div>
+              {deliveryType === "entrega" && (
+                <div className="flex items-center justify-between text-[var(--ink-soft)] tabular-nums">
+                  <span>Taxa de entrega</span>
+                  <span>{formatBRL(cartDeliveryFee)}</span>
+                </div>
+              )}
+              <div className="pt-1.5 border-t border-[var(--border-warm)] flex items-center justify-between font-bold text-sm text-[var(--ink)] tabular-nums">
+                <span>Total estimado</span>
+                <span>{formatBRL(cartTotal)}</span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] font-bold text-[var(--brand)] tabular-nums">
+                <span>Sinal de 50% no Pix para confirmar</span>
+                <span>{formatBRL(cartHalfDeposit)}</span>
+              </div>
+            </div>
+          </form>
         </BottomSheetModal>
       )}
 
-      {/* Modal 2: SSR Order Confirmation */}
-      {initialConfirmation && (
+      {/* Modal 3: Confirmação do Pedido (SSR ou Sacola) */}
+      {activeConfirmation && (
         <BottomSheetModal
-          title={`Pedido ${initialConfirmation.orderCode} registrado!`}
-          subtitle={`Salvo em Orçamento da ${tenant.name} e pronto para enviar no WhatsApp.`}
-          closeHref={catalogHref()}
-          onClose={() => {}}
+          title={`Pedido ${activeConfirmation.orderCode} registrado!`}
+          subtitle={`Salvo em Orçamento da ${effectiveName} e pronto para enviar no WhatsApp.`}
+          closeHref={initialConfirmation ? catalogHref() : undefined}
+          onClose={() => {
+            setClientConfirmation(null);
+          }}
           maxWidth="lg"
           headerExtra={
             <div className="w-10 h-10 rounded-full inline-flex items-center justify-center badge-pronto">
@@ -793,7 +1253,7 @@ export function PublicCatalog({
                   )}
                 </button>
                 <a
-                  href={initialConfirmation.whatsappUrl}
+                  href={activeConfirmation.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-zap px-4 min-h-[42px] rounded-[10px] text-xs font-bold flex items-center gap-1.5"
@@ -804,7 +1264,7 @@ export function PublicCatalog({
                 </a>
               </div>
               <Link
-                href={`/painel?tab=orders&order=${initialConfirmation.orderId}`}
+                href={`/painel?tab=orders&order=${activeConfirmation.orderId}`}
                 className="btn-brand px-4 min-h-[42px] rounded-[10px] text-xs font-bold inline-flex items-center"
               >
                 Ver no painel
@@ -813,7 +1273,7 @@ export function PublicCatalog({
           }
         >
           <pre className="text-xs whitespace-pre-wrap font-sans p-3.5 rounded-2xl surface-subtle max-h-60 overflow-y-auto leading-relaxed">
-            {initialConfirmation.whatsappMessage}
+            {activeConfirmation.whatsappMessage}
           </pre>
         </BottomSheetModal>
       )}

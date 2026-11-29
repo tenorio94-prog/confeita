@@ -12,6 +12,7 @@ const publicCheckoutSchema = z.object({
   deliveryType: z.enum(["retirada", "entrega"]),
   address: z.string().optional().default(""),
   notes: z.string().optional().default(""),
+  customTenantName: z.string().optional(),
   items: z
     .array(
       z.object({
@@ -125,6 +126,9 @@ export async function POST(
     const createdOrder = { ...createdOrderBase, items: createdItems };
 
     const tenantDTO = serializeTenant(tenant);
+    if (d.customTenantName && d.customTenantName.trim()) {
+      tenantDTO.name = d.customTenantName.trim().slice(0, 60);
+    }
     const whatsappMessage = buildCatalogCheckoutMessage({
       tenant: tenantDTO,
       customerName: d.customerName.trim(),
