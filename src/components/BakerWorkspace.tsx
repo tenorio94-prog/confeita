@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -39,7 +39,13 @@ import {
 } from "./WhatsAppPreviewSheet";
 import { useAtelierSandbox } from "@/hooks/useAtelierSandbox";
 import { detectAllergyAlert } from "@/lib/allergy";
-import { PALETTE_LIST } from "@/lib/atelier-sandbox";
+import {
+  ATELIER_PALETTES,
+  buildSharePreviewWhatsAppUrl,
+  buildStorefrontHref,
+  PALETTE_LIST,
+  paletteFromHex,
+} from "@/lib/atelier-sandbox";
 import {
   addDaysISO,
   cleanPhone,
@@ -246,6 +252,78 @@ export function BakerWorkspace({
   const [stampedOrderIds, setStampedOrderIds] = useState<
     Record<string, boolean>
   >({});
+  const [testedWhatsAppStep, setTestedWhatsAppStep] = useState(false);
+  const [stampedDepositStep, setStampedDepositStep] = useState(false);
+  const [thermometerPulseDate, setThermometerPulseDate] = useState<string | null>(
+    null
+  );
+  const simulatedMobileCardRef = useRef<HTMLElement | null>(null);
+  const hasScrolledToSimulatedRef = useRef(false);
+  const hasPulsedThermometerRef = useRef(false);
+
+  const currentPaletteKey = sandbox.hydrated
+    ? sandbox.palette
+    : paletteFromHex(tenant.primaryColor);
+  const activePaletteName = ATELIER_PALETTES[currentPaletteKey].name;
+  const storefrontHref = sandbox.hydrated
+    ? buildStorefrontHref(tenant.slug, tenant.name, currentPaletteKey)
+    : `/${tenant.slug}`;
+
+  const simulatedOrder = useMemo(
+    () =>
+      celebrationCode
+        ? orders.find((o) => o.code === celebrationCode) || null
+        : null,
+    [celebrationCode, orders]
+  );
+
+  const simulatedDepositDone =
+    stampedDepositStep ||
+    Boolean(
+      simulatedOrder &&
+        simulatedOrder.depositPaid >=
+          Math.round(simulatedOrder.totalAmount * 0.5)
+    );
+  const completedAtLeastOneStep = testedWhatsAppStep || simulatedDepositDone;
+
+  useEffect(() => {
+    if (!celebrationCode || !simulatedOrder || !sandbox.hydrated) return;
+
+    if (!hasPulsedThermometerRef.current) {
+      hasPulsedThermometerRef.current = true;
+      const targetDate = simulatedOrder.deliveryDate;
+      const startTimer = window.setTimeout(() => {
+        setThermometerPulseDate(targetDate);
+      }, 80);
+      const clearTimer = window.setTimeout(() => {
+        setThermometerPulseDate((cur) => (cur === targetDate ? null : cur));
+      }, 4080);
+
+      let scrollTimer: number | undefined;
+      if (
+        !hasScrolledToSimulatedRef.current &&
+        typeof window !== "undefined" &&
+        window.innerWidth < 768
+      ) {
+        hasScrolledToSimulatedRef.current = true;
+        const reduce = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+        scrollTimer = window.setTimeout(() => {
+          simulatedMobileCardRef.current?.scrollIntoView({
+            behavior: reduce ? "auto" : "smooth",
+            block: "center",
+          });
+        }, 320);
+      }
+
+      return () => {
+        window.clearTimeout(startTimer);
+        window.clearTimeout(clearTimer);
+        if (scrollTimer !== undefined) window.clearTimeout(scrollTimer);
+      };
+    }
+  }, [celebrationCode, simulatedOrder, sandbox.hydrated]);
 
   function patchAnyOrder(
     order: WorkspaceOrder,
@@ -427,8 +505,8 @@ export function BakerWorkspace({
   function handleCopyStorefrontLink() {
     const url =
       typeof window !== "undefined"
-        ? `${window.location.origin}/${tenant.slug}`
-        : `https://confeita.app/${tenant.slug}`;
+        ? `${window.location.origin}${storefrontHref}`
+        : `https://confeita.app${storefrontHref}`;
     navigator.clipboard?.writeText(url).then(() => {
       setCopiedSlug(true);
       setNotice("Link do catálogo copiado!");
@@ -692,7 +770,7 @@ export function BakerWorkspace({
                 )}
               </button>
               <Link
-                href={`/${tenant.slug}`}
+                href={storefrontHref}
                 className="btn-tonal min-h-[36px] px-2 rounded-[10px] text-xs font-bold flex items-center justify-center gap-1"
               >
                 <span>Vitrine</span>
@@ -710,7 +788,7 @@ export function BakerWorkspace({
         </Link>
         <div className="flex items-center gap-2">
           <Link
-            href={`/${tenant.slug}`}
+            href={storefrontHref}
             className="btn-ghost px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold flex items-center gap-1.5"
           >
             <Store className="w-3.5 h-3.5 text-[var(--brand)]" />
@@ -730,37 +808,118 @@ export function BakerWorkspace({
       {/* ==================== MAIN WORKSPACE ==================== */}
       <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-5 sm:py-8 safe-pb-main">
         <InstallAppBanner />
-        {/* Celebration Banner pós-simulação 30s */}
+        {/* Celebration Banner pós-simulação 30s — Mini-checklist interativo de 2 cliques */}
         {celebrationCode && (
-          <div className="mb-5 rounded-2xl bg-[#E6F3EC] border border-[#B6DEC9] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#1F5B40]">
-            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-              <Check className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
-              <p className="font-semibold leading-relaxed">
-                Pedido <strong className="tabular-nums">{celebrationCode}</strong>{" "}
-                na sua agenda — 1 vaga descontada e mensagem de Pix 50% pronta.
-                Quer guardar o link{" "}
-                <strong className="whitespace-nowrap">
-                  confeita.app/{tenant.slug}
-                </strong>
-                ?
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setReserveModalOpen(true)}
-                className="btn-brand px-4 min-h-[44px] sm:min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer whitespace-nowrap"
-              >
-                {sandbox.reservedContact ? "Link reservado ✓" : "Reservar meu link"}
-              </button>
+          <div className="mb-5 rounded-2xl bg-[#E6F3EC] border border-[#B6DEC9] px-4 py-3.5 space-y-3 text-xs text-[#1F5B40]">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                <Check className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
+                <p className="font-semibold leading-relaxed">
+                  Pedido{" "}
+                  <strong className="tabular-nums">{celebrationCode}</strong>{" "}
+                  entrou na agenda — teste os 2 cliques abaixo para sentir o
+                  ritmo da cozinha:
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setCelebrationCode(null)}
-                className="px-3 min-h-[44px] sm:min-h-[36px] rounded-[10px] text-xs font-bold text-[#1F5B40] hover:bg-white/60 cursor-pointer"
+                className="px-2.5 min-h-[36px] rounded-[10px] text-xs font-bold text-[#1F5B40] hover:bg-white/60 cursor-pointer shrink-0"
               >
                 Fechar
               </button>
             </div>
+
+            {simulatedOrder && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTestedWhatsAppStep(true);
+                    setWhatsAppSheet({
+                      orderId: simulatedOrder.id,
+                      mode: "charge_deposit",
+                    });
+                  }}
+                  className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
+                    testedWhatsAppStep
+                      ? "bg-white text-[#1F5B40] border border-[#B6DEC9]"
+                      : "bg-white text-[#1A1816] border border-[#B6DEC9] hover:bg-[#FAF6F0]"
+                  }`}
+                >
+                  {testedWhatsAppStep ? (
+                    <Check className="w-3.5 h-3.5 text-[#1F5B40]" />
+                  ) : (
+                    <MessageCircle className="w-3.5 h-3.5 text-[#1F5B40]" />
+                  )}
+                  <span>
+                    {testedWhatsAppStep
+                      ? "Cobrança Pix testada"
+                      : "Testar cobrança Pix 50%"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={simulatedDepositDone}
+                  onClick={() => {
+                    if (typeof navigator !== "undefined" && navigator.vibrate) {
+                      navigator.vibrate(15);
+                    }
+                    const halfAmount = Math.round(
+                      simulatedOrder.totalAmount * 0.5
+                    );
+                    patchAnyOrder(
+                      simulatedOrder,
+                      {
+                        depositPaid: halfAmount,
+                        ...(simulatedOrder.status === "orcamento"
+                          ? { status: "confirmado" }
+                          : {}),
+                      },
+                      true
+                    );
+                    setStampedDepositStep(true);
+                  }}
+                  className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+                    simulatedDepositDone
+                      ? "bg-white text-[#1F5B40] border border-[#B6DEC9] cursor-default"
+                      : "bg-white text-[#1A1816] border border-[#B6DEC9] hover:bg-[#FAF6F0] cursor-pointer"
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5 text-[#1F5B40]" />
+                  <span>
+                    {simulatedDepositDone
+                      ? "Sinal pago carimbado"
+                      : "Carimbar sinal pago"}
+                  </span>
+                </button>
+
+                {completedAtLeastOneStep ? (
+                  <button
+                    type="button"
+                    onClick={() => setReserveModalOpen(true)}
+                    className="btn-brand px-4 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shadow-xs"
+                  >
+                    <span>
+                      {sandbox.reservedContact
+                        ? "Link garantido ✓"
+                        : "Garantir meu link grátis"}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setReserveModalOpen(true)}
+                    className="px-2 min-h-[44px] sm:min-h-[38px] text-xs font-semibold text-[#1F5B40] underline underline-offset-2 hover:text-[#143E2B] cursor-pointer inline-flex items-center whitespace-nowrap"
+                  >
+                    {sandbox.reservedContact
+                      ? "Link garantido ✓"
+                      : "Garantir meu link grátis"}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -920,11 +1079,12 @@ export function BakerWorkspace({
                   )}
                 </div>
 
-                <div className="grid grid-cols-7 gap-1 sm:gap-2">
+                <div className="grid grid-cols-7 gap-1 sm:gap-2 overflow-visible pt-1">
                   {next7Days.map((iso) => {
                     const dayOrders = ordersByDate[iso] || [];
                     const isSel = selectedAgendaDate === iso;
                     const isToday = iso === tISO;
+                    const isPulsingSlot = thermometerPulseDate === iso;
                     const pct = Math.min(
                       100,
                       Math.round(
@@ -950,14 +1110,21 @@ export function BakerWorkspace({
                         onClick={() =>
                           setSelectedAgendaDate(isSel ? null : iso)
                         }
-                        className={`block rounded-2xl p-2 sm:p-3 text-center transition-[background-color,border-color,transform] duration-150 ease-out cursor-pointer border ${
-                          isSel
+                        className={`relative block rounded-2xl p-2 sm:p-3 text-center transition-[background-color,border-color,box-shadow,transform] duration-300 ease-out cursor-pointer border ${
+                          isPulsingSlot
+                            ? "border-[var(--brand)] bg-[var(--brand-soft)] ring-2 ring-[var(--brand)]/45 shadow-sm"
+                            : isSel
                             ? "border-[var(--brand)] bg-[var(--brand-soft)] shadow-xs"
                             : isToday
                             ? "border-[var(--border-warm)] bg-[var(--surface)] shadow-xs"
                             : "border-transparent hover:bg-[var(--surface)]/80"
                         }`}
                       >
+                        {isPulsingSlot && (
+                          <span className="slot-bump-animate absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 px-1.5 py-0.5 rounded-full bg-[var(--brand)] text-white text-[9px] sm:text-[10px] font-bold whitespace-nowrap shadow-xs">
+                            +1 vaga
+                          </span>
+                        )}
                         <div className="text-[11px] sm:text-xs font-semibold truncate text-[var(--ink-muted)]">
                           {isToday ? (
                             <span className="text-[var(--ink)] font-bold">Hoje</span>
@@ -982,7 +1149,13 @@ export function BakerWorkspace({
                             />
                           )}
                         </div>
-                        <div className="mt-1 text-[11px] font-bold tabular-nums text-[var(--ink-soft)]">
+                        <div
+                          className={`mt-1 text-[11px] font-bold tabular-nums ${
+                            isPulsingSlot
+                              ? "text-[var(--brand)] slot-bump-animate"
+                              : "text-[var(--ink-soft)]"
+                          }`}
+                        >
                           {dayOrders.length}/{tenant.dailyOrderLimit}
                         </div>
                         <div className="mt-1.5 w-full h-1 rounded-full overflow-hidden bg-[var(--border-warm)]">
@@ -1136,11 +1309,24 @@ export function BakerWorkspace({
                                 const justStamped = Boolean(
                                   stampedOrderIds[order.id]
                                 );
+                                const isSimulatedTarget = Boolean(
+                                  celebrationCode &&
+                                    order.code === celebrationCode
+                                );
 
                                 return (
                                   <article
                                     key={order.id}
-                                    className="surface-card rounded-2xl overflow-hidden"
+                                    ref={
+                                      isSimulatedTarget
+                                        ? simulatedMobileCardRef
+                                        : undefined
+                                    }
+                                    className={`surface-card rounded-2xl overflow-hidden transition-shadow duration-200 ${
+                                      isSimulatedTarget
+                                        ? "ring-2 ring-[var(--brand)] ring-offset-2 ring-offset-[var(--bg-page)]"
+                                        : ""
+                                    }`}
                                   >
                                     {allergy && (
                                       <div className="bg-[#FEE2E2] border-b border-[#FCA5A5] text-[#991B1B] px-4 py-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em]">
@@ -1273,6 +1459,9 @@ export function BakerWorkspace({
                       );
                       const half = Math.round(order.totalAmount * 0.5);
                       const isPaid = order.depositPaid >= half;
+                      const isSimulatedTarget = Boolean(
+                        celebrationCode && order.code === celebrationCode
+                      );
                       const orderHref = buildPainelHref({
                         tab: "agenda",
                         filter: agendaFilter,
@@ -1283,8 +1472,12 @@ export function BakerWorkspace({
                       return (
                         <div
                           key={order.id}
-                          className={`hover:bg-[var(--bg-page)]/60 transition-[background-color,opacity] duration-150 ${
+                          className={`hover:bg-[var(--bg-page)]/60 transition-[background-color,opacity,box-shadow] duration-150 ${
                             order.status === "entregue" ? "opacity-65 hover:opacity-100" : ""
+                          } ${
+                            isSimulatedTarget
+                              ? "ring-2 ring-inset ring-[var(--brand)] bg-[var(--brand-soft)]/35"
+                              : ""
                           }`}
                         >
                           {allergy && (
@@ -1366,19 +1559,37 @@ export function BakerWorkspace({
                           </Link>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            {order.status === "orcamento" && (
+                            {order.status === "orcamento" ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (order.code === celebrationCode) {
+                                    setTestedWhatsAppStep(true);
+                                  }
+                                  setWhatsAppSheet({
+                                    orderId: order.id,
+                                    mode: "charge_deposit",
+                                  });
+                                }}
+                                className="btn-brand px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                <span>Cobrar 50%</span>
+                              </button>
+                            ) : (order.status === "confirmado" ||
+                                order.status === "producao") && (
                               <button
                                 type="button"
                                 onClick={() =>
                                   setWhatsAppSheet({
                                     orderId: order.id,
-                                    mode: "charge_deposit",
+                                    mode: "notify_ready",
                                   })
                                 }
-                                className="btn-brand px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+                                className="btn-tonal px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                               >
                                 <MessageCircle className="w-3.5 h-3.5" />
-                                <span>Cobrar 50%</span>
+                                <span>WhatsApp</span>
                               </button>
                             )}
                             <Link
@@ -2458,7 +2669,7 @@ export function BakerWorkspace({
                 </div>
                 <div className="flex items-center gap-2">
                   <Link
-                    href={`/${tenant.slug}`}
+                    href={storefrontHref}
                     className="btn-ghost px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
                   >
                     Ver catálogo
@@ -2839,7 +3050,10 @@ export function BakerWorkspace({
               mode={whatsAppSheet.mode}
               justStamped={Boolean(stampedOrderIds[target.id])}
               onClose={() => setWhatsAppSheet(null)}
-              onMarkDepositPaid={(amount) =>
+              onMarkDepositPaid={(amount) => {
+                if (target.code === celebrationCode) {
+                  setStampedDepositStep(true);
+                }
                 patchAnyOrder(
                   target,
                   {
@@ -2849,8 +3063,8 @@ export function BakerWorkspace({
                       : {}),
                   },
                   true
-                )
-              }
+                );
+              }}
               onMarkReady={() => patchAnyOrder(target, { status: "pronto" })}
             />
           );
@@ -2858,18 +3072,28 @@ export function BakerWorkspace({
 
       {reserveModalOpen && (
         <BottomSheetModal
-          title={`Reservar confeita.app/${tenant.slug}`}
-          subtitle="Pré-reserva gratuita para guardar seu link personalizado e receber aviso da abertura."
+          title={`Garantir confeita.app/${tenant.slug}`}
+          subtitle="Guardamos seu link personalizado sem custo e mandamos pronto no seu WhatsApp."
           onClose={() => setReserveModalOpen(false)}
           maxWidth="md"
           footer={
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={() => setReserveModalOpen(false)}
-                className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+                onClick={() => {
+                  if (typeof window === "undefined") return;
+                  const url = buildSharePreviewWhatsAppUrl(
+                    window.location.origin,
+                    tenant.slug,
+                    tenant.name,
+                    currentPaletteKey
+                  );
+                  window.open(url, "_blank", "noopener,noreferrer");
+                }}
+                className="btn-ghost px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
-                Cancelar
+                <MessageCircle className="w-3.5 h-3.5 text-[#1F5B40]" />
+                <span>Mandar minha prévia no WhatsApp</span>
               </button>
               <button
                 type="button"
@@ -2879,12 +3103,12 @@ export function BakerWorkspace({
                   );
                   setReserveModalOpen(false);
                   setNotice(
-                    `Link confeita.app/${tenant.slug} pré-reservado no seu navegador!`
+                    `Link confeita.app/${tenant.slug} garantido no seu navegador!`
                   );
                 }}
                 className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
               >
-                Confirmar pré-reserva
+                Garantir meu link grátis
               </button>
             </div>
           }
@@ -2911,6 +3135,15 @@ export function BakerWorkspace({
                 placeholder="(11) 99999-9999 ou voce@atelie.com"
                 className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
               />
+              <p className="text-[11px] text-[#5C554E] mt-2 leading-relaxed">
+                Guardamos{" "}
+                <strong className="text-[#1A1816]">
+                  confeita.app/{tenant.slug}
+                </strong>{" "}
+                na paleta{" "}
+                <strong className="text-[#1A1816]">{activePaletteName}</strong>.
+                Mandamos o link pronto no seu WhatsApp.
+              </p>
             </div>
           </div>
         </BottomSheetModal>

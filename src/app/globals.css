@@ -572,6 +572,15 @@ body {
 .paid-stamp-animate {
   animation: paidStampSlam 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+@keyframes slotBumpPop {
+  0% { opacity: 0; transform: translateY(4px) scale(0.9); }
+  60% { opacity: 1; transform: translateY(-1px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.slot-bump-animate {
+  animation: slotBumpPop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -591,6 +600,7 @@ body {
   .marquee-track { animation: none !important; transform: none !important; }
   .stamp-spin-slow { animation: none !important; transform: rotate(-6deg) !important; }
   .paid-stamp-animate { animation: none !important; transform: rotate(-4deg) !important; opacity: 1 !important; }
+  .slot-bump-animate { animation: none !important; transform: none !important; opacity: 1 !important; }
 }
 .tabular-nums {
   font-variant-numeric: tabular-nums;

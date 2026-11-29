@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { detectAllergyAlert } from "@/lib/allergy";
 import {
-  buildOrderUpdateMessage,
   cleanPhone,
   formatBRL,
   formatDateBR,
@@ -26,6 +25,10 @@ import type { CustomerDTO, OrderDTO, TenantDTO } from "@/lib/types";
 import { AtelierStamp, TicketNotchDivider } from "./ui/AtelierArt";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { StatusBadge } from "./ui/StatusBadge";
+import {
+  composeWhatsAppMessage,
+  type MessageTone,
+} from "./WhatsAppPreviewSheet";
 
 interface OrderDetailModalProps {
   order: OrderDTO & { isSimulated?: boolean };
@@ -53,13 +56,22 @@ export function OrderDetailModal({
   const [copied, setCopied] = useState(false);
   const [advancingStatus, setAdvancingStatus] = useState<string | null>(null);
   const [justStamped, setJustStamped] = useState(false);
+  const [waTone, setWaTone] = useState<MessageTone>("carinhoso");
 
   const st = getStatusMeta(order.status);
   const balance = getOrderBalance(order);
   const halfAmount = Math.round(order.totalAmount * 0.5);
   const isDepositPaid = order.depositPaid >= halfAmount;
   const allergy = detectAllergyAlert(`${order.notes} ${customer.notes}`);
-  const waMsg = buildOrderUpdateMessage(order, customer.name, tenant);
+  const waSheetMode =
+    order.status === "orcamento" ? "charge_deposit" : "notify_ready";
+  const waMsg = composeWhatsAppMessage(
+    waSheetMode,
+    waTone,
+    order,
+    customer.name,
+    tenant
+  );
   const waHref = `https://wa.me/${cleanPhone(customer.phone)}?text=${encodeURIComponent(
     waMsg
   )}`;
@@ -397,20 +409,38 @@ export function OrderDetailModal({
       </div>
 
       {/* WhatsApp Message Helper */}
-      <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 space-y-2.5">
+      <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold text-[var(--ink-muted)]">
             Mensagem pronta para WhatsApp ({st.label})
           </span>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-grid grid-cols-2 p-1 rounded-xl bg-[#F3ECE2] border border-[#E8E0D5]">
+            {(
+              [
+                { id: "carinhoso", label: "Carinhoso" },
+                { id: "direto", label: "Direto" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setWaTone(item.id)}
+                className={`px-3 min-h-[36px] rounded-lg text-xs font-bold cursor-pointer transition-all duration-150 ${
+                  waTone === item.id
+                    ? "bg-white text-[#1A1816] shadow-xs"
+                    : "text-[#5C554E] hover:text-[#1A1816]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
             {onOpenWhatsAppSheet && (
               <button
                 type="button"
-                onClick={() =>
-                  onOpenWhatsAppSheet(
-                    order.status === "orcamento" ? "charge_deposit" : "notify_ready"
-                  )
-                }
+                onClick={() => onOpenWhatsAppSheet(waSheetMode)}
                 className="btn-tonal px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
               >
                 Editar mensagem
@@ -444,7 +474,6 @@ export function OrderDetailModal({
               <MessageCircle className="w-3.5 h-3.5" />
               <span>Abrir no WhatsApp</span>
             </a>
-          </div>
         </div>
         <pre className="text-xs whitespace-pre-wrap font-sans p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border-warm)] text-[var(--ink-soft)] leading-relaxed">
           {waMsg}

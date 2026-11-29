@@ -12,9 +12,9 @@ import type { CustomerDTO, OrderDTO, TenantDTO } from "@/lib/types";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 
 export type WhatsAppSheetMode = "charge_deposit" | "notify_ready";
-type MessageTone = "carinhoso" | "direto";
+export type MessageTone = "carinhoso" | "direto";
 
-function composeMessage(
+export function composeWhatsAppMessage(
   mode: WhatsAppSheetMode,
   tone: MessageTone,
   order: OrderDTO,
@@ -100,7 +100,7 @@ export function WhatsAppPreviewSheet({
 }: WhatsAppPreviewSheetProps) {
   const [tone, setTone] = useState<MessageTone>("carinhoso");
   const [message, setMessage] = useState(() =>
-    composeMessage(mode, "carinhoso", order, customer.name, tenant)
+    composeWhatsAppMessage(mode, "carinhoso", order, customer.name, tenant)
   );
   const [copied, setCopied] = useState(false);
 
@@ -109,7 +109,9 @@ export function WhatsAppPreviewSheet({
 
   function handleToneChange(nextTone: MessageTone) {
     setTone(nextTone);
-    setMessage(composeMessage(mode, nextTone, order, customer.name, tenant));
+    setMessage(
+      composeWhatsAppMessage(mode, nextTone, order, customer.name, tenant)
+    );
   }
 
   const waHref = `https://wa.me/${cleanPhone(

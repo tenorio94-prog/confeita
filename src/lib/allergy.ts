@@ -1,5 +1,29 @@
-const ALLERGY_REGEX =
-  /lactose|glúten|gluten|amendoim|castanha|nozes|ovo|aplv|soja|alergia|intolerân/i;
+const ALLERGY_RULES: ReadonlyArray<{ regex: RegExp; label: string }> = [
+  {
+    regex: /(lactose|aplv|intolerancia a leite|sem leite|lacteo)/i,
+    label: "ALERTA · SEM LACTOSE",
+  },
+  {
+    regex: /(gluten|celiac)/i,
+    label: "ALERTA · SEM GLÚTEN",
+  },
+  {
+    regex: /(amendoim|castanha|nozes|avela|oleaginosa|amendoa)/i,
+    label: "ALERTA · OLEAGINOSAS",
+  },
+  {
+    regex: /(\bovo\b|\bovos\b|sem ovo)/i,
+    label: "ALERTA · SEM OVO",
+  },
+  {
+    regex: /(soja)/i,
+    label: "ALERTA · SEM SOJA",
+  },
+  {
+    regex: /(alergia|intoleran|restricao)/i,
+    label: "ALERTA · RESTRIÇÃO ALIMENTAR",
+  },
+];
 
 export interface AllergyDetection {
   label: string;
@@ -8,34 +32,18 @@ export interface AllergyDetection {
 
 /**
  * Detecta restrições alimentares e alergias nas observações da comanda.
- * Retorna o rótulo para a fita vermelha fixa de alerta.
+ * Avalia regras específicas antes do fallback genérico, normalizando acentos.
  */
 export function detectAllergyAlert(text: string): AllergyDetection | null {
   if (!text) return null;
-  const match = text.match(ALLERGY_REGEX);
-  if (!match) return null;
+  const normalized = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-  const term = match[0].toLowerCase();
-  if (term.includes("lactose")) {
-    return { label: "ALERTA · SEM LACTOSE", matchedTerm: match[0] };
+  for (const rule of ALLERGY_RULES) {
+    const match = normalized.match(rule.regex);
+    if (match) {
+      return { label: rule.label, matchedTerm: match[0] };
+    }
   }
-  if (term.includes("aplv")) {
-    return { label: "ALERTA · APLV", matchedTerm: match[0] };
-  }
-  if (term.includes("glúten") || term.includes("gluten")) {
-    return { label: "ALERTA · SEM GLÚTEN", matchedTerm: match[0] };
-  }
-  if (term.includes("amendoim")) {
-    return { label: "ALERTA · ALERGIA A AMENDOIM", matchedTerm: match[0] };
-  }
-  if (term.includes("castanha") || term.includes("nozes")) {
-    return { label: "ALERTA · SEM OLEAGINOSAS", matchedTerm: match[0] };
-  }
-  if (term === "ovo") {
-    return { label: "ALERTA · SEM OVO", matchedTerm: match[0] };
-  }
-  if (term === "soja") {
-    return { label: "ALERTA · SEM SOJA", matchedTerm: match[0] };
-  }
-  return { label: "ALERTA · RESTRIÇÃO ALIMENTAR", matchedTerm: match[0] };
+
+  return null;
 }

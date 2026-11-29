@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Clock, ExternalLink, Sparkles } from "lucide-react";
+import { ArrowRight, Clock, ExternalLink, MessageCircle } from "lucide-react";
 import { useAtelierSandbox } from "@/hooks/useAtelierSandbox";
 import {
+  buildSharePreviewWhatsAppUrl,
+  buildStorefrontHref,
   DEFAULT_ATELIER_NAME,
   PALETTE_LIST,
 } from "@/lib/atelier-sandbox";
@@ -41,15 +43,23 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
     setPalette,
   } = useAtelierSandbox();
 
-  const querySuffix = `?atelier=${encodeURIComponent(
-    atelierName.trim() || DEFAULT_ATELIER_NAME
-  )}&palette=${palette}`;
-  const testHref = `/${demoSlug}?teste=1&atelier=${encodeURIComponent(
-    atelierName.trim() || DEFAULT_ATELIER_NAME
-  )}&palette=${palette}`;
-  const liveHref = `/${demoSlug}${querySuffix}`;
-
   const displayName = atelierName.trim() || DEFAULT_ATELIER_NAME;
+  const targetSlug = slug || demoSlug;
+  const testHref = buildStorefrontHref(targetSlug, displayName, palette, {
+    teste: "1",
+  });
+  const liveHref = buildStorefrontHref(targetSlug, displayName, palette);
+
+  function handleSharePreview() {
+    if (typeof window === "undefined") return;
+    const url = buildSharePreviewWhatsAppUrl(
+      window.location.origin,
+      targetSlug,
+      displayName,
+      palette
+    );
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -152,27 +162,18 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
           </div>
         </div>
 
-        {/* CTAs + Microcopy anti-ansiedade */}
+        {/* Único CTA primário de destaque + Microcopy anti-ansiedade */}
         <div
           style={{ "--delay": "240ms" } as React.CSSProperties}
           className="hero-reveal space-y-2.5"
         >
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href={testHref}
-              className="group/cta btn-brand px-6 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center gap-2"
-            >
-              <span>Receber um pedido de teste</span>
-              <ArrowRight className="w-4 h-4 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
-            </Link>
-            <Link
-              href={liveHref}
-              className="btn-ghost px-5 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center gap-2"
-            >
-              <span>Abrir minha vitrine ao vivo</span>
-              <ExternalLink className="w-3.5 h-3.5 text-[var(--brand)]" />
-            </Link>
-          </div>
+          <Link
+            href={testHref}
+            className="group/cta btn-brand w-full sm:w-auto px-6 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center justify-center gap-2"
+          >
+            <span>Simular 1 pedido no meu ateliê</span>
+            <ArrowRight className="w-4 h-4 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
+          </Link>
           <p className="text-xs text-[#5C554E]">
             Sem cadastro agora · Já vem com cardápio de exemplo · Sua cliente não
             precisa baixar nada
@@ -194,19 +195,21 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
         />
 
         <div className="relative z-10 max-w-[372px] mx-auto w-full rounded-[34px] border border-[#E8E0D5] bg-white p-2.5 shadow-[0_20px_50px_-14px_rgba(26,24,22,0.16)]">
-          {/* Notch / Barra de URL viva */}
-          <div className="rounded-t-[26px] bg-[#FAF6F0] border-b border-[#E8E0D5] px-4 py-2.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-[#E8E0D5]" />
-              <span className="w-2 h-2 rounded-full bg-[#E8E0D5]" />
+          {/* Notch / Barra de URL viva + link discreto Abrir ↗ */}
+          <div className="rounded-t-[26px] bg-[#FAF6F0] border-b border-[#E8E0D5] px-3.5 py-2 flex items-center justify-between gap-2">
+            <div className="px-2.5 py-1 rounded-full bg-white border border-[#E8E0D5] text-[11px] font-semibold text-[#5C554E] tabular-nums truncate min-w-0 flex-1">
+              confeita.app/{targetSlug}
             </div>
-            <div className="px-3 py-1 rounded-full bg-white border border-[#E8E0D5] text-[11px] font-semibold text-[#5C554E] tabular-nums truncate max-w-[230px]">
-              confeita.app/{slug}
-            </div>
-            <Sparkles
-              className="w-3.5 h-3.5 shrink-0 transition-colors duration-200"
+            <Link
+              href={liveHref}
+              title="Abrir minha vitrine ao vivo"
+              aria-label="Abrir minha vitrine ao vivo"
               style={{ color: activePalette.accent }}
-            />
+              className="px-2 min-h-[36px] rounded-lg text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 hover:bg-white transition-colors"
+            >
+              <span>Abrir</span>
+              <ExternalLink className="w-3 h-3" />
+            </Link>
           </div>
 
           {/* Cabeçalho da vitrine no celular */}
@@ -234,7 +237,7 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
             </p>
           </div>
 
-          {/* 3 itens clássicos */}
+          {/* 3 itens clássicos + botão discreto de compartilhar prévia */}
           <div className="p-3 space-y-2.5 bg-white rounded-b-[26px]">
             {PREVIEW_ITEMS.map((item) => (
               <div
@@ -262,14 +265,14 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
               </div>
             ))}
 
-            <Link
-              href={testHref}
-              style={{ backgroundColor: activePalette.accent }}
-              className="mt-1 w-full min-h-[44px] rounded-[10px] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-opacity hover:opacity-95"
+            <button
+              type="button"
+              onClick={handleSharePreview}
+              className="btn-ghost mt-1 w-full min-h-[44px] rounded-[10px] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <span>Simular pedido nessa vitrine</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+              <MessageCircle className="w-3.5 h-3.5 text-[#1F5B40]" />
+              <span>Mandar minha prévia no WhatsApp</span>
+            </button>
           </div>
         </div>
       </div>

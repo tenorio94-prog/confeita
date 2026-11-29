@@ -1,24 +1,75 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicCatalog } from "@/components/PublicCatalog";
+import {
+  ATELIER_PALETTES,
+  humanizeSlug,
+  isPaletteKey,
+  type PaletteKey,
+} from "@/lib/atelier-sandbox";
 import { buildCatalogCheckoutMessage, cleanPhone, todayISO } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-import { getPublicCatalogData, serializeOrder } from "@/lib/tenant";
+import { getPublicCatalogDataOrDemo, serializeOrder } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
+function resolveCatalogIdentity(
+  slug: string,
+  baseName: string,
+  basePrimaryColor: string,
+  isVirtualSlug: boolean,
+  query?: { atelier?: string; palette?: string }
+): {
+  urlAtelier: string | null;
+  urlPalette: PaletteKey | null;
+  resolvedName: string;
+  resolvedPrimaryColor: string;
+} {
+  const rawAtelier = query?.atelier?.trim();
+  const urlAtelier = rawAtelier ? rawAtelier.slice(0, 60) : null;
+  const urlPalette = isPaletteKey(query?.palette) ? query.palette : null;
+
+  const resolvedName =
+    urlAtelier || (isVirtualSlug ? humanizeSlug(slug) : baseName);
+  const resolvedPrimaryColor = urlPalette
+    ? ATELIER_PALETTES[urlPalette].accent
+    : basePrimaryColor;
+
+  return {
+    urlAtelier,
+    urlPalette,
+    resolvedName,
+    resolvedPrimaryColor,
+  };
+}
+
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ atelier?: string; palette?: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
-  const data = await getPublicCatalogData(slug);
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  if (slug.includes(".") || slug.startsWith("_")) {
+    return { title: "Confeitaria não encontrada — Confeita" };
+  }
+
+  const data = await getPublicCatalogDataOrDemo(slug);
   if (!data) {
     return { title: "Confeitaria não encontrada — Confeita" };
   }
+
+  const { resolvedName } = resolveCatalogIdentity(
+    slug,
+    data.tenant.name,
+    data.tenant.primaryColor,
+    data.isVirtualSlug,
+    query
+  );
+
   return {
-    title: `${data.tenant.name} — Catálogo de Encomendas | Confeita`,
+    title: `${resolvedName} — Catálogo de Encomendas | Confeita`,
     description: data.tenant.bio,
   };
 }
@@ -34,14 +85,34 @@ export default async function PublicCatalogPage({
     confirmed?: string;
     notice?: string;
     teste?: string;
+    atelier?: string;
+    palette?: string;
   }>;
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const data = await getPublicCatalogData(slug);
+  if (slug.includes(".") || slug.startsWith("_")) {
+    notFound();
+  }
 
+  const data = await getPublicCatalogDataOrDemo(slug);
   if (!data) {
     notFound();
   }
+
+  const { urlAtelier, urlPalette, resolvedName, resolvedPrimaryColor } =
+    resolveCatalogIdentity(
+      slug,
+      data.tenant.name,
+      data.tenant.primaryColor,
+      data.isVirtualSlug,
+      query
+    );
+
+  const resolvedTenant = {
+    ...data.tenant,
+    name: resolvedName,
+    primaryColor: resolvedPrimaryColor,
+  };
 
   let initialConfirmation: {
     orderCode: string;
@@ -58,7 +129,7 @@ export default async function PublicCatalogPage({
     if (confirmedOrder) {
       const dto = serializeOrder(confirmedOrder);
       const msg = buildCatalogCheckoutMessage({
-        tenant: data.tenant,
+        tenant: resolvedTenant,
         customerName: confirmedOrder.customer.name,
         phone: confirmedOrder.customer.phone,
         deliveryDate: dto.deliveryDate,
@@ -82,7 +153,7 @@ export default async function PublicCatalogPage({
         orderId: dto.id,
         whatsappMessage: msg,
         whatsappUrl: `https://wa.me/${cleanPhone(
-          data.tenant.whatsapp
+          resolvedTenant.whatsapp
         )}?text=${encodeURIComponent(msg)}`,
       };
     }
@@ -90,7 +161,7 @@ export default async function PublicCatalogPage({
 
   return (
     <PublicCatalog
-      tenant={data.tenant}
+      tenant={resolvedTenant}
       products={data.products}
       occupancy={data.occupancy}
       initialToday={todayISO()}
@@ -99,6 +170,10 @@ export default async function PublicCatalogPage({
       initialConfirmation={initialConfirmation}
       initialNotice={query.notice || null}
       initialTestMode={query.teste === "1"}
+      dbTenantSlug={data.dbTenantSlug}
+      requestedSlug={slug}
+      urlAtelier={urlAtelier}
+      urlPalette={urlPalette}
     />
   );
 }

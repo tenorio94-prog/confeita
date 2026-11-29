@@ -224,3 +224,31 @@ export async function getPublicCatalogData(slug: string) {
     occupancy,
   };
 }
+
+export async function getPublicCatalogDataOrDemo(slug: string) {
+  const exact = await getPublicCatalogData(slug);
+  if (exact) {
+    return {
+      ...exact,
+      isVirtualSlug: false,
+      dbTenantSlug: exact.tenant.slug,
+    };
+  }
+
+  const demoTenant = await getActiveTenant();
+  const demo = await getPublicCatalogData(demoTenant.slug);
+  if (!demo) {
+    return null;
+  }
+
+  return {
+    tenant: {
+      ...demo.tenant,
+      slug,
+    },
+    products: demo.products,
+    occupancy: demo.occupancy,
+    isVirtualSlug: true,
+    dbTenantSlug: demo.tenant.slug,
+  };
+}

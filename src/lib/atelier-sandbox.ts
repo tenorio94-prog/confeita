@@ -70,6 +70,78 @@ export function slugifyAtelierName(name: string): string {
   return cleaned || "doceria-marina";
 }
 
+const SLUG_ACCENT_MAP: Record<string, string> = {
+  atelie: "Ateliê",
+  confeitaria: "Confeitaria",
+  doceria: "Doceria",
+  patisserie: "Pâtisserie",
+  acucar: "Açúcar",
+  cacau: "Cacau",
+  baunilha: "Baunilha",
+  cafe: "Café",
+  chocolateria: "Chocolateria",
+  delicia: "Delícia",
+  delicias: "Delícias",
+  paes: "Pães",
+  pao: "Pão",
+  maca: "Maçã",
+};
+
+const LOWER_PREPOSITIONS = new Set(["da", "de", "do", "das", "dos", "e"]);
+
+export function humanizeSlug(slug: string): string {
+  const parts = (slug || "")
+    .trim()
+    .toLowerCase()
+    .split("-")
+    .filter(Boolean);
+  if (parts.length === 0) return DEFAULT_ATELIER_NAME;
+
+  return parts
+    .map((word, index) => {
+      if (SLUG_ACCENT_MAP[word]) return SLUG_ACCENT_MAP[word];
+      if (index > 0 && LOWER_PREPOSITIONS.has(word)) return word;
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .join(" ");
+}
+
+export function buildStorefrontHref(
+  slug: string,
+  atelierName: string,
+  palette: PaletteKey,
+  extra?: Record<string, string | undefined>
+): string {
+  const cleanSlug = slugifyAtelierName(slug || atelierName);
+  const cleanName = (atelierName || "").trim() || humanizeSlug(cleanSlug);
+  const params = new URLSearchParams();
+  params.set("atelier", cleanName);
+  params.set("palette", palette);
+
+  if (extra) {
+    for (const [k, v] of Object.entries(extra)) {
+      if (v !== undefined && v !== "") {
+        params.set(k, v);
+      }
+    }
+  }
+
+  return `/${cleanSlug}?${params.toString()}`;
+}
+
+export function buildSharePreviewWhatsAppUrl(
+  origin: string,
+  slug: string,
+  atelierName: string,
+  palette: PaletteKey
+): string {
+  const cleanOrigin = (origin || "https://confeita.app").replace(/\/$/, "");
+  const href = buildStorefrontHref(slug, atelierName, palette);
+  const url = `${cleanOrigin}${href}`;
+  const text = `Olha como ficou a vitrine de encomendas do meu ateliê no Confeita: ${url}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
 export interface SimulatedOrder extends OrderDTO {
   isSimulated: true;
   customerName: string;

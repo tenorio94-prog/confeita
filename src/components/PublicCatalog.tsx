@@ -34,7 +34,12 @@ import { PtBrDateField, PtBrTimeField } from "./ui/PtBrDateTimeFields";
 import { RevealOnScroll } from "./ui/RevealOnScroll";
 import { useAtelierSandbox } from "@/hooks/useAtelierSandbox";
 import { detectAllergyAlert } from "@/lib/allergy";
-import { ATELIER_PALETTES, paletteFromHex } from "@/lib/atelier-sandbox";
+import {
+  ATELIER_PALETTES,
+  buildStorefrontHref,
+  paletteFromHex,
+  type PaletteKey,
+} from "@/lib/atelier-sandbox";
 
 interface PublicCatalogProps {
   tenant: TenantDTO;
@@ -51,6 +56,10 @@ interface PublicCatalogProps {
   } | null;
   initialNotice?: string | null;
   initialTestMode?: boolean;
+  dbTenantSlug?: string;
+  requestedSlug?: string;
+  urlAtelier?: string | null;
+  urlPalette?: PaletteKey | null;
 }
 
 export function PublicCatalog({
@@ -63,6 +72,10 @@ export function PublicCatalog({
   initialConfirmation = null,
   initialNotice = null,
   initialTestMode = false,
+  dbTenantSlug,
+  requestedSlug,
+  urlAtelier = null,
+  urlPalette = null,
 }: PublicCatalogProps) {
   const router = useRouter();
   const sandbox = useAtelierSandbox();
@@ -152,11 +165,30 @@ export function PublicCatalog({
   const dateOccupancy = effectiveOccupancy[deliveryDate] || 0;
   const isDateFull = dateOccupancy >= effectiveDailyLimit;
 
-  const effectiveName = sandbox.hydrated ? sandbox.atelierName : tenant.name;
-  const effectiveSlug = sandbox.hydrated ? sandbox.slug : tenant.slug;
-  const fallbackPalette = ATELIER_PALETTES[paletteFromHex(tenant.primaryColor)];
-  const activePalette = sandbox.hydrated ? sandbox.activePalette : fallbackPalette;
+  const routeSlug = requestedSlug || tenant.slug;
+  const apiSlug = dbTenantSlug || tenant.slug;
+  const matchesSandboxSlug = sandbox.hydrated && sandbox.slug === routeSlug;
+
+  const effectiveName =
+    urlAtelier || (matchesSandboxSlug ? sandbox.atelierName : tenant.name);
+  const effectiveSlug = routeSlug;
+  const fallbackPaletteKey = paletteFromHex(tenant.primaryColor);
+  const effectivePaletteKey: PaletteKey =
+    urlPalette ||
+    (matchesSandboxSlug ? sandbox.palette : fallbackPaletteKey);
+  const activePalette = ATELIER_PALETTES[effectivePaletteKey];
   const allergyDetection = detectAllergyAlert(tema);
+
+  const catalogHref = (extra?: { cat?: string; product?: string }) =>
+    urlAtelier || urlPalette || matchesSandboxSlug
+      ? buildStorefrontHref(routeSlug, effectiveName, effectivePaletteKey, extra)
+      : extra?.cat && extra?.product
+      ? `/${routeSlug}?cat=${encodeURIComponent(extra.cat)}&product=${extra.product}`
+      : extra?.cat
+      ? `/${routeSlug}?cat=${encodeURIComponent(extra.cat)}`
+      : extra?.product
+      ? `/${routeSlug}?product=${extra.product}`
+      : `/${routeSlug}`;
 
   function handleCopyConfirmation() {
     if (!initialConfirmation) return;
@@ -197,9 +229,7 @@ export function PublicCatalog({
   } as React.CSSProperties;
 
   const closeProductHref =
-    category !== "Todos"
-      ? `/${tenant.slug}?cat=${encodeURIComponent(category)}`
-      : `/${tenant.slug}`;
+    category !== "Todos" ? catalogHref({ cat: category }) : catalogHref();
 
   const currentTotal = activeProduct
     ? (activeProduct.basePrice + (activeProduct.sizes[sizeIdx]?.delta ?? 0)) *
@@ -302,9 +332,7 @@ export function PublicCatalog({
             {CATEGORIES.map((cat) => {
               const active = category === cat;
               const href =
-                cat === "Todos"
-                  ? `/${tenant.slug}`
-                  : `/${tenant.slug}?cat=${encodeURIComponent(cat)}`;
+                cat === "Todos" ? catalogHref() : catalogHref({ cat });
               return (
                 <Link
                   key={cat}
@@ -334,8 +362,8 @@ export function PublicCatalog({
             );
             const productHref =
               category !== "Todos"
-                ? `/${tenant.slug}?cat=${encodeURIComponent(category)}&product=${p.id}`
-                : `/${tenant.slug}?product=${p.id}`;
+                ? catalogHref({ cat: category, product: p.id })
+                : catalogHref({ product: p.id });
             return (
               <RevealOnScroll
                 key={p.id}
@@ -424,7 +452,7 @@ export function PublicCatalog({
               ? "Simulação guiada (30s) · Confira e envie o pedido de teste"
               : activeProduct.category
           }
-          closeHref={testGuided ? `/${tenant.slug}` : closeProductHref}
+          closeHref={testGuided ? catalogHref() : closeProductHref}
           onClose={() => {
             setSelectedProductId(null);
             setTestGuided(false);
@@ -438,7 +466,7 @@ export function PublicCatalog({
                   method: "POST",
                   hiddenInputs: {
                     intent: "catalog_direct_order",
-                    slug: tenant.slug,
+                    slug: apiSlug,
                     productId: activeProduct.id,
                     qty: String(qty),
                   },
@@ -734,7 +762,7 @@ export function PublicCatalog({
         <BottomSheetModal
           title={`Pedido ${initialConfirmation.orderCode} registrado!`}
           subtitle={`Salvo em Orçamento da ${tenant.name} e pronto para enviar no WhatsApp.`}
-          closeHref={`/${tenant.slug}`}
+          closeHref={catalogHref()}
           onClose={() => {}}
           maxWidth="lg"
           headerExtra={
