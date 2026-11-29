@@ -137,7 +137,7 @@ async function main() {
         category: "Docinhos",
         description:
           "Caixa rígida presenteável com laço de gorgurão e seleção de 12 brigadeiros gourmet.",
-        imageUrl: "/images/brigadeiros-gourmet.jpg",
+        imageUrl: "/images/caixa-brigadeiros.jpg",
         basePrice: 46,
         customizable: false,
         sortOrder: 6,

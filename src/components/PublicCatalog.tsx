@@ -23,6 +23,7 @@ import {
   addDaysISO,
   CATEGORIES,
   formatBRL,
+  formatBrPhoneInput,
   getHalfDeposit,
   MASSAS,
   RECHEIOS,
@@ -1086,11 +1087,17 @@ export function PublicCatalog({
                     key={item.cartId}
                     className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-page)] p-3 flex items-center gap-3"
                   >
-                    <img
-                      src={item.imageUrl}
-                      alt={item.itemName}
-                      className="w-12 h-12 rounded-xl object-cover shrink-0 ring-1 ring-black/5"
-                    />
+                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#EFE7DC] shrink-0 ring-1 ring-black/5">
+                      <img
+                        src={item.imageUrl || "/images/bolo-artesanal.jpg"}
+                        alt={item.itemName}
+                        width={48}
+                        height={48}
+                        loading="eager"
+                        decoding="sync"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs sm:text-sm font-bold text-[var(--ink)] truncate">
                         {item.itemName}
@@ -1157,10 +1164,19 @@ export function PublicCatalog({
                 className="sm:col-span-5 input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
               />
               <input
-                type="text"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
                 name="phone"
                 value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
+                onChange={(e) =>
+                  setCustomerPhone(formatBrPhoneInput(e.target.value))
+                }
+                onPaste={(e) => {
+                  e.preventDefault();
+                  const pasted = e.clipboardData.getData("text");
+                  setCustomerPhone(formatBrPhoneInput(pasted));
+                }}
                 required={!testGuided}
                 placeholder="Seu WhatsApp (11) 99999-9999"
                 className="sm:col-span-7 input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"

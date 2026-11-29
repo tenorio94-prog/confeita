@@ -61,13 +61,19 @@ export function serializeProduct(p: {
   active: boolean;
   sortOrder: number;
 }): ProductDTO {
+  const resolvedImageUrl =
+    p.name === "Caixa Presente 12 Brigadeiros" &&
+    p.imageUrl === "/images/brigadeiros-gourmet.jpg"
+      ? "/images/caixa-brigadeiros.jpg"
+      : p.imageUrl;
+
   return {
     id: p.id,
     tenantId: p.tenantId,
     name: p.name,
     category: p.category,
     description: p.description,
-    imageUrl: p.imageUrl,
+    imageUrl: resolvedImageUrl,
     basePrice: p.basePrice,
     customizable: p.customizable,
     sizes: safeJsonParse<ProductSizeOption[]>(p.sizesJson, [
