@@ -23,6 +23,7 @@ import {
   RECHEIOS,
 } from "@/lib/format";
 import type { ProductDTO, TenantDTO } from "@/lib/types";
+import { AtelierStamp } from "./ui/AtelierArt";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { CustomSelect } from "./ui/CustomSelect";
 import { OvenSpectrumBand } from "./ui/OvenSpectrumBand";
@@ -210,23 +211,30 @@ export function PublicCatalog({
                   </h1>
                 </div>
               </div>
-              <span className="hidden sm:inline-block editorial-index pb-1">
-                Feito sob encomenda
-              </span>
+              <div className="flex items-center gap-3 shrink-0">
+                <AtelierStamp
+                  variant="circular"
+                  color={tenant.primaryColor}
+                  className="hidden sm:block"
+                />
+              </div>
             </div>
 
             <p className="text-sm sm:text-base text-[var(--ink-soft)] mt-4 max-w-2xl leading-relaxed">
               {tenant.bio}
             </p>
 
-            <div className="mt-5 pt-4 border-t border-[var(--border-warm)] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[var(--ink-soft)]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink)] tabular-nums">
+            <div className="mt-5 pt-4 border-t border-[var(--border-warm)] flex flex-wrap items-center gap-2.5 text-xs text-[var(--ink-soft)]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-semibold text-[var(--ink)] tabular-nums">
                 <Clock className="w-3.5 h-3.5 text-[var(--brand)]" />
-                Encomendas com {tenant.minLeadHours}h de antecedência
+                {tenant.minLeadHours}h de antecedência
               </span>
-              <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-medium tabular-nums">
                 <Truck className="w-3.5 h-3.5 text-[var(--brand)]" />
                 Entrega ({formatBRL(tenant.deliveryFee)}) ou retirada gratuita
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-medium tabular-nums">
+                Sinal de 50% via Pix
               </span>
             </div>
           </div>
@@ -280,23 +288,29 @@ export function PublicCatalog({
                 delay={(idx % 4) * 60}
                 className="surface-card rounded-2xl overflow-hidden flex flex-col hover:-translate-y-0.5 hover:border-[var(--border-input)] hover:shadow-[0_14px_30px_-14px_oklch(0.22_0.02_255_/_16%)] transition-[transform,border-color,box-shadow] duration-200 ease-out group"
               >
-                <div className="img-clip-frame relative aspect-[4/3] w-full overflow-hidden bg-[var(--surface-subtle)]">
-                  <div className="img-clip-media w-full h-full">
-                    <img
-                      src={p.imageUrl}
-                      alt={p.name}
-                      className="w-full h-full object-cover ring-1 ring-black/5 group-hover:scale-[1.035] transition-transform duration-[380ms] ease-out"
-                    />
+                <div className="p-2.5 pb-0">
+                  <div className="img-clip-frame relative aspect-[4/3] w-full rounded-xl overflow-hidden bg-[var(--bg-page)]">
+                    <div className="img-clip-media w-full h-full">
+                      <img
+                        src={p.imageUrl}
+                        alt={p.name}
+                        className="w-full h-full object-cover ring-1 ring-black/5 group-hover:scale-[1.035] transition-transform duration-[380ms] ease-out"
+                      />
+                    </div>
+                    <span className="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-full bg-[var(--surface)]/92 backdrop-blur-xs border border-[var(--border-warm)] editorial-index text-[var(--ink)]">
+                      {p.category}
+                    </span>
                   </div>
                 </div>
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="editorial-index">{p.category}</span>
-                      {p.customizable && (
+                      {p.customizable ? (
                         <span className="font-semibold text-[var(--brand)] text-xs">
-                          Personalize o sabor
+                          Personalize massa e recheio
                         </span>
+                      ) : (
+                        <span className="editorial-index">Pronto para encomenda</span>
                       )}
                     </div>
                     <h2 className="font-display text-xl font-bold mt-1.5">

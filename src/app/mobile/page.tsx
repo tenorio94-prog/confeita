@@ -82,8 +82,8 @@ export default async function MobilePreviewPage({
           </div>
         </div>
 
-        <div className="relative z-10 rounded-[44px] p-3 bg-[#161D2B] shadow-2xl border border-[#354052]">
-          <div className="w-[390px] max-w-[calc(100vw-2.5rem)] h-[780px] max-h-[82vh] rounded-[34px] overflow-hidden bg-[var(--bg-page)] relative">
+        <div className="relative z-10 w-full max-w-[414px] sm:w-auto rounded-[28px] sm:rounded-[44px] p-1.5 sm:p-3 bg-[#161D2B] shadow-2xl border border-[#354052]">
+          <div className="w-full sm:w-[390px] h-[72dvh] sm:h-[780px] sm:max-h-[82vh] rounded-[22px] sm:rounded-[34px] overflow-hidden bg-[var(--bg-page)] relative">
             <iframe
               key={active.src}
               src={active.src}

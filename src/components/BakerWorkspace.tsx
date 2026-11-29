@@ -28,6 +28,7 @@ import { OrderDetailModal } from "./OrderDetailModal";
 import { NewOrderModal } from "./NewOrderModal";
 import { NewCustomerModal } from "./NewCustomerModal";
 import { NewProductModal } from "./NewProductModal";
+import { ClientMonogram, TicketNotchDivider } from "./ui/AtelierArt";
 import { StatusBadge } from "./ui/StatusBadge";
 import {
   addDaysISO,
@@ -1089,10 +1090,10 @@ export function BakerWorkspace({
             <aside className="xl:col-span-4 space-y-5">
               {/* Spotlight Next Delivery (Porcelana limpa com filete Azul Louça) */}
               {nextUpcomingOrder && (
-                <section className="surface-workbench rounded-3xl p-5 sm:p-6 space-y-4">
-                  <div className="flex items-center justify-between text-xs text-[var(--ink-muted)]">
+                <section className="surface-workbench rounded-3xl overflow-hidden p-5 sm:p-6 space-y-4">
+                  <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
                     <span className="font-bold text-[var(--brand)]">
-                      Próxima saída
+                      Comanda · Próxima saída
                     </span>
                     <span className="font-semibold tabular-nums">
                       {nextUpcomingOrder.code}
@@ -1100,7 +1101,7 @@ export function BakerWorkspace({
                   </div>
 
                   <div>
-                    <div className="font-display text-2xl font-bold text-[var(--ink)] tabular-nums">
+                    <div className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink)] tabular-nums">
                       {relativeDayLabel(nextUpcomingOrder.deliveryDate, tISO)}{" "}
                       às {nextUpcomingOrder.deliveryTime}
                     </div>
@@ -1108,6 +1109,8 @@ export function BakerWorkspace({
                       {getCustomer(nextUpcomingOrder.customerId).name}
                     </p>
                   </div>
+
+                  <TicketNotchDivider notchBg="var(--bg-page)" className="-mx-5 sm:-mx-6" />
 
                   <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-3.5 space-y-1 text-xs text-[var(--ink-soft)]">
                     <p className="font-bold text-[var(--ink)]">
@@ -1765,30 +1768,33 @@ export function BakerWorkspace({
                           window.scrollTo({ top: 0 });
                         }
                       }}
-                      className={`w-full text-left py-3 px-3 min-h-[60px] rounded-xl transition-colors cursor-pointer flex items-center justify-between gap-3 ${
+                      className={`w-full text-left py-3 px-3 min-h-[64px] rounded-xl transition-colors cursor-pointer flex items-center justify-between gap-3 border-l-[3px] ${
                         isSel
-                          ? "bg-[var(--brand-soft)]"
-                          : "hover:bg-[var(--bg-page)]"
+                          ? "bg-[var(--tint-porcelain)] border-l-[var(--brand)]"
+                          : "border-l-transparent hover:bg-[var(--bg-page)]"
                       }`}
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold truncate">
-                            {c.name}
-                          </span>
-                          {c.tags.slice(0, 1).map((tag) => (
-                            <span
-                              key={tag}
-                              className="px-2 py-0.5 rounded-full text-xs surface-subtle text-[var(--ink-muted)] whitespace-nowrap"
-                            >
-                              {tag}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <ClientMonogram name={c.name} size="sm" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-bold truncate text-[var(--ink)]">
+                              {c.name}
                             </span>
-                          ))}
+                            {c.tags.slice(0, 1).map((tag) => (
+                              <span
+                                key={tag}
+                                className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--bg-page)] border border-[var(--border-warm)] text-[var(--ink-soft)] whitespace-nowrap"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                          <p className="text-xs text-[var(--ink-muted)] mt-0.5 tabular-nums">
+                            {c.phone} ·{" "}
+                            {pluralize(custOrders.length, "pedido", "pedidos")}
+                          </p>
                         </div>
-                        <p className="text-xs text-[var(--ink-muted)] mt-0.5 tabular-nums">
-                          {c.phone} ·{" "}
-                          {pluralize(custOrders.length, "pedido", "pedidos")}
-                        </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <div className="text-right">
@@ -1826,9 +1832,8 @@ export function BakerWorkspace({
                 <span>Voltar para clientes</span>
               </button>
 
-              <div className="surface-card rounded-2xl p-5 sm:p-6">
-              {!selectedCustomer ? (
-                <div className="py-12 text-center text-xs text-[var(--ink-muted)]">
+                            {!selectedCustomer ? (
+                <div className="surface-card rounded-2xl p-5 sm:p-6 py-12 text-center text-xs text-[var(--ink-muted)]">
                   Selecione um cliente para ver histórico e preferências.
                 </div>
               ) : (
@@ -1841,113 +1846,144 @@ export function BakerWorkspace({
                     );
                   const ltv = custOrders.reduce((s, o) => s + o.totalAmount, 0);
                   const avg = custOrders.length ? ltv / custOrders.length : 0;
+                  const allergyAlert = hasAllergyWarning(c.notes);
                   return (
-                    <div className="space-y-5">
-                      <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--border-warm)]">
-                        <div>
-                          <p className="editorial-index mb-1">Fichário do ateliê</p>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="font-display text-2xl font-bold">
-                              {c.name}
-                            </h2>
-                            {c.tags.map((t) => (
-                              <span
-                                key={t}
-                                className="px-2.5 py-0.5 rounded-full text-xs font-semibold surface-subtle text-[var(--ink-soft)]"
-                              >
-                                {t}
-                              </span>
-                            ))}
+                    <div className="space-y-6">
+                      {/* Cabeçalho branco-porcelana do fichário */}
+                      <div className="surface-card rounded-2xl p-5 sm:p-6 space-y-5">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="flex items-start gap-3.5 min-w-0">
+                            <ClientMonogram name={c.name} size="lg" />
+                            <div className="min-w-0">
+                              <p className="editorial-index mb-1">Fichário do ateliê</p>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h2 className="font-display text-2xl font-bold text-[var(--ink)]">
+                                  {c.name}
+                                </h2>
+                                {c.tags.map((t) => (
+                                  <span
+                                    key={t}
+                                    className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--bg-page)] border border-[var(--border-warm)] text-[var(--ink-soft)]"
+                                  >
+                                    {t}
+                                  </span>
+                                ))}
+                              </div>
+                              <p className="text-xs text-[var(--ink-muted)] mt-1 tabular-nums">
+                                {c.phone}
+                                {c.birthday
+                                  ? ` · Aniversário: ${formatDateBR(c.birthday)}`
+                                  : ""}
+                              </p>
+                              {c.address && (
+                                <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                                  {c.address}
+                                </p>
+                              )}
+                            </div>
                           </div>
-                          <p className="text-xs text-[var(--ink-muted)] mt-1 tabular-nums">
-                            {c.phone}
-                            {c.birthday
-                              ? ` · Aniversário: ${formatDateBR(c.birthday)}`
-                              : ""}
-                          </p>
-                          {c.address && (
-                            <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                              {c.address}
-                            </p>
-                          )}
+                          <div className="flex items-center gap-2">
+                            <a
+                              href={`https://wa.me/${cleanPhone(c.phone)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-zap px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>WhatsApp</span>
+                            </a>
+                            <Link
+                              href={buildPainelHref({
+                                tab: "customers",
+                                customer: c.id,
+                                modal: "new-order",
+                              })}
+                              onClick={() => setActiveModal("new-order")}
+                              className="btn-brand px-4 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
+                            >
+                              + Nova encomenda
+                            </Link>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <a
-                            href={`https://wa.me/${cleanPhone(c.phone)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn-zap px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            <span>WhatsApp</span>
-                          </a>
-                          <Link
-                            href={buildPainelHref({
-                              tab: "customers",
-                              customer: c.id,
-                              modal: "new-order",
-                            })}
-                            onClick={() => setActiveModal("new-order")}
-                            className="btn-brand px-4 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
-                          >
-                            + Nova encomenda
-                          </Link>
-                        </div>
-                      </div>
 
-                      <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-3 gap-3 sm:gap-5 py-2 border-b border-[var(--border-warm)]">
-                        <div>
-                          <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.08em] sm:tracking-[0.12em] font-semibold text-[var(--ink-muted)] whitespace-nowrap">
-                            Encomendas
+                        <div className="rounded-xl bg-[var(--bg-page)] border border-[var(--border-warm)] px-3 sm:px-4 py-3 sm:py-3.5 grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-3 gap-2.5 sm:gap-5">
+                          <div>
+                            <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.06em] sm:tracking-[0.12em] font-semibold text-[var(--ink-muted)] whitespace-nowrap">
+                              Encomendas
+                            </div>
+                            <div className="font-display text-lg sm:text-2xl font-semibold mt-1 tabular-nums leading-tight text-[var(--ink)]">
+                              {custOrders.length}
+                            </div>
                           </div>
-                          <div className="font-display text-xl sm:text-2xl font-semibold mt-1 tabular-nums leading-tight">
-                            {custOrders.length}
+                          <div className="border-l border-[var(--border-warm)] pl-2.5 sm:pl-5 min-w-0">
+                            <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.06em] sm:tracking-[0.12em] font-semibold text-[var(--ink-muted)] whitespace-nowrap">
+                              Total Gasto
+                            </div>
+                            <div className="font-display text-[15px] sm:text-2xl font-semibold mt-1 tabular-nums whitespace-nowrap leading-tight text-[var(--ink)]">
+                              {formatBRL(ltv)}
+                            </div>
+                          </div>
+                          <div className="border-l border-[var(--border-warm)] pl-2.5 sm:pl-5 min-w-0">
+                            <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.06em] sm:tracking-[0.12em] font-semibold text-[var(--ink-muted)] whitespace-nowrap">
+                              Ticket Médio
+                            </div>
+                            <div className="font-display text-[15px] sm:text-2xl font-semibold mt-1 tabular-nums whitespace-nowrap leading-tight text-[var(--ink)]">
+                              {formatBRL(avg)}
+                            </div>
                           </div>
                         </div>
-                        <div className="border-l border-[var(--border-warm)] pl-3 sm:pl-5 min-w-0">
-                          <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.08em] sm:tracking-[0.12em] font-semibold text-[var(--ink-muted)] whitespace-nowrap">
-                            Total Gasto
-                          </div>
-                          <div className="font-display text-[17px] sm:text-2xl font-semibold mt-1 tabular-nums whitespace-nowrap leading-tight">
-                            {formatBRL(ltv)}
-                          </div>
-                        </div>
-                        <div className="border-l border-[var(--border-warm)] pl-3 sm:pl-5 min-w-0">
-                          <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.08em] sm:tracking-[0.12em] font-semibold text-[var(--ink-muted)] whitespace-nowrap">
-                            Ticket Médio
-                          </div>
-                          <div className="font-display text-[17px] sm:text-2xl font-semibold mt-1 tabular-nums whitespace-nowrap leading-tight">
-                            {formatBRL(avg)}
-                          </div>
-                        </div>
-                      </div>
 
-                      <div className="rounded-xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 flex items-stretch gap-3.5">
-                        <span
-                          aria-hidden="true"
-                          className="w-[3px] rounded-full shrink-0"
+                        <div
+                          className="rounded-xl p-4 flex items-stretch gap-3.5 border"
                           style={{
-                            backgroundColor: hasAllergyWarning(c.notes)
-                              ? "var(--danger)"
-                              : "var(--brand)",
+                            backgroundColor: allergyAlert
+                              ? "var(--danger-soft)"
+                              : "var(--tint-butter)",
+                            borderColor: allergyAlert
+                              ? "color-mix(in oklch, var(--danger) 24%, transparent)"
+                              : "var(--border-warm)",
                           }}
-                        />
-                        <div className="min-w-0">
-                          <div className="editorial-index mb-1">
-                            Preferências, alergias e anotações
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="w-[3px] rounded-full shrink-0"
+                            style={{
+                              backgroundColor: allergyAlert
+                                ? "var(--danger)"
+                                : "var(--tint-butter-ink)",
+                            }}
+                          />
+                          <div className="min-w-0">
+                            <div
+                              className="text-[11px] uppercase tracking-[0.14em] font-semibold mb-1"
+                              style={{
+                                color: allergyAlert
+                                  ? "var(--danger)"
+                                  : "var(--tint-butter-ink)",
+                              }}
+                            >
+                              Preferências, alergias e anotações
+                            </div>
+                            <p className="text-xs sm:text-sm text-[var(--ink)] leading-relaxed">
+                              {c.notes || "Sem observações cadastradas."}
+                            </p>
                           </div>
-                          <p className="text-xs sm:text-sm text-[var(--ink)] leading-relaxed">
-                            {c.notes || "Sem observações cadastradas."}
-                          </p>
                         </div>
                       </div>
 
-                      <div>
-                        <h3 className="font-display text-base font-semibold mb-2.5">
-                          Histórico de Encomendas
-                        </h3>
+                      {/* Linha do tempo editorial sobre --bg-page (zero caixotes cinzas) */}
+                      <div className="space-y-3.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <h3 className="font-display text-lg font-bold text-[var(--ink)]">
+                            Histórico de Encomendas
+                          </h3>
+                          <span className="editorial-index tabular-nums">
+                            {pluralize(custOrders.length, "registro", "registros")}
+                          </span>
+                        </div>
+
                         {custOrders.length === 0 ? (
-                          <div className="rounded-2xl bg-[var(--bg-page)] border border-dashed border-[var(--border-warm)] px-5 py-8 text-center space-y-3">
+                          <div className="surface-card rounded-2xl border-dashed px-5 py-8 text-center space-y-3">
                             <p className="editorial-index">00 / Sem histórico</p>
                             <p className="font-display text-base font-semibold text-[var(--ink)]">
                               Nenhuma encomenda registrada ainda para {c.name}.
@@ -1968,52 +2004,63 @@ export function BakerWorkspace({
                             </div>
                           </div>
                         ) : (
-                          <div className="space-y-2.5">
+                          <div className="relative pl-6 sm:pl-7 space-y-3.5">
+                            <span
+                              aria-hidden="true"
+                              className="absolute left-[5px] top-5 bottom-5 w-px bg-[var(--border-warm)]"
+                            />
                             {custOrders.map((o) => {
-                              const st = getStatusMeta(o.status);
+                              const statusColor = getStatusBarColor(o.status);
                               const orderHref = buildPainelHref({
                                 tab: "customers",
                                 customer: c.id,
                                 order: o.id,
                               });
                               return (
+                                <div key={o.id} className="relative">
+                                  <span
+                                    aria-hidden="true"
+                                    className="absolute -left-6 sm:-left-7 top-5 w-3 h-3 rounded-full ring-4 ring-[var(--bg-page)]"
+                                    style={{ backgroundColor: statusColor }}
+                                  />
                                   <Link
-                                  key={o.id}
-                                  href={orderHref}
-                                  onClick={() => setActiveOrderId(o.id)}
-                                  className="surface-subtle rounded-xl p-3.5 min-h-[44px] cursor-pointer hover:border-[var(--border-input)] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-                                >
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
-                                        {o.code}
-                                      </span>
-                                      <StatusBadge status={o.status} />
-                                      <span className="text-xs text-[var(--ink-muted)] tabular-nums whitespace-nowrap">
-                                        {formatDateBR(o.deliveryDate)}
-                                      </span>
-                                    </div>
-                                    <p className="text-xs sm:text-sm font-bold mt-1.5 leading-snug">
-                                      {o.items
-                                        .map((i) => formatOrderItemSummary(i))
-                                        .join(" · ")}
-                                    </p>
-                                    {o.items[0]?.customization?.recheio && (
-                                      <p className="text-xs text-[var(--ink-soft)] truncate mt-0.5">
-                                        Recheio:{" "}
-                                        {o.items[0].customization.recheio}
+                                    href={orderHref}
+                                    onClick={() => setActiveOrderId(o.id)}
+                                    className="group/open surface-card rounded-2xl p-4 sm:p-5 border-l-4 hover:border-[var(--border-input)] transition-[border-color,box-shadow] duration-150 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer"
+                                    style={{ borderLeftColor: statusColor }}
+                                  >
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
+                                          {o.code}
+                                        </span>
+                                        <StatusBadge status={o.status} />
+                                        <span className="text-xs text-[var(--ink-muted)] tabular-nums whitespace-nowrap">
+                                          {formatDateBR(o.deliveryDate)}
+                                        </span>
+                                      </div>
+                                      <p className="text-xs sm:text-sm font-bold mt-1.5 leading-snug text-[var(--ink)]">
+                                        {o.items
+                                          .map((i) => formatOrderItemSummary(i))
+                                          .join(" · ")}
                                       </p>
-                                    )}
-                                  </div>
-                                  <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--border-warm)]">
-                                    <div className="text-sm font-bold tabular-nums whitespace-nowrap">
-                                      {formatBRL(o.totalAmount)}
+                                      {o.items[0]?.customization?.recheio && (
+                                        <p className="text-xs text-[var(--ink-soft)] truncate mt-0.5">
+                                          Recheio: {o.items[0].customization.recheio}
+                                        </p>
+                                      )}
                                     </div>
-                                    <span className="btn-ghost px-3 min-h-[34px] rounded-[10px] text-xs font-bold inline-flex items-center whitespace-nowrap">
-                                      Abrir ficha
-                                    </span>
-                                  </div>
-                                </Link>
+                                    <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--border-warm)]">
+                                      <div className="font-display text-xl sm:text-2xl font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
+                                        {formatBRL(o.totalAmount)}
+                                      </div>
+                                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--brand)] min-h-[44px] sm:min-h-[28px] whitespace-nowrap">
+                                        <span>Abrir ficha</span>
+                                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/open:translate-x-[3px]" />
+                                      </span>
+                                    </div>
+                                  </Link>
+                                </div>
                               );
                             })}
                           </div>
@@ -2023,7 +2070,6 @@ export function BakerWorkspace({
                   );
                 })()
               )}
-              </div>
             </section>
           </div>
         )}
@@ -2078,7 +2124,7 @@ export function BakerWorkspace({
                           <h3 className="text-sm font-bold leading-snug text-[var(--ink)]">
                             {p.name}
                           </h3>
-                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-medium surface-subtle text-[var(--ink-soft)] whitespace-nowrap">
+                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--bg-page)] border border-[var(--border-warm)] text-[var(--ink-soft)] whitespace-nowrap">
                             {p.category}
                           </span>
                           <p className="text-xs text-[var(--ink-muted)] line-clamp-2 mt-1">
@@ -2359,7 +2405,7 @@ export function BakerWorkspace({
       </main>
 
       {/* ==================== MOBILE BOTTOM NAV ==================== */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--surface)]/95 backdrop-blur-md border-t border-[var(--border-warm)] px-2 py-1.5 grid grid-cols-4 gap-1">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--surface)] border-t border-[var(--border-warm)] px-2 py-1.5 grid grid-cols-4 gap-1 shadow-[0_-4px_16px_oklch(0.22_0.02_255_/_5%)]">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -2368,17 +2414,21 @@ export function BakerWorkspace({
               key={item.id}
               href={buildPainelHref({ tab: item.id })}
               onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center justify-center min-h-[46px] py-1 rounded-xl text-xs cursor-pointer ${
+              className={`flex flex-col items-center justify-center min-h-[48px] py-1 rounded-xl text-xs cursor-pointer transition-colors duration-150 ease-out ${
                 isActive
                   ? "text-[var(--ink)] font-bold"
                   : "text-[var(--ink-muted)] font-medium"
               }`}
             >
-              <Icon
-                className={`w-4 h-4 mb-0.5 ${
-                  isActive ? "text-[var(--brand)]" : ""
+              <span
+                className={`px-3.5 py-1 rounded-full mb-0.5 transition-colors duration-150 ease-out ${
+                  isActive
+                    ? "bg-[var(--tint-porcelain)] text-[var(--brand)]"
+                    : "bg-transparent"
                 }`}
-              />
+              >
+                <Icon className="w-4 h-4" />
+              </span>
               <span>{item.shortLabel}</span>
             </Link>
           );

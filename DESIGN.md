@@ -10,13 +10,13 @@ Este documento trava os tokens, direção de arte v4 (evolução com **DNA Mistr
 
 | Papel | Token CSS | Valor OKLCH | Uso |
 | :--- | :--- | :--- | :--- |
-| Papel creme quente | `--bg-page` | `oklch(0.975 0.006 85)` | Fundo principal plano de todas as telas |
-| Areia suave | `--surface-subtle`, `--surface-sidebar` | `oklch(0.946 0.008 82)` | Sidebar, colunas Kanban, trilhos, blocos internos |
-| Branco-leite porcelana | `--surface` | `oklch(0.996 0.003 85)` | Cards elevados, modais, bottom sheets e campos |
+| Papel creme quente | `--bg-page` | `oklch(0.972 0.014 82)` | Fundo principal plano quente de todas as telas |
+| Areia baunilha quente | `--surface-subtle`, `--surface-sidebar` | `oklch(0.948 0.018 78)` | Sidebar, colunas Kanban, faixas secundárias |
+| Branco-porcelana | `--surface` | `oklch(0.997 0.004 85)` | Cards ativos, histórico, modais e campos |
 | Grafite quente principal | `--ink` | `oklch(0.22 0.02 255)` | Títulos, horários, nomes e texto principal (≥ 14:1) |
 | Tinta de apoio | `--ink-soft` | `oklch(0.37 0.02 255)` | Subtítulos, descrições e labels de formulário (≥ 9:1) |
 | Grafite secundário | `--ink-muted` | `oklch(0.49 0.018 255)` | Metadados, placeholders e legendas (≥ 5.5:1) |
-| Borda sutil translúcida | `--border-warm` | `oklch(0.84 0.012 85 / 72%)` | Divisórias `1px` entre seções e cartões |
+| Borda sutil quente | `--border-warm` | `oklch(0.84 0.022 80 / 74%)` | Divisórias `1px` entre seções e cartões |
 | Borda de controle | `--border-input` | `oklch(0.62 0.018 255)` | Campos de formulário e contornos ativos (≥ 3.5:1) |
 | Espresso profundo (Clímax) | `--surface-espresso` | `oklch(0.20 0.018 55)` | Bloco de contraste escuro final da Landing |
 | Papel sobre espresso | `--ink-on-espresso` | `oklch(0.975 0.006 85)` | Tipografia clara de alto contraste sobre espresso |
@@ -32,6 +32,22 @@ Este documento trava os tokens, direção de arte v4 (evolução com **DNA Mistr
 - **Em Produção:** `--info: oklch(0.44 0.075 48)` sobre `--info-soft: oklch(0.945 0.022 60)`
 - **Atraso / Dia cheio / Restrição / Excluir:** `--danger: oklch(0.49 0.175 25)` sobre `--danger-soft: oklch(0.95 0.03 22)`
 - **WhatsApp (exclusivo):** `--zap: oklch(0.50 0.135 152)`, `--zap-hover: oklch(0.43 0.125 152)`
+
+### Tintas Pastel-Quentes de Ateliê (Monogramas, Notas e Destaques)
+- `--tint-butter: oklch(0.955 0.042 86)` (`--tint-butter-ink: oklch(0.36 0.08 72)`)
+- `--tint-pistachio: oklch(0.945 0.036 146)` (`--tint-pistachio-ink: oklch(0.34 0.085 148)`)
+- `--tint-raspberry: oklch(0.948 0.034 10)` (`--tint-raspberry-ink: oklch(0.38 0.12 12)`)
+- `--tint-porcelain: oklch(0.945 0.032 255)` (`--tint-porcelain-ink: oklch(0.36 0.115 262)`)
+- `--tint-peach: oklch(0.95 0.038 52)` (`--tint-peach-ink: oklch(0.38 0.095 45)`)
+
+**Regra de hierarquia de superfície (Obrigatória):** cards de pedidos, histórico e produtos são **branco-porcelana (`--surface`)** sobre **creme-papel (`--bg-page`)** — proibido caixotes cinzas sobre branco.
+
+### Peças Gráficas Autorais (`AtelierArt.tsx`) & v5
+- `AtelierStamp`: carimbo vetorial de ateliê (`circular` no Hero e Vitrine; `rect` `PAGO 100%` / `PRONTO` na Ficha do pedido).
+- `TicketNotchDivider`: divisória picotada com entalhes semicirculares laterais nas comandas.
+- `ClientMonogram`: monograma em `Fraunces Italic` sobre os 5 tons pastel-quentes de ateliê.
+- Landing: faixa tipográfica marquee editorial (pausável no hover, estática em `prefers-reduced-motion`) e bloco cromático em Azul Louça (`--brand`).
+- Clientes: linha do tempo vertical editorial com nós coloridos por status + cards branco-porcelana.
 
 ### Espectro do Forno & Porcelana (Faixa de Assinatura Mistral-inspired)
 6 degraus cromáticos nítidos em OKLCH (zero gradiente borrado):

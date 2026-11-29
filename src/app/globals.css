@@ -8,11 +8,11 @@
   color-scheme: light;
 
   /* Neutros matizados em OKLCH (proibido #000 e cinza chapado) */
-  --bg-page: oklch(0.975 0.006 85);          /* Papel creme quente */
-  --surface: oklch(0.996 0.003 85);          /* Branco-leite porcelana */
-  --surface-subtle: oklch(0.946 0.008 82);   /* Areia suave */
-  --surface-sidebar: oklch(0.946 0.008 82);  /* Areia suave */
-  --border-warm: oklch(0.84 0.012 85 / 72%); /* Borda sutil 1px */
+  --bg-page: oklch(0.972 0.014 82);          /* Papel creme quente vivo */
+  --surface: oklch(0.997 0.004 85);          /* Branco-porcelana nítido */
+  --surface-subtle: oklch(0.948 0.018 78);   /* Areia baunilha quente */
+  --surface-sidebar: oklch(0.948 0.018 78);  /* Areia baunilha quente */
+  --border-warm: oklch(0.84 0.022 80 / 74%); /* Borda sutil quente */
   --border-soft: oklch(0.88 0.01 85 / 65%);
   --border-input: oklch(0.62 0.018 255);     /* Borda controle >= 3.5:1 */
 
@@ -37,7 +37,19 @@
   --info-soft: oklch(0.945 0.022 60);
   --danger: oklch(0.49 0.175 25);            /* Restrição / Dia cheio / Excluir */
   --danger-soft: oklch(0.95 0.03 22);
-  --neutral-soft: oklch(0.946 0.008 82);
+  --neutral-soft: oklch(0.948 0.018 78);
+
+  /* Tintas pastel-quentes de ateliê (WCAG >= 4.5:1 com -ink) */
+  --tint-butter: oklch(0.955 0.042 86);
+  --tint-butter-ink: oklch(0.36 0.08 72);
+  --tint-pistachio: oklch(0.945 0.036 146);
+  --tint-pistachio-ink: oklch(0.34 0.085 148);
+  --tint-raspberry: oklch(0.948 0.034 10);
+  --tint-raspberry-ink: oklch(0.38 0.12 12);
+  --tint-porcelain: oklch(0.945 0.032 255);
+  --tint-porcelain-ink: oklch(0.36 0.115 262);
+  --tint-peach: oklch(0.95 0.038 52);
+  --tint-peach-ink: oklch(0.38 0.095 45);
 
   /* Exclusivo para WhatsApp */
   --zap: oklch(0.50 0.135 152);
@@ -528,6 +540,27 @@ body {
 .badge-pulse {
   animation: statusPulse 180ms ease-out;
 }
+
+@keyframes editorialMarquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: editorialMarquee 32s linear infinite;
+}
+.marquee-wrap:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes stampSpinSlow {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(354deg); }
+}
+.stamp-spin-slow {
+  animation: stampSpinSlow 28s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -544,6 +577,8 @@ body {
   [data-reveal="hidden"] .img-clip-frame { clip-path: none !important; }
   [data-reveal="hidden"] .img-clip-media { transform: none !important; }
   [data-reveal="hidden"] .spectrum-strip { opacity: 1 !important; transform: none !important; }
+  .marquee-track { animation: none !important; transform: none !important; }
+  .stamp-spin-slow { animation: none !important; transform: rotate(-6deg) !important; }
 }
 .tabular-nums {
   font-variant-numeric: tabular-nums;

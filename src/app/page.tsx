@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, CalendarCheck2, Check, MessageCircle, Store } from "lucide-react";
 import { ConfeitaLogo } from "@/components/BrandMark";
+import { AtelierStamp, TicketNotchDivider } from "@/components/ui/AtelierArt";
 import { EditorialStorySection } from "@/components/ui/EditorialStorySection";
 import { HeroParallaxCard } from "@/components/ui/HeroParallaxCard";
 import { OvenSpectrumBand } from "@/components/ui/OvenSpectrumBand";
@@ -166,6 +167,12 @@ export default async function LandingPage() {
                 aria-hidden="true"
                 className="hero-recipe-grid pointer-events-none absolute inset-0 sm:-inset-5 rounded-3xl"
               />
+              <AtelierStamp
+                variant="circular"
+                spin
+                color="var(--brand)"
+                className="hidden sm:block absolute -top-5 -right-4 z-20 pointer-events-none bg-[var(--bg-page)]/90 rounded-full"
+              />
               <div className="relative z-10 rounded-3xl overflow-hidden surface-editorial bg-[var(--surface)]">
                 <div className="relative overflow-hidden hero-img-clip">
                   <img
@@ -176,7 +183,7 @@ export default async function LandingPage() {
                   <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-[oklch(0.22_0.02_255_/_40%)] via-transparent to-transparent" />
                   <div className="hidden sm:flex absolute bottom-4 left-4 right-4 items-end justify-between gap-3">
                     <HeroParallaxCard className="max-w-sm w-full">
-                      <div className="comanda-ticket bg-[var(--surface)]/98 rounded-2xl p-4 max-w-sm w-full">
+                      <div className="comanda-ticket bg-[var(--surface)]/98 rounded-2xl p-4 max-w-sm w-full overflow-hidden">
                         <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.1em]">
                           <span className="font-semibold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
                             Comanda Nº #CF-1042 · Hoje 15:00
@@ -192,7 +199,8 @@ export default async function LandingPage() {
                         <p className="text-xs text-[var(--ink-muted)] mt-0.5">
                           Baunilha Amanteigada · Ninho com Morango Fresco
                         </p>
-                        <div className="comanda-divider mt-2.5 pt-2.5 flex items-center justify-between text-xs">
+                        <TicketNotchDivider notchBg="var(--bg-page)" className="-mx-4 my-2.5" />
+                        <div className="flex items-center justify-between text-xs">
                           <span className="text-[var(--ink-muted)]">
                             Entrega · Vila Madalena
                           </span>
@@ -206,7 +214,7 @@ export default async function LandingPage() {
                 </div>
 
                 {/* Comanda empilhada abaixo da imagem no mobile (< sm) */}
-                <div className="sm:hidden p-4 border-t border-[var(--border-warm)] bg-[var(--surface)]">
+                <div className="sm:hidden p-4 border-t border-[var(--border-warm)] bg-[var(--surface)] overflow-hidden">
                   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[10.5px] uppercase tracking-[0.05em]">
                     <span className="font-semibold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
                       Comanda Nº #CF-1042 · Hoje 15:00
@@ -222,7 +230,8 @@ export default async function LandingPage() {
                   <p className="text-xs text-[var(--ink-muted)] mt-0.5">
                     Baunilha Amanteigada · Ninho com Morango Fresco
                   </p>
-                  <div className="comanda-divider mt-2.5 pt-2.5 flex items-center justify-between text-xs">
+                  <TicketNotchDivider notchBg="var(--bg-page)" className="-mx-4 my-2.5" />
+                  <div className="flex items-center justify-between text-xs">
                     <span className="text-[var(--ink-muted)]">
                       Entrega · Vila Madalena
                     </span>
@@ -235,6 +244,37 @@ export default async function LandingPage() {
             </div>
           </div>
         </section>
+
+        {/* ==================== FAIXA TIPOGRÁFICA EDITORIAL (MARQUEE) ==================== */}
+        <div
+          aria-hidden="true"
+          className="w-full overflow-hidden border-t border-[var(--border-warm)] bg-[var(--tint-butter)] py-3 marquee-wrap select-none"
+        >
+          <div className="marquee-track items-center gap-8 text-[11px] uppercase tracking-[0.16em] font-semibold text-[var(--tint-butter-ink)]">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex items-center gap-8 pr-8 shrink-0">
+                <span>Bolos sob encomenda</span>
+                <span className="text-[var(--brand)]">✦</span>
+                <span className="font-display italic normal-case tracking-normal text-sm font-semibold text-[var(--ink)]">
+                  sinal de 50%
+                </span>
+                <span className="text-[var(--brand)]">✦</span>
+                <span>Limite de forno</span>
+                <span className="text-[var(--brand)]">✦</span>
+                <span className="font-display italic normal-case tracking-normal text-sm font-semibold text-[var(--ink)]">
+                  vitrine autoral
+                </span>
+                <span className="text-[var(--brand)]">✦</span>
+                <span>WhatsApp pronto</span>
+                <span className="text-[var(--brand)]">✦</span>
+                <span className="font-display italic normal-case tracking-normal text-sm font-semibold text-[var(--ink)]">
+                  histórico de sabores
+                </span>
+                <span className="text-[var(--brand)]">✦</span>
+              </div>
+            ))}
+          </div>
+        </div>
 
         {/* ==================== 01 / RITMO DA COZINHA (STICKY SPLIT) ==================== */}
         <section
@@ -384,33 +424,36 @@ export default async function LandingPage() {
               </div>
             </RevealOnScroll>
 
-            {/* Mensagens prontas */}
+            {/* Mensagens prontas — Bloco cromático Azul Louça profundo */}
             <RevealOnScroll
               delay={60}
-              className="lg:col-span-5 surface-workbench rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6"
+              className="lg:col-span-5 rounded-3xl bg-[var(--brand)] text-[var(--brand-foreground)] relative overflow-hidden paper-grain-dark p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-lg"
             >
-              <div className="space-y-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[var(--success-soft)] text-[var(--zap)]">
+              <div className="relative z-10 space-y-2.5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-white/15 text-white">
                   <MessageCircle className="w-3.5 h-3.5" />
                   Mensagens prontas
                 </span>
-                <h3 className="font-display text-2xl font-bold text-[var(--ink)]">
-                  Cobrança de sinal e aviso de bolo pronto em 1 toque.
+                <h3 className="font-display text-2xl font-bold text-white leading-snug">
+                  Cobrança de sinal e aviso de bolo pronto{" "}
+                  <em className="italic font-normal text-[oklch(0.95_0.03_85)]">
+                    em 1 toque
+                  </em>
+                  .
                 </h3>
-                <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
+                <p className="text-sm text-white/85 leading-relaxed">
                   O Confeita gera a mensagem certa para cada etapa — já com sua
                   chave Pix, valor exato do sinal de 50% e horário combinado.
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 text-xs text-[var(--ink-soft)] leading-relaxed space-y-1.5">
-                <p className="font-bold text-[var(--ink)] tabular-nums">
+              <div className="relative z-10 rounded-2xl bg-white/12 border border-white/20 p-4 text-xs text-white/90 leading-relaxed space-y-1.5">
+                <p className="font-bold text-white tabular-nums">
                   Orçamento #CF-1045 · Fernanda Costa
                 </p>
                 <p>
                   “Olá Fernanda! Para garantir sua vaga na agenda, o sinal de
-                  50% é de{" "}
-                  <strong className="text-[var(--ink)]">R$ 148,00</strong>.
+                  50% é de <strong className="text-white">R$ 148,00</strong>.
                   Assim que enviar o comprovante já deixo confirmadinho!”
                 </p>
               </div>

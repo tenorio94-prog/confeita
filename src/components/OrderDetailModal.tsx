@@ -14,6 +14,7 @@ import {
   STATUSES,
 } from "@/lib/format";
 import type { CustomerDTO, OrderDTO, TenantDTO } from "@/lib/types";
+import { AtelierStamp, TicketNotchDivider } from "./ui/AtelierArt";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { StatusBadge } from "./ui/StatusBadge";
 
@@ -168,7 +169,7 @@ export function OrderDetailModal({
         {order.items.map((it) => (
           <div
             key={it.id}
-            className="surface-subtle rounded-2xl p-3.5 space-y-1"
+            className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-3.5 space-y-1"
           >
             <div className="flex items-start justify-between gap-2">
               <span className="text-sm font-bold leading-snug">
@@ -208,7 +209,7 @@ export function OrderDetailModal({
 
       {/* Delivery & Notes */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="surface-subtle rounded-2xl p-3.5">
+        <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-3.5">
           <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink-muted)] mb-1">
             {order.deliveryType === "entrega" ? (
               <MapPin className="w-3.5 h-3.5" />
@@ -223,7 +224,7 @@ export function OrderDetailModal({
             {order.address || "Retirada no Ateliê"}
           </p>
         </div>
-        <div className="surface-subtle rounded-2xl p-3.5">
+        <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-3.5">
           <div className="text-xs font-bold text-[var(--ink-muted)] mb-1">
             Observações e alergias
           </div>
@@ -234,7 +235,7 @@ export function OrderDetailModal({
       </div>
 
       {/* Canhoto picotado de pagamento */}
-      <div className="order-stub rounded-2xl p-4 space-y-3">
+      <div className="order-stub rounded-2xl p-4 space-y-3 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[var(--ink-muted)] tabular-nums">
@@ -259,18 +260,24 @@ export function OrderDetailModal({
               </strong>
             </p>
           </div>
-          <span
-            className={`stub-stamp ${
-              balance === 0 ? "stub-stamp-paid" : "stub-stamp-due"
-            }`}
-          >
-            <span className="tag-dot" />
-            {stampLabel}
-          </span>
+          {balance === 0 || order.status === "pronto" ? (
+            <AtelierStamp
+              variant="rect"
+              label={balance === 0 ? "PAGO 100%" : "PRONTO"}
+              color="var(--success)"
+            />
+          ) : (
+            <span className="stub-stamp stub-stamp-due">
+              <span className="tag-dot" />
+              {stampLabel}
+            </span>
+          )}
         </div>
 
         {balance > 0 && (
-          <div className="comanda-divider flex flex-wrap items-center justify-end gap-2 pt-3">
+          <>
+            <TicketNotchDivider notchBg="#FEFCF9" className="-mx-4" />
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
             {order.depositPaid < halfAmount && (
               <form method="POST" action="/api/actions">
                 <input type="hidden" name="intent" value="update_order" />
@@ -307,12 +314,13 @@ export function OrderDetailModal({
                 Quitar 100%
               </button>
             </form>
-          </div>
+            </div>
+          </>
         )}
       </div>
 
       {/* WhatsApp Message Helper */}
-      <div className="surface-subtle rounded-2xl p-4 space-y-2.5">
+      <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold text-[var(--ink-muted)]">
             Mensagem pronta para WhatsApp ({st.label})
