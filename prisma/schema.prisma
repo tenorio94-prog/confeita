@@ -125,3 +125,13 @@ model OrderItem {
 
   @@index([orderId])
 }
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  event     String
+  slug      String   @default("")
+  metaJson  String   @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([event, createdAt])
+}

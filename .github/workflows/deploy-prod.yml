@@ -1,0 +1,52 @@
+name: Deploy Confeita Production
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-prod-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and Deploy Production Worker (lucast.app)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          DATABASE_URL: file:./dev.db
+
+      - name: Use production Wrangler config for vinext build
+        run: cp wrangler.prod.jsonc wrangler.jsonc
+
+      - name: Build Worker bundle (Production)
+        run: npm run build:workers
+        env:
+          APP_ENV: production
+          NEXT_PUBLIC_APP_ENV: production
+          NEXT_PUBLIC_APP_URL: ${{ vars.PROD_APP_URL || 'https://lucast.app' }}
+          NEXT_PUBLIC_SUPPORT_WHATSAPP: ${{ vars.NEXT_PUBLIC_SUPPORT_WHATSAPP || '5511987654321' }}
+          DATABASE_URL: file:./dev.db
+
+      - name: Deploy to Cloudflare Workers (confeita-prod / lucast.app)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: npm
+          command: deploy --config dist/server/wrangler.json

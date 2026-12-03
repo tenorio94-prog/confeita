@@ -44,6 +44,8 @@ import {
   paletteFromHex,
   type PaletteKey,
 } from "@/lib/atelier-sandbox";
+import { APP_DOMAIN } from "@/lib/site";
+import { trackFunnelEvent } from "@/lib/analytics";
 
 interface CartEntry {
   cartId: string;
@@ -567,6 +569,10 @@ export function PublicCatalog({
       setCart([]);
       setCartOpen(false);
       setTestGuided(false);
+      trackFunnelEvent("simulou_pedido", {
+        slug: routeSlug,
+        meta: { itemsCount: cart.length, total: cartTotal },
+      });
       router.push(`/painel?simulated=${encodeURIComponent(created.code)}`);
       return;
     }
@@ -684,7 +690,7 @@ export function PublicCatalog({
                 />
                 <div className="pt-2 sm:pt-3">
                   <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--brand)] tabular-nums">
-                    confeita.app/{effectiveSlug}
+                    {APP_DOMAIN}/{effectiveSlug}
                   </p>
                   <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-[-0.025em] text-[var(--ink)] leading-[1.02] mt-1">
                     {effectiveName}
@@ -836,7 +842,15 @@ export function PublicCatalog({
 
         {/* Quiet Brand Attribution */}
         <footer className="pt-8 border-t border-[var(--border-warm)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
-          <span>{effectiveName} · Feito artesanalmente sob encomenda</span>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
+            <span>{effectiveName} · Feito artesanalmente sob encomenda</span>
+            <Link href="/termos" className="hover:text-[var(--ink)] underline underline-offset-2">
+              Termos
+            </Link>
+            <Link href="/privacidade" className="hover:text-[var(--ink)] underline underline-offset-2">
+              Privacidade
+            </Link>
+          </div>
           <Link
             href="/"
             className="inline-flex items-center gap-2 opacity-85 hover:opacity-100"

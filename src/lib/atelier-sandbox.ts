@@ -1,4 +1,5 @@
 import type { OrderDTO, OrderStatus } from "./types";
+import { APP_URL } from "./site";
 
 export type PaletteKey = "framboesa" | "pistache" | "cacau" | "baunilha";
 
@@ -135,7 +136,7 @@ export function buildSharePreviewWhatsAppUrl(
   atelierName: string,
   palette: PaletteKey
 ): string {
-  const cleanOrigin = (origin || "https://confeita.app").replace(/\/$/, "");
+  const cleanOrigin = (origin || APP_URL).replace(/\/$/, "");
   const href = buildStorefrontHref(slug, atelierName, palette);
   const url = `${cleanOrigin}${href}`;
   const text = `Olha como ficou a vitrine de encomendas do meu ateliê no Confeita: ${url}`;

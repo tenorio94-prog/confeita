@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, Clock, ExternalLink, MessageCircle } from "lucide-react";
 import { useAtelierSandbox } from "@/hooks/useAtelierSandbox";
+import { trackFunnelEvent } from "@/lib/analytics";
 import {
   buildSharePreviewWhatsAppUrl,
   buildStorefrontHref,
@@ -10,6 +12,7 @@ import {
   PALETTE_LIST,
 } from "@/lib/atelier-sandbox";
 import { formatBRL } from "@/lib/format";
+import { APP_DOMAIN } from "@/lib/site";
 import { AtelierStamp } from "./ui/AtelierArt";
 
 const PREVIEW_ITEMS = [
@@ -45,6 +48,13 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
 
   const displayName = atelierName.trim() || DEFAULT_ATELIER_NAME;
   const targetSlug = slug || demoSlug;
+
+  useEffect(() => {
+    trackFunnelEvent("visitou_hero", {
+      slug: targetSlug,
+      oncePerSession: true,
+    });
+  }, [targetSlug]);
   const testHref = buildStorefrontHref(targetSlug, displayName, palette, {
     teste: "1",
   });
@@ -116,7 +126,14 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
               id="hero-atelier-name"
               type="text"
               value={atelierName}
-              onChange={(e) => setAtelierName(e.target.value)}
+              onChange={(e) => {
+                setAtelierName(e.target.value);
+                trackFunnelEvent("personalizou_atelier", {
+                  slug: targetSlug,
+                  meta: { field: "name" },
+                  oncePerSession: true,
+                });
+              }}
               placeholder="Ex: Ateliê da Clara"
               className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm font-medium"
             />
@@ -133,7 +150,14 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
                   <button
                     key={pal.id}
                     type="button"
-                    onClick={() => setPalette(pal.id)}
+                    onClick={() => {
+                      setPalette(pal.id);
+                      trackFunnelEvent("personalizou_atelier", {
+                        slug: targetSlug,
+                        meta: { field: "palette", palette: pal.id },
+                        oncePerSession: true,
+                      });
+                    }}
                     aria-pressed={active}
                     className={`shrink-0 min-h-[44px] sm:min-h-[38px] px-3 rounded-full text-xs font-bold inline-flex items-center gap-2 cursor-pointer border transition-all duration-150 ${
                       active
@@ -198,7 +222,7 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
           {/* Notch / Barra de URL viva + link discreto Abrir ↗ */}
           <div className="rounded-t-[26px] bg-[#FAF6F0] border-b border-[#E8E0D5] px-3.5 py-2 flex items-center justify-between gap-2">
             <div className="px-2.5 py-1 rounded-full bg-white border border-[#E8E0D5] text-[11px] font-semibold text-[#5C554E] tabular-nums truncate min-w-0 flex-1">
-              confeita.app/{targetSlug}
+              {APP_DOMAIN}/{targetSlug}
             </div>
             <Link
               href={liveHref}

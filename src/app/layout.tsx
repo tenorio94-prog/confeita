@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Fraunces } from "next/font/google";
 import "./globals.css";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
+import { APP_URL, IS_PRODUCTION } from "@/lib/site";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -26,11 +27,35 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(APP_URL),
   applicationName: "Confeita",
   title: "Confeita — Gestão de Encomendas & Catálogo para Confeiteiras",
   description:
     "Organize agenda de entregas, encomendas personalizadas, histórico de clientes e catálogo online com pedidos no WhatsApp.",
   manifest: "/manifest.webmanifest",
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: "Confeita",
+    title: "Confeita — Gestão de Encomendas & Catálogo para Confeiteiras",
+    description:
+      "Transforme seu link da bio em pedidos organizados com sinal de 50% no Pix e comanda pronta no WhatsApp.",
+    images: [
+      {
+        url: "/images/hero-atelie.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Confeita — Ateliê de Confeitaria Artesanal",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Confeita — Gestão de Encomendas para Confeiteiras",
+    description:
+      "Agenda de entregas, comandas vivas e catálogo online com pedidos no WhatsApp.",
+    images: ["/images/hero-atelie.jpg"],
+  },
   appleWebApp: {
     capable: true,
     title: "Confeita",
@@ -49,8 +74,8 @@ export const metadata: Metadata = {
     ],
   },
   robots: {
-    index: false,
-    follow: false,
+    index: IS_PRODUCTION,
+    follow: IS_PRODUCTION,
   },
 };
 

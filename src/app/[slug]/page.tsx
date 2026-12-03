@@ -68,9 +68,37 @@ export async function generateMetadata({
     query
   );
 
+  const title = `${resolvedName} — Encomendas Online | Confeita`;
+  const description =
+    data.tenant.bio ||
+    "Monte seu pedido de bolos e doces artesanais sob encomenda.";
+  const ogImage = data.products[0]?.imageUrl || "/images/hero-atelie.jpg";
+
   return {
-    title: `${resolvedName} — Catálogo de Encomendas | Confeita`,
-    description: data.tenant.bio,
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      locale: "pt_BR",
+      url: `/${slug}`,
+      siteName: resolvedName,
+      title,
+      description,
+      images: [
+        {
+          url: ogImage,
+          width: 1200,
+          height: 630,
+          alt: resolvedName,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
+    },
   };
 }
 

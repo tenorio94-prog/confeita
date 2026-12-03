@@ -38,9 +38,9 @@ jobs:
       - name: Build Worker bundle (Prisma + vinext/Vite)
         run: npm run build:workers
         env:
-          # Sem variáveis NEXT_PUBLIC_* atualmente.
-          # Se adicionar variáveis públicas no futuro, mapeie via GitHub Variables:
-          # NEXT_PUBLIC_EXEMPLO: ${{ vars.NEXT_PUBLIC_EXEMPLO }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.PREVIEW_APP_URL || 'https://confeita-preview.doce-agenda-local.workers.dev' }}
+          NEXT_PUBLIC_APP_ENV: preview
+          NEXT_PUBLIC_SUPPORT_WHATSAPP: ${{ vars.NEXT_PUBLIC_SUPPORT_WHATSAPP || '5511987654321' }}
           DATABASE_URL: file:./dev.db
 
       - name: Deploy to Cloudflare Workers (confeita-preview)

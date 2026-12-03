@@ -403,6 +403,14 @@ export default async function LandingPage() {
       <footer className="border-t border-[var(--border-warm)] bg-[var(--surface)]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--ink-muted)]">
           <ConfeitaLogo size="sm" />
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/termos" className="hover:text-[var(--ink)] underline underline-offset-2">
+              Termos de Uso
+            </Link>
+            <Link href="/privacidade" className="hover:text-[var(--ink)] underline underline-offset-2">
+              Privacidade (LGPD)
+            </Link>
+          </div>
           <p>
             Confeita · gestão de encomendas e catálogo para confeiteiras
             artesanais.

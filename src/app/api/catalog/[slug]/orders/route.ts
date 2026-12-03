@@ -125,6 +125,41 @@ export async function POST(
 
     const createdOrder = { ...createdOrderBase, items: createdItems };
 
+    // Funnel event: recebeu_1o_pedido_real (non-blocking)
+    try {
+      const realCatalogCount = await prisma.order.count({
+        where: { tenantId: tenant.id, source: "catalogo" },
+      });
+      console.log(
+        JSON.stringify({
+          type: "funnel_event",
+          event: "recebeu_1o_pedido_real",
+          slug: tenant.slug,
+          isFirst: realCatalogCount === 1,
+        })
+      );
+      if (realCatalogCount === 1) {
+        await prisma.$executeRawUnsafe(
+          `CREATE TABLE IF NOT EXISTS "AnalyticsEvent" (
+            "id" TEXT NOT NULL PRIMARY KEY,
+            "event" TEXT NOT NULL,
+            "slug" TEXT NOT NULL DEFAULT '',
+            "metaJson" TEXT NOT NULL DEFAULT '{}',
+            "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+          )`
+        );
+        await prisma.analyticsEvent.create({
+          data: {
+            event: "recebeu_1o_pedido_real",
+            slug: tenant.slug,
+            metaJson: JSON.stringify({ orderCode: createdOrder.code }),
+          },
+        });
+      }
+    } catch {
+      // Non-fatal
+    }
+
     const tenantDTO = serializeTenant(tenant);
     if (d.customTenantName && d.customTenantName.trim()) {
       tenantDTO.name = d.customTenantName.trim().slice(0, 60);

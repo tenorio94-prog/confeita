@@ -39,6 +39,8 @@ import {
 } from "./WhatsAppPreviewSheet";
 import { useAtelierSandbox } from "@/hooks/useAtelierSandbox";
 import { detectAllergyAlert } from "@/lib/allergy";
+import { trackFunnelEvent } from "@/lib/analytics";
+import { APP_DOMAIN, APP_URL, buildSupportWhatsAppUrl } from "@/lib/site";
 import {
   ATELIER_PALETTES,
   buildSharePreviewWhatsAppUrl,
@@ -565,7 +567,7 @@ export function BakerWorkspace({
     const url =
       typeof window !== "undefined"
         ? `${window.location.origin}${storefrontHref}`
-        : `https://confeita.app${storefrontHref}`;
+        : `${APP_URL}${storefrontHref}`;
     navigator.clipboard?.writeText(url).then(() => {
       setCopiedSlug(true);
       setNotice("Link do catálogo copiado!");
@@ -800,6 +802,16 @@ export function BakerWorkspace({
             <span>Ver no modo mobile</span>
           </Link>
 
+          <a
+            href={buildSupportWhatsAppUrl(tenant.name)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-ghost w-full min-h-[38px] px-3 rounded-[10px] text-xs font-bold flex items-center justify-center gap-1.5"
+          >
+            <MessageCircle className="w-3.5 h-3.5 text-[#1F5B40]" />
+            <span>Suporte no WhatsApp</span>
+          </a>
+
           <div className="surface-card rounded-2xl p-3.5 space-y-3">
             <div className="flex items-center gap-2.5">
               <img
@@ -814,7 +826,7 @@ export function BakerWorkspace({
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: tenant.primaryColor }}
                   />
-                  <span className="truncate">confeita.app/{tenant.slug}</span>
+                  <span className="truncate">{APP_DOMAIN}/{tenant.slug}</span>
                 </div>
               </div>
             </div>
@@ -3322,6 +3334,18 @@ export function BakerWorkspace({
                   Salvar configurações
                 </button>
               </form>
+
+              <div className="lg:hidden pt-2 border-t border-[var(--border-warm)]">
+                <a
+                  href={buildSupportWhatsAppUrl(tenant.name)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-ghost w-full min-h-[44px] px-4 rounded-[10px] text-xs font-bold flex items-center justify-center gap-2"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#1F5B40]" />
+                  <span>Precisa de ajuda? Suporte no WhatsApp</span>
+                </a>
+              </div>
             </section>
           </div>
         )}
@@ -3416,7 +3440,7 @@ export function BakerWorkspace({
 
       {reserveModalOpen && (
         <BottomSheetModal
-          title={`Garantir confeita.app/${tenant.slug}`}
+          title={`Garantir ${APP_DOMAIN}/${tenant.slug}`}
           subtitle="Guardamos seu link personalizado sem custo e mandamos pronto no seu WhatsApp."
           onClose={() => setReserveModalOpen(false)}
           maxWidth="md"
@@ -3445,9 +3469,13 @@ export function BakerWorkspace({
                   sandbox.reserveLink(
                     reserveInput.trim() || "pré-reserva confirmada"
                   );
+                  trackFunnelEvent("criou_conta", {
+                    slug: tenant.slug,
+                    meta: { palette: currentPaletteKey, mode: "sandbox_claim" },
+                  });
                   setReserveModalOpen(false);
                   setNotice(
-                    `Link confeita.app/${tenant.slug} garantido no seu navegador!`
+                    `Link ${APP_DOMAIN}/${tenant.slug} garantido no seu navegador!`
                   );
                 }}
                 className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
@@ -3461,7 +3489,7 @@ export function BakerWorkspace({
             <div className="rounded-xl bg-[#FAF6F0] border border-[#E8E0D5] p-3.5 text-xs text-[#5C554E]">
               Seu link exclusivo:{" "}
               <strong className="text-[#1A1816]">
-                confeita.app/{tenant.slug}
+                {APP_DOMAIN}/{tenant.slug}
               </strong>
             </div>
             <div>
@@ -3482,7 +3510,7 @@ export function BakerWorkspace({
               <p className="text-[11px] text-[#5C554E] mt-2 leading-relaxed">
                 Guardamos{" "}
                 <strong className="text-[#1A1816]">
-                  confeita.app/{tenant.slug}
+                  {APP_DOMAIN}/{tenant.slug}
                 </strong>{" "}
                 na paleta{" "}
                 <strong className="text-[#1A1816]">{activePaletteName}</strong>.
