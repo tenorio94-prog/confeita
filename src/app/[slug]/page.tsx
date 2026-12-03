@@ -72,7 +72,12 @@ export async function generateMetadata({
   const description =
     data.tenant.bio ||
     "Monte seu pedido de bolos e doces artesanais sob encomenda.";
-  const ogImage = data.products[0]?.imageUrl || "/images/hero-atelie.jpg";
+  const ogImage =
+    data.tenant.coverUrl && data.tenant.coverUrl !== "/images/hero-atelie.jpg"
+      ? data.tenant.coverUrl
+      : data.products[0]?.imageUrl ||
+        data.tenant.coverUrl ||
+        "/images/hero-atelie.jpg";
 
   return {
     title,

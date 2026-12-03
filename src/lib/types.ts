@@ -30,6 +30,8 @@ export interface TenantDTO {
   minLeadHours: number;
   deliveryFee: number;
   nextOrderSeq: number;
+  avatarUrl: string;
+  coverUrl: string;
   isDemo?: boolean;
 }
 

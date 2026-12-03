@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CATEGORIES } from "@/lib/format";
+import { ImageUploadField } from "./ImageUploadField";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { CustomSelect } from "./ui/CustomSelect";
 
@@ -18,11 +19,15 @@ const PHOTO_OPTIONS = [
 interface NewProductModalProps {
   closeHref: string;
   onClose: () => void;
+  isDemoMode?: boolean;
+  onRequireAuth?: () => void;
 }
 
 export function NewProductModal({
   closeHref,
   onClose,
+  isDemoMode = false,
+  onRequireAuth,
 }: NewProductModalProps) {
   const [imageUrl, setImageUrl] = useState(PHOTO_OPTIONS[0].value);
   const productCategories = CATEGORIES.filter((c) => c !== "Todos");
@@ -114,25 +119,19 @@ export function NewProductModal({
         </div>
       </div>
 
-      <div>
-        <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-          Foto ilustrativa
-        </label>
-        <div className="flex items-center gap-3">
-          <img
-            src={imageUrl}
-            alt="Prévia do produto"
-            className="w-12 h-12 rounded-xl object-cover ring-1 ring-black/5 shrink-0"
-          />
-          <CustomSelect
-            name="imageUrl"
-            value={imageUrl}
-            onChange={setImageUrl}
-            ariaLabel="Foto ilustrativa"
-            options={PHOTO_OPTIONS}
-          />
-        </div>
-      </div>
+      <ImageUploadField
+        label="Foto do produto"
+        value={imageUrl}
+        onChange={setImageUrl}
+        isDemoMode={isDemoMode}
+        onRequireAuth={() => {
+          onClose();
+          onRequireAuth?.();
+        }}
+        presetOptions={PHOTO_OPTIONS}
+        inputName="imageUrl"
+        maxDimension={1200}
+      />
 
       <div>
         <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">

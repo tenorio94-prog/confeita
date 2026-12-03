@@ -677,9 +677,9 @@ export function PublicCatalog({
             className="hero-recipe-grid pointer-events-none absolute inset-0 sm:-inset-4 rounded-3xl"
           />
           <section className="relative z-10 surface-editorial rounded-3xl overflow-hidden">
-          <div className="relative h-44 sm:h-56 w-full overflow-hidden">
+          <div className="relative h-44 sm:h-56 w-full overflow-hidden bg-[#EFE7DC]">
             <img
-              src="/images/hero-atelie.jpg"
+              src={tenant.coverUrl || "/images/hero-atelie.jpg"}
               alt={`Ateliê ${tenant.name}`}
               className="w-full h-full object-cover object-top ring-1 ring-black/5"
             />
@@ -690,9 +690,9 @@ export function PublicCatalog({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="flex items-end gap-4">
                 <img
-                  src="/images/marina-avatar.jpg"
+                  src={tenant.avatarUrl || "/images/marina-avatar.jpg"}
                   alt={effectiveName}
-                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-10 sm:-mt-12 relative z-10"
+                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top bg-[#EFE7DC] border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-10 sm:-mt-12 relative z-10"
                 />
                 <div className="pt-2 sm:pt-3">
                   <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--brand)] tabular-nums">

@@ -34,6 +34,8 @@ export function serializeTenant(t: {
   minLeadHours: number;
   deliveryFee: number;
   nextOrderSeq: number;
+  avatarUrl?: string;
+  coverUrl?: string;
   isDemo?: boolean;
 }): TenantDTO {
   return {
@@ -48,6 +50,8 @@ export function serializeTenant(t: {
     minLeadHours: t.minLeadHours,
     deliveryFee: t.deliveryFee,
     nextOrderSeq: t.nextOrderSeq,
+    avatarUrl: t.avatarUrl || "/images/marina-avatar.jpg",
+    coverUrl: t.coverUrl || "/images/hero-atelie.jpg",
     isDemo: Boolean(t.isDemo),
   };
 }

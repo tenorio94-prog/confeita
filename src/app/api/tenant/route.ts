@@ -15,6 +15,22 @@ const updateTenantSchema = z.object({
   dailyOrderLimit: z.number().int().min(1).max(100).optional(),
   minLeadHours: z.number().int().min(1).max(336).optional(),
   deliveryFee: z.number().min(0).optional(),
+  avatarUrl: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val.startsWith("/") || val.startsWith("https://"),
+      "URL de avatar inválida."
+    )
+    .optional(),
+  coverUrl: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val.startsWith("/") || val.startsWith("https://"),
+      "URL de capa inválida."
+    )
+    .optional(),
 });
 
 export async function PATCH(request: Request) {

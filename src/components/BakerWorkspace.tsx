@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
 import { EditProductModal } from "./EditProductModal";
+import { ImageUploadField } from "./ImageUploadField";
 import { InstallAppBanner } from "./InstallAppBanner";
 import { OrderDetailModal } from "./OrderDetailModal";
 import { NewOrderModal } from "./NewOrderModal";
@@ -302,6 +303,8 @@ export function BakerWorkspace({
   );
   const [reserveModalOpen, setReserveModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductDTO | null>(null);
+  const [storeAvatarUrl, setStoreAvatarUrl] = useState(tenant.avatarUrl || "/images/marina-avatar.jpg");
+  const [storeCoverUrl, setStoreCoverUrl] = useState(tenant.coverUrl || "/images/hero-atelie.jpg");
   const [claimOwnerName, setClaimOwnerName] = useState("");
   const [claimAtelierName, setClaimAtelierName] = useState("");
   const [claimSlug, setClaimSlug] = useState("");
@@ -1010,9 +1013,9 @@ export function BakerWorkspace({
           <div className="surface-card rounded-2xl p-3.5 space-y-3">
             <div className="flex items-center gap-2.5">
               <img
-                src="/images/marina-avatar.jpg"
+                src={tenant.avatarUrl || "/images/marina-avatar.jpg"}
                 alt={tenant.name}
-                className="w-9 h-9 rounded-full object-cover border border-[var(--border-warm)] shrink-0"
+                className="w-9 h-9 rounded-full object-cover bg-[#EFE7DC] border border-[var(--border-warm)] shrink-0"
               />
               <div className="min-w-0">
                 <div className="text-xs font-bold truncate">{tenant.name}</div>
@@ -3572,6 +3575,37 @@ export function BakerWorkspace({
                   />
                 </div>
 
+                <div className="grid grid-cols-1 gap-3 pt-1">
+                  <ImageUploadField
+                    label="Foto / Logo do Ateliê"
+                    value={storeAvatarUrl}
+                    onChange={setStoreAvatarUrl}
+                    isDemoMode={isDemoMode}
+                    onRequireAuth={() => {
+                      setNotice("Crie sua conta grátis para personalizar a foto do ateliê.");
+                      setReserveModalOpen(true);
+                    }}
+                    aspect="square"
+                    maxDimension={600}
+                    inputName="avatarUrl"
+                    helperText="Aparece no topo da vitrine e no painel."
+                  />
+                  <ImageUploadField
+                    label="Foto de Capa da Vitrine"
+                    value={storeCoverUrl}
+                    onChange={setStoreCoverUrl}
+                    isDemoMode={isDemoMode}
+                    onRequireAuth={() => {
+                      setNotice("Crie sua conta grátis para personalizar a capa da vitrine.");
+                      setReserveModalOpen(true);
+                    }}
+                    aspect="wide"
+                    maxDimension={1200}
+                    inputName="coverUrl"
+                    helperText="Usada no banner da loja e ao compartilhar no WhatsApp."
+                  />
+                </div>
+
                 <button
                   type="submit"
                   className="btn-brand w-full min-h-[44px] rounded-[10px] text-xs sm:text-sm font-bold cursor-pointer"
@@ -4016,6 +4050,11 @@ export function BakerWorkspace({
         <NewProductModal
           closeHref={buildPainelHref({ tab: "menu" })}
           onClose={() => setActiveModal(null)}
+          isDemoMode={isDemoMode}
+          onRequireAuth={() => {
+            setNotice("Crie sua conta grátis para adicionar produtos.");
+            setReserveModalOpen(true);
+          }}
         />
       )}
     </div>

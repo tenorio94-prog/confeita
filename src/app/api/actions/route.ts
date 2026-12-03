@@ -303,7 +303,10 @@ export async function POST(request: Request) {
           name,
           category,
           description,
-          imageUrl: imageUrl.startsWith("/") ? imageUrl : "/images/bolo-artesanal.jpg",
+          imageUrl:
+            imageUrl.startsWith("/") || imageUrl.startsWith("https://")
+              ? imageUrl
+              : "/images/bolo-artesanal.jpg",
           basePrice,
           customizable,
           sizesJson: JSON.stringify([{ label: sizeLabel || "Padrão", delta: 0 }]),
@@ -349,6 +352,18 @@ export async function POST(request: Request) {
       const dailyOrderLimit = Math.max(1, Math.min(100, Math.round(getNum(fd, "dailyOrderLimit", tenant.dailyOrderLimit))));
       const minLeadHours = Math.max(1, Math.min(336, Math.round(getNum(fd, "minLeadHours", tenant.minLeadHours))));
       const deliveryFee = Math.max(0, getNum(fd, "deliveryFee", tenant.deliveryFee));
+      const rawAvatarUrl = getStr(fd, "avatarUrl", "");
+      const rawCoverUrl = getStr(fd, "coverUrl", "");
+      const avatarUrl =
+        rawAvatarUrl &&
+        (rawAvatarUrl.startsWith("/") || rawAvatarUrl.startsWith("https://"))
+          ? rawAvatarUrl
+          : tenant.avatarUrl;
+      const coverUrl =
+        rawCoverUrl &&
+        (rawCoverUrl.startsWith("/") || rawCoverUrl.startsWith("https://"))
+          ? rawCoverUrl
+          : tenant.coverUrl;
 
       await prisma.tenant.update({
         where: { id: tenant.id },
@@ -364,6 +379,8 @@ export async function POST(request: Request) {
           dailyOrderLimit,
           minLeadHours,
           deliveryFee,
+          avatarUrl,
+          coverUrl,
         },
       });
 

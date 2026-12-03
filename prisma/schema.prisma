@@ -23,15 +23,18 @@ model Tenant {
   minLeadHours    Int        @default(48)
   deliveryFee     Float      @default(18)
   nextOrderSeq    Int        @default(1049)
+  avatarUrl       String     @default("/images/marina-avatar.jpg")
+  coverUrl        String     @default("/images/hero-atelie.jpg")
   isDemo          Boolean    @default(false)
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
-  users     User[]
-  sessions  Session[]
-  customers Customer[]
-  products  Product[]
-  orders    Order[]
+  users       User[]
+  sessions    Session[]
+  customers   Customer[]
+  products    Product[]
+  orders      Order[]
+  mediaAssets MediaAsset[]
 }
 
 model User {
@@ -168,4 +171,18 @@ model AnalyticsEvent {
   createdAt DateTime @default(now())
 
   @@index([event, createdAt])
+}
+
+model MediaAsset {
+  id          String   @id @default(cuid())
+  tenantId    String
+  key         String   @unique
+  contentType String
+  sizeBytes   Int
+  dataBase64  String
+  createdAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
 }

@@ -237,6 +237,8 @@ async function resolveSessionByRawToken(
       minLeadHours: session.tenant.minLeadHours,
       deliveryFee: session.tenant.deliveryFee,
       nextOrderSeq: session.tenant.nextOrderSeq,
+      avatarUrl: session.tenant.avatarUrl || "/images/marina-avatar.jpg",
+      coverUrl: session.tenant.coverUrl || "/images/hero-atelie.jpg",
       isDemo: session.tenant.isDemo,
     },
   };

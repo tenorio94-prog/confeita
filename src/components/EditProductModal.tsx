@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { CATEGORIES } from "@/lib/format";
 import type { ProductDTO, ProductSizeOption } from "@/lib/types";
+import { ImageUploadField } from "./ImageUploadField";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { CustomSelect } from "./ui/CustomSelect";
 
@@ -226,25 +227,18 @@ export function EditProductModal({
               className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold tabular-nums"
             />
           </div>
-          <div>
-            <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-              Foto do produto
-            </label>
-            <div className="flex items-center gap-2.5">
-              <img
-                src={imageUrl}
-                alt="Prévia"
-                className="w-11 h-11 rounded-xl object-cover ring-1 ring-black/5 shrink-0"
-              />
-              <CustomSelect
-                name="imageUrl"
-                value={imageUrl}
-                onChange={setImageUrl}
-                ariaLabel="Foto do produto"
-                options={PHOTO_OPTIONS}
-              />
-            </div>
-          </div>
+          <ImageUploadField
+            label="Foto do produto"
+            value={imageUrl}
+            onChange={setImageUrl}
+            isDemoMode={isDemoMode}
+            onRequireAuth={() => {
+              onClose();
+              onRequireAuth();
+            }}
+            presetOptions={PHOTO_OPTIONS}
+            maxDimension={1200}
+          />
         </div>
 
         <div>
