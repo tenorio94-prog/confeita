@@ -127,14 +127,23 @@ export default async function PublicCatalogPage({
     notFound();
   }
 
+  const isRealStorefront = !data.isVirtualSlug && !data.tenant.isDemo;
+
   const { urlAtelier, urlPalette, resolvedName, resolvedPrimaryColor } =
-    resolveCatalogIdentity(
-      slug,
-      data.tenant.name,
-      data.tenant.primaryColor,
-      data.isVirtualSlug,
-      query
-    );
+    isRealStorefront
+      ? {
+          urlAtelier: null,
+          urlPalette: null,
+          resolvedName: data.tenant.name,
+          resolvedPrimaryColor: data.tenant.primaryColor,
+        }
+      : resolveCatalogIdentity(
+          slug,
+          data.tenant.name,
+          data.tenant.primaryColor,
+          data.isVirtualSlug,
+          query
+        );
 
   const resolvedTenant = {
     ...data.tenant,
@@ -202,6 +211,7 @@ export default async function PublicCatalogPage({
       requestedSlug={slug}
       urlAtelier={urlAtelier}
       urlPalette={urlPalette}
+      isRealStorefront={isRealStorefront}
     />
   );
 }

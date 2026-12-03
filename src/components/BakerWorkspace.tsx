@@ -15,8 +15,11 @@ import {
   ExternalLink,
   LayoutGrid,
   List,
+  Loader2,
+  LogOut,
   MapPin,
   MessageCircle,
+  Pencil,
   Plus,
   Search,
   Settings2,
@@ -25,6 +28,7 @@ import {
   Users,
 } from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
+import { EditProductModal } from "./EditProductModal";
 import { InstallAppBanner } from "./InstallAppBanner";
 import { OrderDetailModal } from "./OrderDetailModal";
 import { NewOrderModal } from "./NewOrderModal";
@@ -41,6 +45,7 @@ import { useAtelierSandbox } from "@/hooks/useAtelierSandbox";
 import { detectAllergyAlert } from "@/lib/allergy";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { APP_DOMAIN, APP_URL, buildSupportWhatsAppUrl } from "@/lib/site";
+import { normalizeSlug } from "@/lib/slugs";
 import {
   ATELIER_PALETTES,
   buildSharePreviewWhatsAppUrl,
@@ -52,6 +57,7 @@ import {
   addDaysISO,
   cleanPhone,
   formatBRL,
+  formatBrPhoneInput,
   formatDateBR,
   formatOrderBagSummary,
   formatOrderItemSummary,
@@ -174,8 +180,11 @@ export function BakerWorkspace({
   initialSimulatedCode?: string | null;
 }) {
   const sandbox = useAtelierSandbox();
+  const isDemoMode = initialData.isDemoMode;
+  const currentUser = initialData.currentUser;
+
   const tenant: TenantDTO = useMemo(() => {
-    if (!sandbox.hydrated) return initialData.tenant;
+    if (!isDemoMode || !sandbox.hydrated) return initialData.tenant;
     return {
       ...initialData.tenant,
       name: sandbox.atelierName,
@@ -188,6 +197,7 @@ export function BakerWorkspace({
       dailyOrderLimit: sandbox.dailyLimit,
     };
   }, [
+    isDemoMode,
     initialData.tenant,
     sandbox.hydrated,
     sandbox.atelierName,
@@ -196,7 +206,19 @@ export function BakerWorkspace({
     sandbox.dailyLimit,
   ]);
 
-  const products: ProductDTO[] = initialData.products;
+  const [productOverrides, setProductOverrides] = useState<
+    Record<string, ProductDTO>
+  >({});
+  const [deletedProductIds, setDeletedProductIds] = useState<
+    Record<string, boolean>
+  >({});
+  const products: ProductDTO[] = useMemo(
+    () =>
+      initialData.products
+        .filter((p) => !deletedProductIds[p.id])
+        .map((p) => productOverrides[p.id] ?? p),
+    [initialData.products, productOverrides, deletedProductIds]
+  );
   const customers: CustomerDTO[] = initialData.customers;
   const [orderPatches, setOrderPatches] = useState<
     Record<string, Partial<Pick<OrderDTO, "status" | "depositPaid">>>
@@ -212,7 +234,7 @@ export function BakerWorkspace({
     const basePatched = initialData.orders.map((o) =>
       orderPatches[o.id] ? { ...o, ...orderPatches[o.id] } : o
     );
-    if (!sandbox.hydrated || sandbox.simulatedOrders.length === 0) {
+    if (!isDemoMode || !sandbox.hydrated || sandbox.simulatedOrders.length === 0) {
       return basePatched;
     }
     const usedCodes = new Set(basePatched.map((o) => o.code));
@@ -232,6 +254,7 @@ export function BakerWorkspace({
     });
     return [...dedupedSimulated, ...basePatched];
   }, [
+    isDemoMode,
     initialData.orders,
     orderPatches,
     sandbox.hydrated,
@@ -278,7 +301,22 @@ export function BakerWorkspace({
     initialSimulatedCode
   );
   const [reserveModalOpen, setReserveModalOpen] = useState(false);
-  const [reserveInput, setReserveInput] = useState("");
+  const [editingProduct, setEditingProduct] = useState<ProductDTO | null>(null);
+  const [claimOwnerName, setClaimOwnerName] = useState("");
+  const [claimAtelierName, setClaimAtelierName] = useState("");
+  const [claimSlug, setClaimSlug] = useState("");
+  const [claimSlugTouched, setClaimSlugTouched] = useState(false);
+  const [claimWhatsapp, setClaimWhatsapp] = useState("");
+  const [claimEmail, setClaimEmail] = useState("");
+  const [claimPassword, setClaimPassword] = useState("");
+  const [claimError, setClaimError] = useState<string | null>(null);
+  const [claimSubmitting, setClaimSubmitting] = useState(false);
+  const [claimSlugStatus, setClaimSlugStatus] = useState<{
+    checking: boolean;
+    available?: boolean;
+    reason?: string;
+    suggestion?: string;
+  }>({ checking: false });
   const [mobileCashExpanded, setMobileCashExpanded] = useState(false);
   const [finalizeOrderTarget, setFinalizeOrderTarget] =
     useState<WorkspaceOrder | null>(null);
@@ -298,13 +336,65 @@ export function BakerWorkspace({
   const hasScrolledToSimulatedRef = useRef(false);
   const hasPulsedThermometerRef = useRef(false);
 
-  const currentPaletteKey = sandbox.hydrated
-    ? sandbox.palette
-    : paletteFromHex(tenant.primaryColor);
+  const currentPaletteKey =
+    isDemoMode && sandbox.hydrated
+      ? sandbox.palette
+      : paletteFromHex(tenant.primaryColor);
   const activePaletteName = ATELIER_PALETTES[currentPaletteKey].name;
-  const storefrontHref = sandbox.hydrated
-    ? buildStorefrontHref(tenant.slug, tenant.name, currentPaletteKey)
-    : `/${tenant.slug}`;
+  const storefrontHref =
+    isDemoMode && sandbox.hydrated
+      ? buildStorefrontHref(tenant.slug, tenant.name, currentPaletteKey)
+      : `/${tenant.slug}`;
+
+  const cleanClaimSlug = normalizeSlug(claimSlug);
+  const shortClaimSlugError =
+    cleanClaimSlug.length > 0 && cleanClaimSlug.length < 3
+      ? "Mínimo de 3 letras ou números."
+      : undefined;
+
+  useEffect(() => {
+    if (!reserveModalOpen) return;
+    const timer = window.setTimeout(() => {
+      setClaimAtelierName((prev) => prev || tenant.name);
+      if (!claimSlugTouched) {
+        setClaimSlug((prev) => prev || normalizeSlug(tenant.slug));
+      }
+      setClaimError(null);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [reserveModalOpen, tenant.name, tenant.slug, claimSlugTouched]);
+
+  useEffect(() => {
+    if (!reserveModalOpen || cleanClaimSlug.length < 3) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setClaimSlugStatus({ checking: true });
+      try {
+        const res = await fetch(
+          `/api/tenants/check-slug?slug=${encodeURIComponent(cleanClaimSlug)}`
+        );
+        const data = (await res.json()) as {
+          available: boolean;
+          reason?: string;
+          suggestion?: string;
+        };
+        if (!cancelled) {
+          setClaimSlugStatus({
+            checking: false,
+            available: data.available,
+            reason: data.reason,
+            suggestion: data.suggestion,
+          });
+        }
+      } catch {
+        if (!cancelled) setClaimSlugStatus({ checking: false });
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [reserveModalOpen, cleanClaimSlug]);
 
   const simulatedOrder = useMemo(
     () =>
@@ -378,6 +468,7 @@ export function BakerWorkspace({
       ...prev,
       [order.id]: { ...prev[order.id], ...patch },
     }));
+    if (isDemoMode) return;
     fetch(`/api/orders/${order.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -400,6 +491,11 @@ export function BakerWorkspace({
     productId: string
   ) {
     e.preventDefault();
+    if (isDemoMode) {
+      setNotice("Crie sua conta grátis para personalizar seu cardápio.");
+      setReserveModalOpen(true);
+      return;
+    }
     const formData = new FormData(e.currentTarget);
     const raw = Number(formData.get("basePrice"));
     if (!Number.isFinite(raw) || raw <= 0) return;
@@ -411,6 +507,13 @@ export function BakerWorkspace({
         body: JSON.stringify({ basePrice: raw }),
       });
       if (res.ok) {
+        const data = (await res.json()) as { product?: ProductDTO };
+        if (data.product) {
+          setProductOverrides((prev) => ({
+            ...prev,
+            [productId]: data.product!,
+          }));
+        }
         setSavedPriceId(productId);
         window.setTimeout(() => {
           setSavedPriceId((cur) => (cur === productId ? null : cur));
@@ -419,6 +522,61 @@ export function BakerWorkspace({
     } finally {
       setSavingPriceId((cur) => (cur === productId ? null : cur));
     }
+  }
+
+  async function handleClaimSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setClaimError(null);
+    setClaimSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/claim-sandbox", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ownerName: claimOwnerName,
+          email: claimEmail,
+          password: claimPassword,
+          whatsapp: claimWhatsapp,
+          atelierName: claimAtelierName || tenant.name,
+          slug: normalizeSlug(claimSlug || tenant.slug),
+          primaryColor: tenant.primaryColor,
+          dailyOrderLimit: tenant.dailyOrderLimit,
+          includeStarterMenu: true,
+        }),
+      });
+      const data = (await res.json()) as { error?: string; suggestion?: string };
+      if (!res.ok) {
+        if (data.suggestion) {
+          setClaimSlugStatus({
+            checking: false,
+            available: false,
+            reason: data.error,
+            suggestion: data.suggestion,
+          });
+        }
+        setClaimError(data.error || "Não foi possível criar sua conta.");
+        return;
+      }
+      trackFunnelEvent("criou_conta", {
+        slug: normalizeSlug(claimSlug || tenant.slug),
+        meta: { palette: currentPaletteKey, mode: "real_claim" },
+      });
+      try {
+        window.localStorage.removeItem("confeita:atelier-sandbox:v1");
+      } catch {
+        /* ignore */
+      }
+      window.location.href = "/painel?notice=Sua+confeitaria+está+no+ar!";
+    } catch {
+      setClaimError("Falha de conexão. Tente novamente.");
+    } finally {
+      setClaimSubmitting(false);
+    }
+  }
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    window.location.href = "/entrar?mode=login";
   }
   const [notice, setNotice] = useState<string | null>(initialNotice);
 
@@ -812,6 +970,43 @@ export function BakerWorkspace({
             <span>Suporte no WhatsApp</span>
           </a>
 
+          {!isDemoMode && currentUser ? (
+            <div className="rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-warm)] px-3 py-2.5 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold text-[var(--ink)] truncate">
+                  {currentUser.name}
+                </p>
+                <p className="text-[10px] text-[var(--ink-muted)] truncate">
+                  {currentUser.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Sair da conta"
+                className="p-2 rounded-lg text-[var(--ink-muted)] hover:text-[var(--danger)] hover:bg-[var(--surface)] cursor-pointer shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-1.5">
+              <Link
+                href="/entrar?mode=login"
+                className="btn-ghost min-h-[36px] px-2 rounded-[10px] text-xs font-bold flex items-center justify-center"
+              >
+                Entrar
+              </Link>
+              <button
+                type="button"
+                onClick={() => setReserveModalOpen(true)}
+                className="btn-brand min-h-[36px] px-2 rounded-[10px] text-xs font-bold cursor-pointer"
+              >
+                Criar conta
+              </button>
+            </div>
+          )}
+
           <div className="surface-card rounded-2xl p-3.5 space-y-3">
             <div className="flex items-center gap-2.5">
               <img
@@ -885,6 +1080,28 @@ export function BakerWorkspace({
       {/* ==================== MAIN WORKSPACE ==================== */}
       <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-5 sm:py-8 safe-pb-main">
         <InstallAppBanner />
+        {isDemoMode && !celebrationCode && (
+          <div className="mb-4 rounded-2xl bg-[var(--tint-butter)] border border-[var(--border-warm)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-[var(--ink-soft)]">
+              <strong className="text-[var(--ink)]">Modo demonstração</strong> · seus testes ficam só neste aparelho.
+            </span>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/entrar?mode=login"
+                className="font-bold text-[var(--ink-soft)] hover:text-[var(--ink)] underline"
+              >
+                Entrar
+              </Link>
+              <button
+                type="button"
+                onClick={() => setReserveModalOpen(true)}
+                className="btn-brand px-3 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer"
+              >
+                Criar conta grátis
+              </button>
+            </div>
+          </div>
+        )}
         {/* Celebration Banner pós-simulação 30s — Mini-checklist interativo de 2 cliques */}
         {celebrationCode && (
           <div className="mb-5 rounded-2xl bg-[#E6F3EC] border border-[#B6DEC9] px-4 py-3.5 space-y-3 text-xs text-[#1F5B40]">
@@ -3145,6 +3362,14 @@ export function BakerWorkspace({
                           )}
                         </button>
                       </form>
+                      <button
+                        type="button"
+                        onClick={() => setEditingProduct(p)}
+                        className="btn-ghost px-3 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Editar</span>
+                      </button>
                       <form method="POST" action="/api/actions" className="hidden sm:block">
                         <input
                           type="hidden"
@@ -3188,6 +3413,13 @@ export function BakerWorkspace({
               <form
                 method="POST"
                 action="/api/actions"
+                onSubmit={(e) => {
+                  if (isDemoMode) {
+                    e.preventDefault();
+                    setNotice("Crie sua conta grátis para salvar as regras da sua loja!");
+                    setReserveModalOpen(true);
+                  }
+                }}
                 className="space-y-3.5"
               >
                 <input type="hidden" name="intent" value="update_tenant" />
@@ -3261,7 +3493,7 @@ export function BakerWorkspace({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
                       Limite diário
@@ -3277,7 +3509,20 @@ export function BakerWorkspace({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                      Taxa de entrega (R$)
+                      Antecedência (h)
+                    </label>
+                    <input
+                      type="number"
+                      name="minLeadHours"
+                      min="1"
+                      max="336"
+                      defaultValue={tenant.minLeadHours}
+                      className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
+                      Taxa entrega (R$)
                     </label>
                     <input
                       type="number"
@@ -3335,7 +3580,7 @@ export function BakerWorkspace({
                 </button>
               </form>
 
-              <div className="lg:hidden pt-2 border-t border-[var(--border-warm)]">
+              <div className="lg:hidden pt-2 border-t border-[var(--border-warm)] space-y-2">
                 <a
                   href={buildSupportWhatsAppUrl(tenant.name)}
                   target="_blank"
@@ -3345,6 +3590,32 @@ export function BakerWorkspace({
                   <MessageCircle className="w-4 h-4 text-[#1F5B40]" />
                   <span>Precisa de ajuda? Suporte no WhatsApp</span>
                 </a>
+                {!isDemoMode && currentUser ? (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="btn-ghost w-full min-h-[44px] px-4 rounded-[10px] text-xs font-bold flex items-center justify-center gap-2 text-[var(--danger)] cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Sair da conta ({currentUser.email})</span>
+                  </button>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      href="/entrar?mode=login"
+                      className="btn-ghost min-h-[44px] px-3 rounded-[10px] text-xs font-bold flex items-center justify-center"
+                    >
+                      Entrar
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setReserveModalOpen(true)}
+                      className="btn-brand min-h-[44px] px-3 rounded-[10px] text-xs font-bold cursor-pointer"
+                    >
+                      Criar conta grátis
+                    </button>
+                  </div>
+                )}
               </div>
             </section>
           </div>
@@ -3390,6 +3661,7 @@ export function BakerWorkspace({
           tenant={tenant}
           currentHref={currentOrderHref}
           closeHref={currentBaseHref}
+          isDemoMode={isDemoMode}
           onClose={() => setActiveOrderId(null)}
           onPatchOrder={(patch) =>
             patchAnyOrder(activeOrder, patch, patch.depositPaid !== undefined)
@@ -3440,8 +3712,8 @@ export function BakerWorkspace({
 
       {reserveModalOpen && (
         <BottomSheetModal
-          title={`Garantir ${APP_DOMAIN}/${tenant.slug}`}
-          subtitle="Guardamos seu link personalizado sem custo e mandamos pronto no seu WhatsApp."
+          title={`Garantir ${APP_DOMAIN}/${normalizeSlug(claimSlug || tenant.slug)}`}
+          subtitle="Crie sua conta grátis para publicar sua vitrine real, editar cardápio e receber pedidos."
           onClose={() => setReserveModalOpen(false)}
           maxWidth="md"
           footer={
@@ -3452,8 +3724,8 @@ export function BakerWorkspace({
                   if (typeof window === "undefined") return;
                   const url = buildSharePreviewWhatsAppUrl(
                     window.location.origin,
-                    tenant.slug,
-                    tenant.name,
+                    normalizeSlug(claimSlug || tenant.slug),
+                    claimAtelierName || tenant.name,
                     currentPaletteKey
                   );
                   window.open(url, "_blank", "noopener,noreferrer");
@@ -3461,64 +3733,185 @@ export function BakerWorkspace({
                 className="btn-ghost px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
                 <MessageCircle className="w-3.5 h-3.5 text-[#1F5B40]" />
-                <span>Mandar minha prévia no WhatsApp</span>
+                <span>Mandar prévia no WhatsApp</span>
               </button>
               <button
-                type="button"
-                onClick={() => {
-                  sandbox.reserveLink(
-                    reserveInput.trim() || "pré-reserva confirmada"
-                  );
-                  trackFunnelEvent("criou_conta", {
-                    slug: tenant.slug,
-                    meta: { palette: currentPaletteKey, mode: "sandbox_claim" },
-                  });
-                  setReserveModalOpen(false);
-                  setNotice(
-                    `Link ${APP_DOMAIN}/${tenant.slug} garantido no seu navegador!`
-                  );
-                }}
-                className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+                type="submit"
+                form="claim-sandbox-form"
+                disabled={claimSubmitting || claimSlugStatus.available === false}
+                className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer disabled:opacity-60"
               >
-                Garantir meu link grátis
+                {claimSubmitting ? "Criando seu painel..." : "Garantir meu link grátis"}
               </button>
             </div>
           }
         >
-          <div className="space-y-3">
-            <div className="rounded-xl bg-[#FAF6F0] border border-[#E8E0D5] p-3.5 text-xs text-[#5C554E]">
-              Seu link exclusivo:{" "}
-              <strong className="text-[#1A1816]">
-                {APP_DOMAIN}/{tenant.slug}
-              </strong>
-            </div>
+          <form
+            id="claim-sandbox-form"
+            onSubmit={handleClaimSubmit}
+            className="space-y-3"
+          >
+            {claimError && (
+              <div className="rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] px-3 py-2 text-xs font-semibold">
+                {claimError}
+              </div>
+            )}
+
             <div>
-              <label
-                htmlFor="reserve-contact-input"
-                className="block text-xs font-bold text-[#5C554E] mb-1"
-              >
-                Seu WhatsApp ou e-mail
+              <label className="block text-xs font-bold text-[#5C554E] mb-1">
+                Nome do ateliê
               </label>
               <input
-                id="reserve-contact-input"
                 type="text"
-                value={reserveInput}
-                onChange={(e) => setReserveInput(e.target.value)}
-                placeholder="(11) 99999-9999 ou voce@atelie.com"
-                className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+                required
+                value={claimAtelierName}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setClaimAtelierName(v);
+                  if (!claimSlugTouched) setClaimSlug(normalizeSlug(v));
+                }}
+                placeholder="Ex.: Ateliê Doce Flor"
+                className="input-field w-full px-3.5 min-h-[42px] rounded-xl text-sm"
               />
-              <p className="text-[11px] text-[#5C554E] mt-2 leading-relaxed">
-                Guardamos{" "}
-                <strong className="text-[#1A1816]">
-                  {APP_DOMAIN}/{tenant.slug}
-                </strong>{" "}
-                na paleta{" "}
-                <strong className="text-[#1A1816]">{activePaletteName}</strong>.
-                Mandamos o link pronto no seu WhatsApp.
-              </p>
             </div>
-          </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block text-xs font-bold text-[#5C554E]">
+                  Link exclusivo ({activePaletteName})
+                </label>
+                {claimSlugStatus.checking ? (
+                  <span className="text-[11px] text-[#5C554E] inline-flex items-center gap-1">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    Conferindo...
+                  </span>
+                ) : claimSlugStatus.available ? (
+                  <span className="text-[11px] font-bold text-[#1F5B40] inline-flex items-center gap-1">
+                    <Check className="w-3 h-3" />
+                    Disponível
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex items-center input-field rounded-xl overflow-hidden min-h-[42px]">
+                <span className="px-3 text-xs font-bold text-[#5C554E] bg-[#FAF6F0] py-2.5 border-r border-[#E8E0D5] shrink-0">
+                  {APP_DOMAIN}/
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={claimSlug}
+                  onChange={(e) => {
+                    setClaimSlugTouched(true);
+                    setClaimSlug(normalizeSlug(e.target.value));
+                  }}
+                  className="bg-transparent px-3 py-2 min-h-[42px] text-sm w-full focus:outline-none font-medium"
+                />
+              </div>
+              {(shortClaimSlugError || (claimSlugStatus.reason && !claimSlugStatus.available)) && (
+                <p className="text-[11px] text-[#991B1B] mt-1">
+                  {shortClaimSlugError || claimSlugStatus.reason}{" "}
+                  {!shortClaimSlugError && claimSlugStatus.suggestion && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setClaimSlugTouched(true);
+                        setClaimSlug(claimSlugStatus.suggestion!);
+                      }}
+                      className="underline font-bold cursor-pointer text-[var(--brand)]"
+                    >
+                      Usar {claimSlugStatus.suggestion}
+                    </button>
+                  )}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-[#5C554E] mb-1">
+                  Seu nome
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={claimOwnerName}
+                  onChange={(e) => setClaimOwnerName(e.target.value)}
+                  placeholder="Marina Oliveira"
+                  className="input-field w-full px-3.5 min-h-[42px] rounded-xl text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#5C554E] mb-1">
+                  WhatsApp
+                </label>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  value={claimWhatsapp}
+                  onChange={(e) =>
+                    setClaimWhatsapp(formatBrPhoneInput(e.target.value))
+                  }
+                  placeholder="(11) 99999-9999"
+                  className="input-field w-full px-3.5 min-h-[42px] rounded-xl text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-[#5C554E] mb-1">
+                  Seu e-mail
+                </label>
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={claimEmail}
+                  onChange={(e) => setClaimEmail(e.target.value)}
+                  placeholder="voce@atelie.com"
+                  className="input-field w-full px-3.5 min-h-[42px] rounded-xl text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#5C554E] mb-1">
+                  Crie uma senha
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={claimPassword}
+                  onChange={(e) => setClaimPassword(e.target.value)}
+                  placeholder="Mínimo 6 caracteres"
+                  className="input-field w-full px-3.5 min-h-[42px] rounded-xl text-sm"
+                />
+              </div>
+            </div>
+          </form>
         </BottomSheetModal>
+      )}
+
+      {editingProduct && (
+        <EditProductModal
+          product={editingProduct}
+          isDemoMode={isDemoMode}
+          onClose={() => setEditingProduct(null)}
+          onSaved={(updated) => {
+            setProductOverrides((prev) => ({ ...prev, [updated.id]: updated }));
+            setNotice(`Produto "${updated.name}" atualizado!`);
+          }}
+          onDeleted={(productId) => {
+            setDeletedProductIds((prev) => ({ ...prev, [productId]: true }));
+            setNotice("Produto removido do cardápio.");
+          }}
+          onRequireAuth={() => {
+            setNotice("Crie sua conta grátis para editar produtos.");
+            setReserveModalOpen(true);
+          }}
+        />
       )}
 
       {finalizeOrderTarget && (

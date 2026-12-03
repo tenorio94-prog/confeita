@@ -23,26 +23,60 @@ model Tenant {
   minLeadHours    Int        @default(48)
   deliveryFee     Float      @default(18)
   nextOrderSeq    Int        @default(1049)
+  isDemo          Boolean    @default(false)
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
   users     User[]
+  sessions  Session[]
   customers Customer[]
   products  Product[]
   orders    Order[]
 }
 
 model User {
-  id        String   @id @default(cuid())
-  tenantId  String
-  name      String
-  email     String   @unique
-  role      String   @default("OWNER") // OWNER | STAFF
-  createdAt DateTime @default(now())
+  id            String    @id @default(cuid())
+  tenantId      String
+  name          String
+  email         String    @unique
+  passwordHash  String?
+  emailVerified DateTime?
+  role          String    @default("OWNER") // OWNER | STAFF
+  createdAt     DateTime  @default(now())
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sessions Session[]
 
   @@index([tenantId])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  tenantId  String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tenantId])
+  @@index([expiresAt])
+}
+
+model VerificationToken {
+  id          String   @id @default(cuid())
+  email       String
+  tokenHash   String   @unique
+  purpose     String   @default("magic_login")
+  payloadJson String   @default("{}")
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@index([email])
+  @@index([expiresAt])
 }
 
 model Customer {

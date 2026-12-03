@@ -10,6 +10,7 @@ const PHOTO_OPTIONS = [
   { value: "/images/bolo-artesanal.jpg", label: "Bolo Artesanal Decorado" },
   { value: "/images/bento-cake.jpg", label: "Bento Cake Personalizado" },
   { value: "/images/brigadeiros-gourmet.jpg", label: "Brigadeiros Gourmet" },
+  { value: "/images/caixa-brigadeiros.jpg", label: "Caixa Presente 12 Brigadeiros" },
   { value: "/images/kit-festa.jpg", label: "Kit Festa Afetiva" },
   { value: "/images/torta-banoffee.jpg", label: "Torta Banoffee na Travessa" },
 ];

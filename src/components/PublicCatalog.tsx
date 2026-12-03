@@ -134,6 +134,7 @@ interface PublicCatalogProps {
   requestedSlug?: string;
   urlAtelier?: string | null;
   urlPalette?: PaletteKey | null;
+  isRealStorefront?: boolean;
 }
 
 export function PublicCatalog({
@@ -150,6 +151,7 @@ export function PublicCatalog({
   requestedSlug,
   urlAtelier = null,
   urlPalette = null,
+  isRealStorefront = false,
 }: PublicCatalogProps) {
   const router = useRouter();
   const sandbox = useAtelierSandbox();
@@ -285,24 +287,26 @@ export function PublicCatalog({
     for (const [dt, bump] of Object.entries(localOccupancyBump)) {
       merged[dt] = (merged[dt] || 0) + bump;
     }
-    if (sandbox.hydrated) {
+    if (!isRealStorefront && sandbox.hydrated) {
       for (const so of sandbox.simulatedOrders) {
         merged[so.deliveryDate] = (merged[so.deliveryDate] || 0) + 1;
       }
     }
     return merged;
-  }, [occupancy, localOccupancyBump, sandbox.hydrated, sandbox.simulatedOrders]);
+  }, [occupancy, localOccupancyBump, isRealStorefront, sandbox.hydrated, sandbox.simulatedOrders]);
 
-  const effectiveDailyLimit = sandbox.hydrated
-    ? sandbox.dailyLimit
-    : tenant.dailyOrderLimit;
+  const effectiveDailyLimit =
+    !isRealStorefront && sandbox.hydrated
+      ? sandbox.dailyLimit
+      : tenant.dailyOrderLimit;
   const dateOccupancy = effectiveOccupancy[deliveryDate] || 0;
   const isDateFull = dateOccupancy >= effectiveDailyLimit;
 
   const routeSlug = requestedSlug || tenant.slug;
   const apiSlug = dbTenantSlug || tenant.slug;
   const bagStorageKey = `confeita:bag:v1:${routeSlug}`;
-  const matchesSandboxSlug = sandbox.hydrated && sandbox.slug === routeSlug;
+  const matchesSandboxSlug =
+    !isRealStorefront && sandbox.hydrated && sandbox.slug === routeSlug;
 
   function persistCart(next: CartEntry[]) {
     if (typeof window === "undefined") return;
@@ -331,13 +335,15 @@ export function PublicCatalog({
     }
   }, [bagStorageKey, initialTestMode]);
 
-  const effectiveName =
-    urlAtelier || (matchesSandboxSlug ? sandbox.atelierName : tenant.name);
+  const effectiveName = isRealStorefront
+    ? tenant.name
+    : urlAtelier || (matchesSandboxSlug ? sandbox.atelierName : tenant.name);
   const effectiveSlug = routeSlug;
   const fallbackPaletteKey = paletteFromHex(tenant.primaryColor);
-  const effectivePaletteKey: PaletteKey =
-    urlPalette ||
-    (matchesSandboxSlug ? sandbox.palette : fallbackPaletteKey);
+  const effectivePaletteKey: PaletteKey = isRealStorefront
+    ? fallbackPaletteKey
+    : urlPalette ||
+      (matchesSandboxSlug ? sandbox.palette : fallbackPaletteKey);
   const activePalette = ATELIER_PALETTES[effectivePaletteKey];
   const itemAllergyDetection = detectAllergyAlert(itemNote);
   const checkoutAllergy = detectAllergyAlert(
@@ -346,7 +352,7 @@ export function PublicCatalog({
   const activeConfirmation = clientConfirmation || initialConfirmation;
 
   const catalogHref = (extra?: { cat?: string; product?: string }) =>
-    urlAtelier || urlPalette || matchesSandboxSlug
+    !isRealStorefront && (urlAtelier || urlPalette || matchesSandboxSlug)
       ? buildStorefrontHref(routeSlug, effectiveName, effectivePaletteKey, extra)
       : extra?.cat && extra?.product
       ? `/${routeSlug}?cat=${encodeURIComponent(extra.cat)}&product=${extra.product}`

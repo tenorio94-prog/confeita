@@ -30,6 +30,14 @@ export interface TenantDTO {
   minLeadHours: number;
   deliveryFee: number;
   nextOrderSeq: number;
+  isDemo?: boolean;
+}
+
+export interface AuthUserDTO {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
 }
 
 export interface ProductDTO {
@@ -91,4 +99,6 @@ export interface BootstrapPayload {
   products: ProductDTO[];
   customers: CustomerDTO[];
   orders: OrderDTO[];
+  isDemoMode: boolean;
+  currentUser: AuthUserDTO | null;
 }

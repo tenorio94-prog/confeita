@@ -1,0 +1,534 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Check, Loader2, Mail, Sparkles } from "lucide-react";
+import { ConfeitaLogo } from "./BrandMark";
+import { useAtelierSandbox } from "@/hooks/useAtelierSandbox";
+import { ATELIER_PALETTES, PALETTE_LIST } from "@/lib/atelier-sandbox";
+import { formatBrPhoneInput } from "@/lib/format";
+import { APP_DOMAIN } from "@/lib/site";
+import { normalizeSlug } from "@/lib/slugs";
+
+interface AuthScreenProps {
+  initialMode?: "login" | "register";
+  initialError?: string | null;
+}
+
+export function AuthScreen({
+  initialMode = "register",
+  initialError = null,
+}: AuthScreenProps) {
+  const sandbox = useAtelierSandbox();
+  const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const [error, setError] = useState<string | null>(initialError);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Register fields
+  const [ownerName, setOwnerName] = useState("");
+  const [atelierName, setAtelierName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [primaryColor, setPrimaryColor] = useState("#8C3B2B");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+
+  // Slug availability check
+  const [slugStatus, setSlugStatus] = useState<{
+    checking: boolean;
+    available?: boolean;
+    reason?: string;
+    suggestion?: string;
+  }>({ checking: false });
+
+  // Login fields
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [showMagicLink, setShowMagicLink] = useState(false);
+  const [magicSending, setMagicSending] = useState(false);
+
+  // Pre-fill from sandbox once hydrated
+  useEffect(() => {
+    if (!sandbox.hydrated) return;
+    const timer = window.setTimeout(() => {
+      setAtelierName((prev) => prev || sandbox.atelierName || "");
+      if (!slugTouched) {
+        setSlug((prev) => prev || sandbox.slug || "");
+      }
+      if (sandbox.palette && ATELIER_PALETTES[sandbox.palette]) {
+        setPrimaryColor(ATELIER_PALETTES[sandbox.palette].accent);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [sandbox.hydrated, sandbox.atelierName, sandbox.slug, sandbox.palette, slugTouched]);
+
+  const cleanSlug = normalizeSlug(slug);
+  const shortSlugError =
+    cleanSlug.length > 0 && cleanSlug.length < 3
+      ? "Mínimo de 3 letras ou números."
+      : undefined;
+
+  // Live slug check
+  useEffect(() => {
+    if (cleanSlug.length < 3) return;
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setSlugStatus({ checking: true });
+      try {
+        const res = await fetch(
+          `/api/tenants/check-slug?slug=${encodeURIComponent(cleanSlug)}`
+        );
+        const data = (await res.json()) as {
+          available: boolean;
+          reason?: string;
+          suggestion?: string;
+        };
+        if (!cancelled) {
+          setSlugStatus({
+            checking: false,
+            available: data.available,
+            reason: data.reason,
+            suggestion: data.suggestion,
+          });
+        }
+      } catch {
+        if (!cancelled) setSlugStatus({ checking: false });
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [cleanSlug]);
+
+  async function handleRegister(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/claim-sandbox", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ownerName,
+          email: regEmail,
+          password: regPassword,
+          whatsapp,
+          atelierName,
+          slug: normalizeSlug(slug),
+          primaryColor,
+          dailyOrderLimit: sandbox.hydrated ? sandbox.dailyLimit : 5,
+          includeStarterMenu: true,
+        }),
+      });
+      const data = (await res.json()) as { error?: string; suggestion?: string };
+      if (!res.ok) {
+        if (data.suggestion) {
+          setSlugStatus({
+            checking: false,
+            available: false,
+            reason: data.error,
+            suggestion: data.suggestion,
+          });
+        }
+        setError(data.error || "Não foi possível criar sua conta.");
+        return;
+      }
+
+      try {
+        window.localStorage.removeItem("confeita:atelier-sandbox:v1");
+      } catch {
+        /* ignore */
+      }
+      window.location.href = "/painel?notice=Sua+confeitaria+está+no+ar!";
+    } catch {
+      setError("Falha de conexão. Tente novamente.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: loginEmail,
+          password: loginPassword,
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(data.error || "E-mail ou senha incorretos.");
+        return;
+      }
+      window.location.href = "/painel";
+    } catch {
+      setError("Falha de conexão. Tente novamente.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleMagicLink() {
+    if (!loginEmail.trim()) {
+      setError("Digite seu e-mail acima para receber o link mágico.");
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    setMagicSending(true);
+    try {
+      const res = await fetch("/api/auth/magic-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: loginEmail.trim() }),
+      });
+      const data = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) {
+        setError(data.error || "Não foi possível enviar o link.");
+        return;
+      }
+      setNotice(data.message || "Enviamos um link de acesso para o seu e-mail!");
+    } catch {
+      setError("Falha de conexão. Tente novamente.");
+    } finally {
+      setMagicSending(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col paper-grain bg-[var(--bg-page)]">
+      <header className="border-b border-[var(--border-warm)] bg-[var(--surface)]/90 backdrop-blur px-4 sm:px-8 py-3.5">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
+          <Link href="/" className="rounded-xl">
+            <ConfeitaLogo size="md" />
+          </Link>
+          <Link
+            href="/painel"
+            className="btn-ghost px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Voltar para a demonstração</span>
+          </Link>
+        </div>
+      </header>
+
+      <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
+        <div className="w-full max-w-md surface-card rounded-3xl p-6 sm:p-8 space-y-6">
+          <div className="space-y-2 text-center">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.08em] bg-[var(--tint-porcelain)] text-[var(--brand)]">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Seu ateliê no ar</span>
+            </span>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink)]">
+              {mode === "register"
+                ? "Crie sua confeitaria grátis"
+                : "Entrar no seu painel"}
+            </h1>
+            <p className="text-xs sm:text-sm text-[var(--ink-muted)]">
+              {mode === "register"
+                ? "Salve seu link exclusivo, cardápio e encomendas com segurança."
+                : "Acesse sua agenda, encomendas e vitrine online."}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[var(--bg-page)] border border-[var(--border-warm)]">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("register");
+                setError(null);
+                setNotice(null);
+              }}
+              className={`min-h-[40px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                mode === "register"
+                  ? "bg-[var(--surface)] text-[var(--ink)] shadow-sm"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              Criar conta grátis
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode("login");
+                setError(null);
+                setNotice(null);
+              }}
+              className={`min-h-[40px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                mode === "login"
+                  ? "bg-[var(--surface)] text-[var(--ink)] shadow-sm"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              Já tenho conta
+            </button>
+          </div>
+
+          {error && (
+            <div className="rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] px-3.5 py-2.5 text-xs font-semibold">
+              {error}
+            </div>
+          )}
+
+          {notice && (
+            <div className="rounded-xl bg-[#E6F3EC] border border-[#B6DEC9] text-[#1F5B40] px-3.5 py-2.5 text-xs font-semibold">
+              {notice}
+            </div>
+          )}
+
+          {mode === "register" ? (
+            <form onSubmit={handleRegister} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                  Nome do seu ateliê
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={atelierName}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setAtelierName(v);
+                    if (!slugTouched) setSlug(normalizeSlug(v));
+                  }}
+                  placeholder="Ex.: Ateliê Doce Flor"
+                  className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-bold text-[var(--ink-soft)]">
+                    Link da sua vitrine
+                  </label>
+                  {slugStatus.checking ? (
+                    <span className="text-[11px] text-[var(--ink-muted)] inline-flex items-center gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      Conferindo...
+                    </span>
+                  ) : slugStatus.available ? (
+                    <span className="text-[11px] font-bold text-[#1F5B40] inline-flex items-center gap-1">
+                      <Check className="w-3 h-3" />
+                      Disponível
+                    </span>
+                  ) : null}
+                </div>
+                <div className="flex items-center input-field rounded-xl overflow-hidden min-h-[44px]">
+                  <span className="px-3 text-xs font-bold text-[var(--ink-muted)] bg-[var(--surface-subtle)] py-3 border-r border-[var(--border-warm)] shrink-0">
+                    {APP_DOMAIN}/
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={slug}
+                    onChange={(e) => {
+                      setSlugTouched(true);
+                      setSlug(normalizeSlug(e.target.value));
+                    }}
+                    placeholder="atelie-doce-flor"
+                    className="bg-transparent px-3 py-2 min-h-[44px] text-sm w-full focus:outline-none font-medium"
+                  />
+                </div>
+                {(shortSlugError || (slugStatus.reason && !slugStatus.available)) && (
+                  <p className="text-[11px] text-[var(--danger)] mt-1">
+                    {shortSlugError || slugStatus.reason}{" "}
+                    {!shortSlugError && slugStatus.suggestion && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSlugTouched(true);
+                          setSlug(slugStatus.suggestion!);
+                        }}
+                        className="underline font-bold cursor-pointer text-[var(--brand)]"
+                      >
+                        Usar {slugStatus.suggestion}
+                      </button>
+                    )}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1.5">
+                  Cor da vitrine
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {PALETTE_LIST.map((p) => {
+                    const active =
+                      primaryColor.toUpperCase() === p.accent.toUpperCase();
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setPrimaryColor(p.accent)}
+                        className={`px-2.5 min-h-[34px] rounded-lg text-xs font-medium flex items-center gap-1.5 border cursor-pointer ${
+                          active
+                            ? "border-[var(--ink)] bg-[var(--surface-subtle)] font-bold"
+                            : "border-[var(--border-warm)] bg-[var(--surface)]"
+                        }`}
+                      >
+                        <span
+                          className="w-3 h-3 rounded-full shrink-0"
+                          style={{ backgroundColor: p.accent }}
+                        />
+                        <span>{p.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                    Seu nome
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={ownerName}
+                    onChange={(e) => setOwnerName(e.target.value)}
+                    placeholder="Ex.: Marina Oliveira"
+                    className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                    Seu WhatsApp
+                  </label>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    required
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(formatBrPhoneInput(e.target.value))}
+                    placeholder="(11) 99999-9999"
+                    className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                  Seu e-mail
+                </label>
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={regEmail}
+                  onChange={(e) => setRegEmail(e.target.value)}
+                  placeholder="voce@atelie.com"
+                  className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                  Crie uma senha (mínimo 6 caracteres)
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  placeholder="••••••"
+                  className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting || slugStatus.available === false}
+                className="btn-brand w-full min-h-[48px] rounded-[10px] text-sm font-bold cursor-pointer disabled:opacity-60"
+              >
+                {submitting ? "Criando seu painel..." : "Garantir meu link grátis"}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                  Seu e-mail
+                </label>
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="voce@atelie.com"
+                  className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                  Sua senha
+                </label>
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="••••••"
+                  className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-brand w-full min-h-[48px] rounded-[10px] text-sm font-bold cursor-pointer disabled:opacity-60"
+              >
+                {submitting ? "Entrando..." : "Entrar no meu painel"}
+              </button>
+
+              <div className="pt-2 border-t border-[var(--border-warm)] text-center">
+                {!showMagicLink ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowMagicLink(true)}
+                    className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] underline cursor-pointer"
+                  >
+                    Preferir entrar com link mágico por e-mail
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={magicSending}
+                    onClick={handleMagicLink}
+                    className="btn-ghost w-full min-h-[42px] rounded-[10px] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    <span>
+                      {magicSending
+                        ? "Enviando link..."
+                        : "Enviar link mágico para este e-mail"}
+                    </span>
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

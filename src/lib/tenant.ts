@@ -1,5 +1,7 @@
+import { getSessionFromRequest, getSessionFromServerCookies } from "./auth";
 import { prisma } from "./prisma";
 import type {
+  AuthUserDTO,
   BootstrapPayload,
   CustomerDTO,
   DeliveryType,
@@ -32,6 +34,7 @@ export function serializeTenant(t: {
   minLeadHours: number;
   deliveryFee: number;
   nextOrderSeq: number;
+  isDemo?: boolean;
 }): TenantDTO {
   return {
     id: t.id,
@@ -45,6 +48,7 @@ export function serializeTenant(t: {
     minLeadHours: t.minLeadHours,
     deliveryFee: t.deliveryFee,
     nextOrderSeq: t.nextOrderSeq,
+    isDemo: Boolean(t.isDemo),
   };
 }
 
@@ -161,24 +165,58 @@ export function serializeOrder(o: {
 }
 
 /**
- * Resolve o tenant ativo no modo single-tenant inicial.
- * Quando evoluir para SaaS multi-tenant com autenticação, basta substituir
- * esta função pela leitura do tenantId da sessão do usuário logado.
+ * Retorna o tenant de demonstração (somente-leitura para visitantes anônimos).
  */
-export async function getActiveTenant() {
-  const tenant = await prisma.tenant.findFirst({
+export async function getDemoTenant() {
+  const demo = await prisma.tenant.findFirst({
+    where: { isDemo: true },
     orderBy: { createdAt: "asc" },
   });
-  if (!tenant) {
+  if (demo) return demo;
+
+  const marina = await prisma.tenant.findUnique({
+    where: { slug: "doceria-marina" },
+  });
+  if (marina) return marina;
+
+  const first = await prisma.tenant.findFirst({
+    orderBy: { createdAt: "asc" },
+  });
+  if (!first) {
     throw new Error(
       "Nenhuma confeitaria cadastrada no banco. Execute `npx tsx prisma/seed.ts`."
     );
   }
-  return tenant;
+  return first;
 }
 
-export async function getBootstrapData(): Promise<BootstrapPayload> {
-  const tenant = await getActiveTenant();
+/**
+ * Retorna o tenant + usuário da sessão autenticada, ou null se anônimo.
+ */
+export async function getSessionTenant(request?: Request) {
+  return request
+    ? getSessionFromRequest(request)
+    : getSessionFromServerCookies();
+}
+
+/**
+ * Wrapper somente-leitura para páginas públicas/simulador (/ e /mobile):
+ * prioriza o tenant da sessão autenticada e cai no tenant de demonstração.
+ */
+export async function getActiveTenant(request?: Request) {
+  const session = await getSessionTenant(request);
+  if (session) return session.tenant;
+  return getDemoTenant();
+}
+
+export async function getBootstrapData(
+  request?: Request
+): Promise<BootstrapPayload> {
+  const session = await getSessionTenant(request);
+  const tenant = session ? session.tenant : await getDemoTenant();
+  const isDemoMode = !session;
+  const currentUser: AuthUserDTO | null = session ? session.user : null;
+
   const [products, customers, orders] = await Promise.all([
     prisma.product.findMany({
       where: { tenantId: tenant.id },
@@ -200,6 +238,8 @@ export async function getBootstrapData(): Promise<BootstrapPayload> {
     products: products.map(serializeProduct),
     customers: customers.map(serializeCustomer),
     orders: orders.map(serializeOrder),
+    isDemoMode,
+    currentUser,
   };
 }
 
@@ -241,7 +281,7 @@ export async function getPublicCatalogDataOrDemo(slug: string) {
     };
   }
 
-  const demoTenant = await getActiveTenant();
+  const demoTenant = await getDemoTenant();
   const demo = await getPublicCatalogData(demoTenant.slug);
   if (!demo) {
     return null;

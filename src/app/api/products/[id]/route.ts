@@ -1,13 +1,33 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getActiveTenant, serializeProduct } from "@/lib/tenant";
+import { serializeProduct } from "@/lib/tenant";
 
 const updateProductSchema = z.object({
   basePrice: z.number().positive().optional(),
   active: z.boolean().optional(),
-  name: z.string().min(2).optional(),
-  description: z.string().optional(),
+  name: z.string().trim().min(2).optional(),
+  category: z.string().trim().min(2).optional(),
+  description: z.string().trim().optional(),
+  imageUrl: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val.startsWith("/") || val.startsWith("https://"),
+      "URL de imagem inválida."
+    )
+    .optional(),
+  customizable: z.boolean().optional(),
+  sizes: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1),
+        delta: z.number(),
+      })
+    )
+    .min(1)
+    .optional(),
 });
 
 export async function PATCH(
@@ -15,6 +35,14 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const session = await requireSession(request);
+    if (!session) {
+      return NextResponse.json(
+        { error: "Crie sua conta grátis para editar produtos.", requiresAuth: true },
+        { status: 401 }
+      );
+    }
+
     const { id } = await context.params;
     const body = await request.json();
     const parsed = updateProductSchema.safeParse(body);
@@ -22,21 +50,53 @@ export async function PATCH(
       return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
     }
 
-    const tenant = await getActiveTenant();
     const existing = await prisma.product.findFirst({
-      where: { id, tenantId: tenant.id },
+      where: { id, tenantId: session.tenant.id },
     });
     if (!existing) {
       return NextResponse.json({ error: "Produto não encontrado." }, { status: 404 });
     }
 
+    const { sizes, ...rest } = parsed.data;
     const updated = await prisma.product.update({
       where: { id: existing.id },
-      data: parsed.data,
+      data: {
+        ...rest,
+        ...(sizes ? { sizesJson: JSON.stringify(sizes) } : {}),
+      },
     });
     return NextResponse.json({ product: serializeProduct(updated) });
   } catch (err) {
     console.error("PATCH /api/products/[id] error:", err);
     return NextResponse.json({ error: "Erro ao atualizar produto." }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await requireSession(request);
+    if (!session) {
+      return NextResponse.json(
+        { error: "Crie sua conta grátis para excluir produtos.", requiresAuth: true },
+        { status: 401 }
+      );
+    }
+
+    const { id } = await context.params;
+    const existing = await prisma.product.findFirst({
+      where: { id, tenantId: session.tenant.id },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Produto não encontrado." }, { status: 404 });
+    }
+
+    await prisma.product.delete({ where: { id: existing.id } });
+    return NextResponse.json({ deleted: true });
+  } catch (err) {
+    console.error("DELETE /api/products/[id] error:", err);
+    return NextResponse.json({ error: "Erro ao excluir produto." }, { status: 500 });
   }
 }

@@ -33,6 +33,7 @@ async function main() {
       minLeadHours: 48,
       deliveryFee: 18,
       nextOrderSeq: 1050,
+      isDemo: true,
     },
   });
 

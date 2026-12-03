@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { getBootstrapData } from "@/lib/tenant";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const data = await getBootstrapData();
+    const data = await getBootstrapData(request);
     return NextResponse.json(data);
   } catch (err) {
     console.error("GET /api/bootstrap error:", err);

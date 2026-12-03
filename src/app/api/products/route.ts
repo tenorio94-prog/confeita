@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getActiveTenant, serializeProduct } from "@/lib/tenant";
+import { serializeProduct } from "@/lib/tenant";
 
 const createProductSchema = z.object({
   name: z.string().min(2),
@@ -15,9 +16,16 @@ const createProductSchema = z.object({
     .optional(),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const tenant = await getActiveTenant();
+    const session = await requireSession(request);
+    if (!session) {
+      return NextResponse.json(
+        { error: "Crie sua conta grátis para gerenciar produtos.", requiresAuth: true },
+        { status: 401 }
+      );
+    }
+    const tenant = session.tenant;
     const products = await prisma.product.findMany({
       where: { tenantId: tenant.id },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -36,7 +44,14 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json({ error: "Dados de produto inválidos." }, { status: 400 });
     }
-    const tenant = await getActiveTenant();
+    const session = await requireSession(request);
+    if (!session) {
+      return NextResponse.json(
+        { error: "Crie sua conta grátis para adicionar produtos.", requiresAuth: true },
+        { status: 401 }
+      );
+    }
+    const tenant = session.tenant;
     const d = parsed.data;
     const count = await prisma.product.count({ where: { tenantId: tenant.id } });
 

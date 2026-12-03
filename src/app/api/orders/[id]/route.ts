@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getActiveTenant, serializeOrder } from "@/lib/tenant";
+import { serializeOrder } from "@/lib/tenant";
 
 const updateOrderSchema = z.object({
   status: z
@@ -25,7 +26,14 @@ export async function PATCH(
       return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
     }
 
-    const tenant = await getActiveTenant();
+    const session = await requireSession(request);
+    if (!session) {
+      return NextResponse.json(
+        { error: "Crie sua conta grátis para salvar alterações.", requiresAuth: true },
+        { status: 401 }
+      );
+    }
+    const tenant = session.tenant;
     const existing = await prisma.order.findFirst({
       where: { id, tenantId: tenant.id },
     });
@@ -59,12 +67,19 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await context.params;
-    const tenant = await getActiveTenant();
+    const session = await requireSession(request);
+    if (!session) {
+      return NextResponse.json(
+        { error: "Crie sua conta grátis para salvar alterações.", requiresAuth: true },
+        { status: 401 }
+      );
+    }
+    const tenant = session.tenant;
     const existing = await prisma.order.findFirst({
       where: { id, tenantId: tenant.id },
     });

@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { AuthScreen } from "@/components/AuthScreen";
+import { getSessionFromServerCookies } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Entrar ou Criar Conta — Confeita",
+  description:
+    "Crie o link exclusivo da sua confeitaria ou entre no seu painel Confeita.",
+};
+
+export default async function EntrarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mode?: string; error?: string }>;
+}) {
+  const [session, params] = await Promise.all([
+    getSessionFromServerCookies(),
+    searchParams,
+  ]);
+
+  if (session) {
+    redirect("/painel");
+  }
+
+  const initialMode = params.mode === "login" ? "login" : "register";
+  return <AuthScreen initialMode={initialMode} initialError={params.error || null} />;
+}

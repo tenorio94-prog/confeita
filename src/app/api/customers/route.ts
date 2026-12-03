@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getActiveTenant, serializeCustomer } from "@/lib/tenant";
+import { serializeCustomer } from "@/lib/tenant";
 
 const createCustomerSchema = z.object({
   name: z.string().min(2),
@@ -12,9 +13,16 @@ const createCustomerSchema = z.object({
   notes: z.string().optional().default(""),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const tenant = await getActiveTenant();
+    const session = await requireSession(request);
+    if (!session) {
+      return NextResponse.json(
+        { error: "Crie sua conta grátis para gerenciar clientes.", requiresAuth: true },
+        { status: 401 }
+      );
+    }
+    const tenant = session.tenant;
     const customers = await prisma.customer.findMany({
       where: { tenantId: tenant.id },
       orderBy: { createdAt: "desc" },
@@ -37,7 +45,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const tenant = await getActiveTenant();
+    const session = await requireSession(request);
+    if (!session) {
+      return NextResponse.json(
+        { error: "Crie sua conta grátis para cadastrar clientes.", requiresAuth: true },
+        { status: 401 }
+      );
+    }
+    const tenant = session.tenant;
     const d = parsed.data;
     const customer = await prisma.customer.create({
       data: {

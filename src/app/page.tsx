@@ -7,12 +7,16 @@ import { EditorialStorySection } from "@/components/ui/EditorialStorySection";
 import { OvenSpectrumBand } from "@/components/ui/OvenSpectrumBand";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { ScrollProgressBar } from "@/components/ui/ScrollProgressBar";
+import { getSessionFromServerCookies } from "@/lib/auth";
 import { getActiveTenant } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
 export default async function LandingPage() {
-  const tenant = await getActiveTenant();
+  const [tenant, session] = await Promise.all([
+    getActiveTenant(),
+    getSessionFromServerCookies(),
+  ]);
 
   return (
     <div className="min-h-screen flex flex-col paper-grain">
@@ -47,6 +51,14 @@ export default async function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2.5">
+            {!session && (
+              <Link
+                href="/entrar?mode=login"
+                className="btn-ghost px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
+              >
+                Entrar
+              </Link>
+            )}
             <SandboxStorefrontLink
               defaultSlug={tenant.slug}
               className="hidden sm:inline-flex btn-ghost px-4 min-h-[40px] rounded-[10px] text-xs font-bold items-center"
@@ -57,7 +69,7 @@ export default async function LandingPage() {
               href="/painel"
               className="btn-brand px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
             >
-              Abrir painel
+              {session ? "Ir para meu painel" : "Abrir painel"}
             </Link>
           </div>
         </div>

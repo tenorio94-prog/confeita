@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getActiveTenant, serializeOrder } from "@/lib/tenant";
+import { serializeOrder } from "@/lib/tenant";
 
 const createOrderSchema = z.object({
   customerId: z.string().min(1),
@@ -34,9 +35,16 @@ const createOrderSchema = z.object({
     .min(1),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const tenant = await getActiveTenant();
+    const session = await requireSession(request);
+    if (!session) {
+      return NextResponse.json(
+        { error: "Crie sua conta grátis para gerenciar encomendas.", requiresAuth: true },
+        { status: 401 }
+      );
+    }
+    const tenant = session.tenant;
     const orders = await prisma.order.findMany({
       where: { tenantId: tenant.id },
       include: { items: true },
@@ -60,7 +68,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const tenant = await getActiveTenant();
+    const session = await requireSession(request);
+    if (!session) {
+      return NextResponse.json(
+        { error: "Crie sua conta grátis para gerenciar encomendas.", requiresAuth: true },
+        { status: 401 }
+      );
+    }
+    const tenant = session.tenant;
     const data = parsed.data;
 
     const customer = await prisma.customer.findFirst({

@@ -43,6 +43,7 @@ interface OrderDetailModalProps {
   onPatchOrder?: (patch: Partial<Pick<OrderDTO, "status" | "depositPaid">>) => void;
   onDeleteSimulated?: () => void;
   onOpenWhatsAppSheet?: (mode: "charge_deposit" | "notify_ready") => void;
+  isDemoMode?: boolean;
 }
 
 export function OrderDetailModal({
@@ -55,6 +56,7 @@ export function OrderDetailModal({
   onPatchOrder,
   onDeleteSimulated,
   onOpenWhatsAppSheet,
+  isDemoMode = false,
 }: OrderDetailModalProps) {
   const [copied, setCopied] = useState(false);
   const [advancingStatus, setAdvancingStatus] = useState<string | null>(null);
@@ -95,16 +97,7 @@ export function OrderDetailModal({
       }
       setJustStamped(true);
     }
-    if (order.isSimulated) {
-      onPatchOrder?.(patch);
-      return;
-    }
     onPatchOrder?.(patch);
-    await fetch(`/api/orders/${order.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
-    }).catch(() => undefined);
   }
 
   const stampLabel =
@@ -176,6 +169,10 @@ export function OrderDetailModal({
               <Trash2 className="w-3.5 h-3.5" />
               <span>Excluir teste</span>
             </button>
+          ) : isDemoMode ? (
+            <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+              Pedido exemplo (somente leitura)
+            </span>
           ) : (
             <form method="POST" action="/api/actions">
               <input type="hidden" name="intent" value="delete_order" />

@@ -1,6 +1,7 @@
+import { requireSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { cleanPhone, formatBRL, getStatusMeta } from "@/lib/format";
-import { getActiveTenant } from "@/lib/tenant";
+import { validateSlugFormat } from "@/lib/slugs";
 import type { OrderStatus } from "@/lib/types";
 
 function safeRelativeRedirect(target: string | null | undefined, fallback: string, notice?: string): Response {
@@ -39,10 +40,24 @@ export async function POST(request: Request) {
     const returnTo = getStr(fd, "returnTo", "/painel");
 
     // -----------------------------------------------------------------------
+    // 8) PUBLIC CATALOG DIRECT ORDER (Works even with JS disabled!)
+    // -----------------------------------------------------------------------
+    // Note: handled first below or via session guard for all baker intents.
+    const bakerSession =
+      intent === "catalog_direct_order" ? null : await requireSession(request);
+    if (intent !== "catalog_direct_order" && !bakerSession) {
+      return safeRelativeRedirect(
+        returnTo,
+        "/painel",
+        "Modo demonstração: crie sua conta grátis para salvar alterações."
+      );
+    }
+
+    // -----------------------------------------------------------------------
     // 1) UPDATE ORDER (status and/or depositPaid)
     // -----------------------------------------------------------------------
     if (intent === "update_order") {
-      const tenant = await getActiveTenant();
+      const tenant = bakerSession!.tenant;
       const orderId = getStr(fd, "orderId");
       const status = getStr(fd, "status") as OrderStatus | "";
       const depositRaw = getStr(fd, "depositPaid");
@@ -85,7 +100,7 @@ export async function POST(request: Request) {
     // 2) DELETE ORDER
     // -----------------------------------------------------------------------
     if (intent === "delete_order") {
-      const tenant = await getActiveTenant();
+      const tenant = bakerSession!.tenant;
       const orderId = getStr(fd, "orderId");
       const existing = await prisma.order.findFirst({
         where: { id: orderId, tenantId: tenant.id },
@@ -101,7 +116,7 @@ export async function POST(request: Request) {
     // 3) CREATE ORDER (Manual from Baker Panel)
     // -----------------------------------------------------------------------
     if (intent === "create_order") {
-      const tenant = await getActiveTenant();
+      const tenant = bakerSession!.tenant;
       const customerId = getStr(fd, "customerId");
       const productId = getStr(fd, "productId");
       const sizeLabel = getStr(fd, "sizeLabel", "Padrão");
@@ -174,7 +189,7 @@ export async function POST(request: Request) {
     // 4) CREATE CUSTOMER
     // -----------------------------------------------------------------------
     if (intent === "create_customer") {
-      const tenant = await getActiveTenant();
+      const tenant = bakerSession!.tenant;
       const name = getStr(fd, "name");
       const phone = getStr(fd, "phone");
       const address = getStr(fd, "address");
@@ -214,7 +229,7 @@ export async function POST(request: Request) {
     // 5) TOGGLE PRODUCT ACTIVE
     // -----------------------------------------------------------------------
     if (intent === "toggle_product") {
-      const tenant = await getActiveTenant();
+      const tenant = bakerSession!.tenant;
       const productId = getStr(fd, "productId");
       const prod = await prisma.product.findFirst({
         where: { id: productId, tenantId: tenant.id },
@@ -237,7 +252,7 @@ export async function POST(request: Request) {
     // 6) UPDATE PRODUCT PRICE
     // -----------------------------------------------------------------------
     if (intent === "update_product_price") {
-      const tenant = await getActiveTenant();
+      const tenant = bakerSession!.tenant;
       const productId = getStr(fd, "productId");
       const basePrice = getNum(fd, "basePrice", 0);
       const prod = await prisma.product.findFirst({
@@ -261,7 +276,7 @@ export async function POST(request: Request) {
     // 6B) CREATE PRODUCT
     // -----------------------------------------------------------------------
     if (intent === "create_product") {
-      const tenant = await getActiveTenant();
+      const tenant = bakerSession!.tenant;
       const name = getStr(fd, "name");
       const category = getStr(fd, "category", "Bolos Decorados");
       const description = getStr(fd, "description");
@@ -308,23 +323,38 @@ export async function POST(request: Request) {
     // 7) UPDATE TENANT SETTINGS
     // -----------------------------------------------------------------------
     if (intent === "update_tenant") {
-      const tenant = await getActiveTenant();
+      const tenant = bakerSession!.tenant;
       const name = getStr(fd, "name", tenant.name);
-      const slug = getStr(fd, "slug", tenant.slug)
-        .toLowerCase()
-        .replace(/[^a-z0-9-]/g, "-");
+      const rawSlug = getStr(fd, "slug", tenant.slug);
+      const slugCheck = validateSlugFormat(rawSlug);
+      if (!slugCheck.ok) {
+        return safeRelativeRedirect(returnTo, "/painel?tab=menu", slugCheck.reason);
+      }
+      const existingSlug = await prisma.tenant.findUnique({
+        where: { slug: slugCheck.slug },
+        select: { id: true },
+      });
+      if (existingSlug && existingSlug.id !== tenant.id) {
+        return safeRelativeRedirect(
+          returnTo,
+          "/painel?tab=menu",
+          "Esse link já está em uso por outra confeitaria."
+        );
+      }
+
       const bio = getStr(fd, "bio", tenant.bio);
       const whatsapp = getStr(fd, "whatsapp", tenant.whatsapp);
       const pixKey = getStr(fd, "pixKey", tenant.pixKey);
       const primaryColor = getStr(fd, "primaryColor", tenant.primaryColor);
       const dailyOrderLimit = Math.max(1, Math.min(100, Math.round(getNum(fd, "dailyOrderLimit", tenant.dailyOrderLimit))));
+      const minLeadHours = Math.max(1, Math.min(336, Math.round(getNum(fd, "minLeadHours", tenant.minLeadHours))));
       const deliveryFee = Math.max(0, getNum(fd, "deliveryFee", tenant.deliveryFee));
 
       await prisma.tenant.update({
         where: { id: tenant.id },
         data: {
           name,
-          slug: slug || tenant.slug,
+          slug: slugCheck.slug,
           bio,
           whatsapp,
           pixKey,
@@ -332,6 +362,7 @@ export async function POST(request: Request) {
             ? primaryColor
             : tenant.primaryColor,
           dailyOrderLimit,
+          minLeadHours,
           deliveryFee,
         },
       });
