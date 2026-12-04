@@ -414,7 +414,7 @@ export function OrderDetailModal({
             </span>
           </div>
           <p className="text-xs sm:text-sm text-[var(--ink)]">
-            {order.address || "Retirada no Ateliê"}
+            {order.address || "Retirada no local"}
           </p>
         </div>
         <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-3.5">
@@ -432,7 +432,7 @@ export function OrderDetailModal({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[var(--ink-muted)] tabular-nums">
-              Comanda financeira · {order.code}
+              Resumo do pagamento · {order.code}
             </p>
             <p className="text-sm mt-1.5 tabular-nums">
               Total:{" "}

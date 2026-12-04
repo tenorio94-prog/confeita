@@ -646,7 +646,7 @@ export function PublicCatalog({
       <div className="bg-[var(--surface-subtle)] border-b border-[var(--border-warm)]">
         <div className="max-w-4xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
           <span className="text-xs font-medium text-[var(--ink-muted)]">
-            Modo de prévia da vitrine
+            Prévia do seu cardápio
           </span>
           <Link
             href="/painel"
@@ -680,7 +680,7 @@ export function PublicCatalog({
           <div className="relative h-44 sm:h-56 w-full overflow-hidden bg-[#EFE7DC]">
             <img
               src={tenant.coverUrl || "/images/hero-atelie.jpg"}
-              alt={`Ateliê ${tenant.name}`}
+              alt={tenant.name}
               className="w-full h-full object-cover object-top ring-1 ring-black/5"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[oklch(0.22_0.02_255_/_40%)] via-transparent to-transparent" />

@@ -16,7 +16,7 @@ const claimSchema = z.object({
   email: z.string().trim().email("Informe um e-mail válido."),
   password: z.string().min(6, "A senha deve ter pelo menos 6 caracteres."),
   whatsapp: z.string().trim().min(8, "Informe um WhatsApp válido."),
-  atelierName: z.string().trim().min(2, "Informe o nome do seu ateliê."),
+  atelierName: z.string().trim().min(2, "Informe o nome da sua confeitaria."),
   slug: z.string().trim().min(3, "Escolha o link do seu catálogo."),
   primaryColor: z
     .string()
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
         {
           error: "Esse link já está em uso. Escolha outro endereço para seu catálogo.",
           field: "slug",
-          suggestion: `${slugCheck.slug}-atelie`,
+          suggestion: `${slugCheck.slug}-doces`,
         },
         { status: 409 }
       );

@@ -11,19 +11,19 @@ interface EditorialStorySectionProps {
 const STEPS = [
   {
     num: "01",
-    kicker: "Vitrine autoral",
-    title: "Sua vitrine com a sua cara",
+    kicker: "Seu cardápio online",
+    title: "Seu cardápio com a sua cara",
     body: "Coloque o link da sua confeitaria na bio do Instagram. A cliente escolhe tamanho, massa, recheio, tema e a data desejada sem você digitar a tabela 20 vezes por dia.",
   },
   {
     num: "02",
-    kicker: "Comanda imediata",
+    kicker: "Pedido organizado",
     title: "Pedido organizado no WhatsApp",
     body: "Ao finalizar, o pedido chega estruturado no seu WhatsApp e entra automaticamente em Orçamento no painel — pronto para você enviar o Pix do sinal em 1 toque.",
   },
   {
     num: "03",
-    kicker: "Ritmo de cozinha",
+    kicker: "Agenda protegida",
     title: "Agenda com limite de cozinha",
     body: "Defina quantas encomendas cabem no seu dia. O Confeita mostra os dias cheios, alertas de alergias e o histórico completo de sabores de cada cliente.",
   },
@@ -42,7 +42,7 @@ function StepPreviewCard({
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--ink-muted)]">
-          <span className="min-w-0 truncate">VITRINE PÚBLICA · /{tenantSlug}</span>
+          <span className="min-w-0 truncate">SEU CARDÁPIO · /{tenantSlug}</span>
           <span className="tabular-nums text-[var(--brand)] shrink-0">48h antes</span>
         </div>
 

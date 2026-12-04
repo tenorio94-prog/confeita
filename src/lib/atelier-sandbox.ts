@@ -139,7 +139,7 @@ export function buildSharePreviewWhatsAppUrl(
   const cleanOrigin = (origin || APP_URL).replace(/\/$/, "");
   const href = buildStorefrontHref(slug, atelierName, palette);
   const url = `${cleanOrigin}${href}`;
-  const text = `Olha como ficou a vitrine de encomendas do meu ateliê no Confeita: ${url}`;
+  const text = `Olha como ficou meu cardápio de encomendas no Confeita: ${url}`;
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 

@@ -1,0 +1,265 @@
+"use client";
+
+import { useState } from "react";
+import { Check, Crown, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { PLAN_PRICING } from "@/lib/plan-pricing";
+import type { BillingCycle, BillingSummaryDTO } from "@/lib/types";
+import { BottomSheetModal } from "./ui/BottomSheetModal";
+
+interface UpgradePlanModalProps {
+  billing: BillingSummaryDTO;
+  isDemoMode: boolean;
+  onRequireAuth: () => void;
+  onClose: () => void;
+}
+
+export function UpgradePlanModal({
+  billing,
+  isDemoMode,
+  onRequireAuth,
+  onClose,
+}: UpgradePlanModalProps) {
+  const [cycle, setCycle] = useState<BillingCycle>("yearly");
+  const [paymentMethod, setPaymentMethod] = useState<"pix" | "any">("pix");
+  const [cpfCnpj, setCpfCnpj] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleStartTrial() {
+    if (isDemoMode) {
+      onClose();
+      onRequireAuth();
+      return;
+    }
+
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cycle,
+          paymentMethod,
+          cpfCnpj: cpfCnpj.trim(),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        mode?: string;
+        checkoutUrl?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.checkoutUrl) {
+        setError(data.error || "Não foi possível iniciar seus 7 dias grátis agora.");
+        return;
+      }
+
+      if (data.mode === "whatsapp_fallback") {
+        window.open(data.checkoutUrl, "_blank", "noopener,noreferrer");
+        onClose();
+      } else {
+        window.location.href = data.checkoutUrl;
+      }
+    } catch {
+      setError("Falha de conexão ao iniciar assinatura. Tente novamente.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <BottomSheetModal
+      title="Desbloqueie pedidos ilimitados"
+      subtitle="Teste 7 dias grátis com Pix Recorrente ou Cartão — cancele antes e não pague nada."
+      onClose={onClose}
+      maxWidth="lg"
+      footer={
+        <div className="space-y-2">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={handleStartTrial}
+            className="btn-brand w-full min-h-[48px] rounded-[10px] text-sm font-bold cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Preparando seus 7 dias grátis...</span>
+              </>
+            ) : isDemoMode ? (
+              <span>Criar minha conta grátis primeiro</span>
+            ) : (
+              <>
+                <Crown className="w-4 h-4" />
+                <span>
+                  Começar 7 dias grátis (
+                  {cycle === "yearly" ? "R$ 19,90/mês no anual" : "R$ 49,90/mês"})
+                </span>
+              </>
+            )}
+          </button>
+          <p className="text-[11px] text-center text-[var(--ink-muted)]">
+            Cancele quando quiser · Sem fidelidade · Seus pedidos existentes nunca são apagados
+          </p>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        {/* Explicação transparente do Trial de 7 dias com Pix Recorrente */}
+        <div className="rounded-2xl bg-[var(--tint-butter)] border border-[var(--border-warm)] p-3.5 text-xs text-[var(--ink-soft)] leading-relaxed flex items-start gap-2.5">
+          <ShieldCheck className="w-4 h-4 text-[var(--brand)] shrink-0 mt-0.5" />
+          <div>
+            <strong className="text-[var(--ink)]">Como funcionam os 7 dias grátis:</strong>{" "}
+            você autoriza seu Pix Recorrente (ou cartão) agora e <strong>não paga nada hoje</strong>.
+            A primeira cobrança só vence daqui a 7 dias — se cancelar antes, não paga nada.
+          </div>
+        </div>
+
+        {/* Escolha entre Anual (60% OFF) e Mensal */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => setCycle("yearly")}
+            className={`text-left rounded-2xl p-4 border-2 transition-all cursor-pointer relative ${
+              cycle === "yearly"
+                ? "border-[var(--brand)] bg-[var(--brand-soft)]/55 shadow-xs"
+                : "border-[var(--border-warm)] bg-[var(--surface)] hover:border-[var(--border-input)]"
+            }`}
+          >
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--brand)] text-white text-[10px] font-bold uppercase tracking-[0.1em] mb-2">
+              <Sparkles className="w-3 h-3" />
+              Mais vantajoso · {PLAN_PRICING.pro_yearly.discountPercent}% OFF
+            </span>
+            <div className="font-display text-lg font-bold text-[var(--ink)]">
+              Plano Anual
+            </div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="font-display text-2xl font-bold tabular-nums text-[var(--ink)]">
+                R$ 19,90
+              </span>
+              <span className="text-xs text-[var(--ink-muted)]">/mês</span>
+            </div>
+            <p className="text-[11px] text-[var(--ink-soft)] mt-1 tabular-nums">
+              12x de R$ 19,90 (R$ 238,80/ano)
+            </p>
+            <p className="text-[11px] font-semibold text-[var(--success)] mt-1.5">
+              Menos de R$ 0,70/dia — mais barato que 1 brigadeiro
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCycle("monthly")}
+            className={`text-left rounded-2xl p-4 border-2 transition-all cursor-pointer ${
+              cycle === "monthly"
+                ? "border-[var(--brand)] bg-[var(--brand-soft)]/55 shadow-xs"
+                : "border-[var(--border-warm)] bg-[var(--surface)] hover:border-[var(--border-input)]"
+            }`}
+          >
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-warm)] text-[var(--ink-soft)] text-[10px] font-bold uppercase tracking-[0.1em] mb-2">
+              Sem compromisso anual
+            </span>
+            <div className="font-display text-lg font-bold text-[var(--ink)]">
+              Plano Mensal
+            </div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="font-display text-2xl font-bold tabular-nums text-[var(--ink)]">
+                R$ 49,90
+              </span>
+              <span className="text-xs text-[var(--ink-muted)]">/mês</span>
+            </div>
+            <p className="text-[11px] text-[var(--ink-soft)] mt-1">
+              Cobrança mensal após 7 dias grátis
+            </p>
+            <p className="text-[11px] text-[var(--ink-muted)] mt-1.5">
+              Cancele a qualquer momento
+            </p>
+          </button>
+        </div>
+
+        {/* Forma de pagamento */}
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-[var(--ink-soft)]">
+            Como prefere cadastrar os 7 dias grátis?
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setPaymentMethod("pix")}
+              className={`min-h-[42px] px-3 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
+                paymentMethod === "pix"
+                  ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
+                  : "border-[var(--border-warm)] bg-[var(--surface)] text-[var(--ink-soft)]"
+              }`}
+            >
+              Pix Recorrente (Recomendado)
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaymentMethod("any")}
+              className={`min-h-[42px] px-3 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
+                paymentMethod === "any"
+                  ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
+                  : "border-[var(--border-warm)] bg-[var(--surface)] text-[var(--ink-soft)]"
+              }`}
+            >
+              Cartão de crédito ou Pix
+            </button>
+          </div>
+        </div>
+
+        {billing.isGatewayConfigured && (
+          <div>
+            <label
+              htmlFor="upgrade-cpf-cnpj"
+              className="block text-xs font-bold text-[var(--ink-soft)] mb-1"
+            >
+              CPF ou CNPJ (necessário para emissão do Pix Recorrente)
+            </label>
+            <input
+              id="upgrade-cpf-cnpj"
+              type="text"
+              inputMode="numeric"
+              value={cpfCnpj}
+              onChange={(e) => setCpfCnpj(e.target.value)}
+              placeholder="000.000.000-00"
+              className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+            />
+          </div>
+        )}
+
+        {/* O que está incluído */}
+        <div className="rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-warm)] p-3.5 space-y-1.5">
+          <p className="text-[11px] uppercase tracking-[0.12em] font-bold text-[var(--ink-muted)]">
+            O que você libera na hora
+          </p>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[var(--ink)]">
+            <li className="flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0" />
+              <span>Pedidos ilimitados no mês</span>
+            </li>
+            <li className="flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0" />
+              <span>Desbloqueio imediato dos pedidos travados</span>
+            </li>
+            <li className="flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0" />
+              <span>Cardápio com fotos e cores próprias</span>
+            </li>
+            <li className="flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0" />
+              <span>Cobrança de sinal 50% no WhatsApp</span>
+            </li>
+          </ul>
+        </div>
+
+        {error && (
+          <div className="rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] px-3.5 py-2.5 text-xs font-semibold">
+            {error}
+          </div>
+        )}
+      </div>
+    </BottomSheetModal>
+  );
+}

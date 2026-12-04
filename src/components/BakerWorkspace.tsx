@@ -12,10 +12,12 @@ import {
   ChevronRight,
   ClipboardList,
   Copy,
+  Crown,
   ExternalLink,
   LayoutGrid,
   List,
   Loader2,
+  Lock,
   LogOut,
   MapPin,
   MessageCircle,
@@ -24,6 +26,7 @@ import {
   Search,
   Settings2,
   Smartphone,
+  Sparkles,
   Store,
   Users,
 } from "lucide-react";
@@ -35,6 +38,7 @@ import { OrderDetailModal } from "./OrderDetailModal";
 import { NewOrderModal } from "./NewOrderModal";
 import { NewCustomerModal } from "./NewCustomerModal";
 import { NewProductModal } from "./NewProductModal";
+import { UpgradePlanModal } from "./UpgradePlanModal";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { ClientMonogram, TicketNotchDivider } from "./ui/AtelierArt";
 import { StatusBadge } from "./ui/StatusBadge";
@@ -175,7 +179,7 @@ export function BakerWorkspace({
   initialAgendaDate?: string | null;
   initialCustomerId?: string | null;
   initialOrderId?: string | null;
-  initialModal?: "new-order" | "new-customer" | "new-product" | null;
+  initialModal?: "new-order" | "new-customer" | "new-product" | "upgrade" | null;
   initialSearch?: string;
   initialNotice?: string | null;
   initialSimulatedCode?: string | null;
@@ -183,6 +187,11 @@ export function BakerWorkspace({
   const sandbox = useAtelierSandbox();
   const isDemoMode = initialData.isDemoMode;
   const currentUser = initialData.currentUser;
+  const billing = initialData.billing;
+  const lockedOrderSet = useMemo(
+    () => new Set(billing.lockedOrderIds),
+    [billing.lockedOrderIds]
+  );
 
   const tenant: TenantDTO = useMemo(() => {
     if (!isDemoMode || !sandbox.hydrated) return initialData.tenant;
@@ -293,7 +302,25 @@ export function BakerWorkspace({
   );
   const [activeModal, setActiveModal] = useState<
     "new-order" | "new-customer" | "new-product" | null
-  >(initialModal);
+  >(
+    initialModal === "new-order" ||
+      initialModal === "new-customer" ||
+      initialModal === "new-product"
+      ? initialModal
+      : null
+  );
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(
+    initialModal === "upgrade"
+  );
+
+  function openNewOrderOrUpgrade(e?: React.MouseEvent) {
+    if (!isDemoMode && billing.isAtLimit) {
+      e?.preventDefault();
+      setUpgradeModalOpen(true);
+      return;
+    }
+    setActiveModal("new-order");
+  }
   const [copiedSlug, setCopiedSlug] = useState(false);
   const [advancingId, setAdvancingId] = useState<string | null>(null);
   const [savingPriceId, setSavingPriceId] = useState<string | null>(null);
@@ -973,6 +1000,72 @@ export function BakerWorkspace({
             <span>Suporte no WhatsApp</span>
           </a>
 
+          {!isDemoMode && (
+            <div className="surface-card rounded-2xl p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--ink-muted)]">
+                  <Crown className="w-3.5 h-3.5 text-[var(--brand)]" />
+                  {billing.isUnlimited
+                    ? billing.planStatus === "trialing"
+                      ? "7 dias grátis"
+                      : "Plano Profissional"
+                    : "Plano Grátis"}
+                </span>
+                {billing.isUnlimited ? (
+                  <span className="px-2 py-0.5 rounded-full bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold">
+                    Ilimitado
+                  </span>
+                ) : (
+                  <span className="text-xs font-bold tabular-nums text-[var(--ink)]">
+                    {billing.monthlyOrderCount}/{billing.monthlyOrderLimit}
+                  </span>
+                )}
+              </div>
+
+              {billing.isUnlimited ? (
+                <p className="text-[11px] text-[var(--ink-soft)] leading-snug">
+                  Pedidos ilimitados ativos em {billing.monthLabel}.
+                </p>
+              ) : (
+                <>
+                  <div className="h-1.5 w-full rounded-full overflow-hidden bg-[var(--border-warm)]">
+                    <div
+                      className="h-full rounded-full transition-[width] duration-300"
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          Math.round(
+                            (billing.monthlyOrderCount /
+                              (billing.monthlyOrderLimit || 10)) *
+                              100
+                          )
+                        )}%`,
+                        backgroundColor: billing.isAtLimit
+                          ? "var(--danger)"
+                          : billing.isNearLimit
+                          ? "var(--warning)"
+                          : "var(--brand)",
+                      }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-[var(--ink-muted)] leading-snug">
+                    {billing.isAtLimit
+                      ? "Limite grátis atingido neste mês."
+                      : `${billing.monthlyOrderCount} de ${billing.monthlyOrderLimit} pedidos em ${billing.monthLabel}.`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setUpgradeModalOpen(true)}
+                    className="btn-brand w-full min-h-[36px] px-2 rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Testar 7 dias grátis</span>
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
           {!isDemoMode && currentUser ? (
             <div className="rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-warm)] px-3 py-2.5 flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -1048,7 +1141,7 @@ export function BakerWorkspace({
                 href={storefrontHref}
                 className="btn-tonal min-h-[36px] px-2 rounded-[10px] text-xs font-bold flex items-center justify-center gap-1"
               >
-                <span>Vitrine</span>
+                <span>Cardápio</span>
                 <ExternalLink className="w-3 h-3" />
               </Link>
             </div>
@@ -1067,11 +1160,11 @@ export function BakerWorkspace({
             className="btn-ghost px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold flex items-center gap-1.5"
           >
             <Store className="w-3.5 h-3.5 text-[var(--brand)]" />
-            <span>Vitrine</span>
+            <span>Cardápio</span>
           </Link>
           <Link
             href={newOrderHref}
-            onClick={() => setActiveModal("new-order")}
+            onClick={(e) => openNewOrderOrUpgrade(e)}
             className="btn-brand px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -1083,6 +1176,56 @@ export function BakerWorkspace({
       {/* ==================== MAIN WORKSPACE ==================== */}
       <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-5 sm:py-8 safe-pb-main">
         <InstallAppBanner />
+        {!isDemoMode && !billing.isUnlimited && (billing.isAtLimit || billing.isNearLimit) && (
+          <div
+            className={`mb-4 rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs ${
+              billing.isAtLimit
+                ? "bg-[#FDF2F5] border-[#F3C6D0] text-[var(--ink)]"
+                : "bg-[#FEF8E7] border-[#E9D6A7] text-[var(--ink)]"
+            }`}
+          >
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+              <Crown className="w-4 h-4 text-[var(--brand)] shrink-0 mt-0.5 sm:mt-0" />
+              <div className="leading-snug">
+                {billing.isAtLimit ? (
+                  <>
+                    <strong>
+                      Você chegou ao limite de {billing.monthlyOrderLimit} pedidos grátis em {billing.monthLabel}.
+                    </strong>{" "}
+                    {billing.lockedOrderIds.length > 0 ? (
+                      <span>
+                        Há{" "}
+                        <strong>
+                          {pluralize(billing.lockedOrderIds.length, "pedido novo", "pedidos novos")}
+                        </strong>{" "}
+                        aguardando desbloqueio.
+                      </span>
+                    ) : (
+                      <span>
+                        Seus pedidos do cardápio continuam chegando e ficam aguardando você liberar o plano.
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span>
+                    Você já usou{" "}
+                    <strong className="tabular-nums">
+                      {billing.monthlyOrderCount} de {billing.monthlyOrderLimit}
+                    </strong>{" "}
+                    pedidos grátis em {billing.monthLabel}.
+                  </span>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUpgradeModalOpen(true)}
+              className="btn-brand px-3.5 min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer shrink-0"
+            >
+              Ativar 7 dias grátis
+            </button>
+          </div>
+        )}
         {isDemoMode && !celebrationCode && (
           <div className="mb-4 rounded-2xl bg-[var(--tint-butter)] border border-[var(--border-warm)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-[var(--ink-soft)]">
@@ -1188,7 +1331,7 @@ export function BakerWorkspace({
                   <span>
                     {simulatedDepositDone
                       ? "Sinal pago carimbado"
-                      : "Carimbar sinal pago"}
+                      : "Confirmar sinal pago"}
                   </span>
                 </button>
 
@@ -1284,7 +1427,7 @@ export function BakerWorkspace({
                       : "text-[var(--ink-muted)]"
                   }`}
                 >
-                  Timeline
+                  Lista do dia
                 </button>
                 <button
                   type="button"
@@ -1311,7 +1454,7 @@ export function BakerWorkspace({
             ) : (
               <Link
                 href={newOrderHref}
-                onClick={() => setActiveModal("new-order")}
+                onClick={(e) => openNewOrderOrUpgrade(e)}
                 className="hidden lg:inline-flex btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
@@ -1756,12 +1899,57 @@ export function BakerWorkspace({
                                     : "text-[var(--ink-muted)]"
                                 }`}
                               >
-                                {pluralize(group.list.length, "comanda", "comandas")}
+                                {pluralize(group.list.length, "pedido", "pedidos")}
                               </span>
                             </div>
 
                             <div className="space-y-3">
                               {group.list.map((order) => {
+                                const isLocked = lockedOrderSet.has(order.id);
+                                if (isLocked) {
+                                  return (
+                                    <article
+                                      key={order.id}
+                                      onClick={() => setUpgradeModalOpen(true)}
+                                      role="button"
+                                      tabIndex={0}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter" || e.key === " ") {
+                                          e.preventDefault();
+                                          setUpgradeModalOpen(true);
+                                        }
+                                      }}
+                                      className="surface-card rounded-2xl p-4 space-y-3 border border-[var(--brand)]/35 bg-[var(--brand-soft)]/25 cursor-pointer"
+                                    >
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="text-xs font-bold tabular-nums text-[var(--ink-muted)]">
+                                          {order.deliveryTime} · {relativeDayLabel(order.deliveryDate, tISO)} · {order.code}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] text-[10px] font-bold uppercase tracking-[0.08em]">
+                                          <Lock className="w-3 h-3" />
+                                          Bloqueado
+                                        </span>
+                                      </div>
+                                      <p className="text-sm font-bold text-[var(--ink)]">
+                                        Novo pedido recebido pelo seu cardápio
+                                      </p>
+                                      <p className="text-xs text-[var(--ink-soft)] leading-snug">
+                                        Você passou de {billing.monthlyOrderLimit} pedidos grátis em {billing.monthLabel}. Ative 7 dias grátis para ver cliente, itens e cobrar o sinal.
+                                      </p>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setUpgradeModalOpen(true);
+                                        }}
+                                        className="btn-brand w-full min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                                      >
+                                        <Crown className="w-3.5 h-3.5" />
+                                        <span>Desbloquear pedido · 7 dias grátis</span>
+                                      </button>
+                                    </article>
+                                  );
+                                }
                                 const cust = getCustomer(order.customerId);
                                 const itemNotes = order.items
                                   .map((it) => it.customization?.tema || "")
@@ -1922,7 +2110,7 @@ export function BakerWorkspace({
                                             >
                                               <Check className="w-3.5 h-3.5 text-[#1F5B40]" />
                                               <span>
-                                                Carimbar pago ({formatBRL(half)})
+                                                Confirmar sinal ({formatBRL(half)})
                                               </span>
                                             </button>
                                           )}
@@ -1993,6 +2181,49 @@ export function BakerWorkspace({
                     {/* DESKTOP (>= 768px): Timeline editorial completa */}
                     <div className="hidden md:block surface-card rounded-2xl divide-y divide-[var(--border-warm)]">
                     {agendaFilteredOrders.map((order) => {
+                      if (lockedOrderSet.has(order.id)) {
+                        return (
+                          <div
+                            key={order.id}
+                            onClick={() => setUpgradeModalOpen(true)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setUpgradeModalOpen(true);
+                              }
+                            }}
+                            className="p-4 sm:p-5 flex items-center justify-between gap-4 bg-[var(--brand-soft)]/25 hover:bg-[var(--brand-soft)]/40 transition-colors cursor-pointer"
+                          >
+                            <div className="flex items-center gap-3.5 min-w-0">
+                              <span className="w-10 h-10 rounded-xl bg-[var(--brand-soft)] text-[var(--brand)] flex items-center justify-center shrink-0">
+                                <Lock className="w-4 h-4" />
+                              </span>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 text-xs font-bold tabular-nums text-[var(--ink-muted)]">
+                                  <span>{order.deliveryTime} · {relativeDayLabel(order.deliveryDate, tISO)}</span>
+                                  <span>{order.code}</span>
+                                </div>
+                                <p className="text-sm font-bold text-[var(--ink)] mt-0.5">
+                                  Novo pedido recebido pelo cardápio — aguardando desbloqueio
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setUpgradeModalOpen(true);
+                              }}
+                              className="btn-brand px-4 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+                            >
+                              <Crown className="w-3.5 h-3.5" />
+                              <span>Desbloquear · 7 dias grátis</span>
+                            </button>
+                          </div>
+                        );
+                      }
                       const cust = getCustomer(order.customerId);
                       const nextSt = getNextStatus(order.status);
                       const bal = getOrderBalance(order);
@@ -2282,7 +2513,7 @@ export function BakerWorkspace({
                     <p className="flex items-center gap-1 pt-1 text-[var(--ink-muted)]">
                       <MapPin className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">
-                        {nextUpcomingOrder.address || "Retirada no Ateliê"}
+                        {nextUpcomingOrder.address || "Retirada no local"}
                       </span>
                     </p>
                   </div>
@@ -2439,7 +2670,7 @@ export function BakerWorkspace({
                     }`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>Kanban</span>
+                    <span>Por etapa</span>
                   </Link>
                   <Link
                     href={buildPainelHref({
@@ -2544,6 +2775,38 @@ export function BakerWorkspace({
                           </div>
                         ) : (
                           colOrders.map((order) => {
+                            if (lockedOrderSet.has(order.id)) {
+                              return (
+                                <article
+                                  key={order.id}
+                                  onClick={() => setUpgradeModalOpen(true)}
+                                  className="surface-card rounded-xl p-3.5 space-y-2.5 border border-[var(--brand)]/35 bg-[var(--brand-soft)]/25 cursor-pointer"
+                                >
+                                  <div className="flex items-center justify-between gap-2 text-xs">
+                                    <span className="font-bold tabular-nums text-[var(--ink-muted)]">
+                                      {order.code}
+                                    </span>
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] text-[10px] font-bold">
+                                      <Lock className="w-3 h-3" />
+                                      Bloqueado
+                                    </span>
+                                  </div>
+                                  <p className="text-xs font-bold text-[var(--ink)]">
+                                    Novo pedido recebido · {relativeDayLabel(order.deliveryDate, tISO)}
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setUpgradeModalOpen(true);
+                                    }}
+                                    className="btn-brand w-full min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer"
+                                  >
+                                    Desbloquear · 7 dias grátis
+                                  </button>
+                                </article>
+                              );
+                            }
                             const cust = getCustomer(order.customerId);
                             const bal = getOrderBalance(order);
                             const nextSt = getNextStatus(order.status);
@@ -2689,6 +2952,38 @@ export function BakerWorkspace({
                 {/* Mobile Lista: cards responsivos sem tabela cortada */}
                 <div className="md:hidden space-y-3">
                   {ordersFiltered.map((o) => {
+                    if (lockedOrderSet.has(o.id)) {
+                      return (
+                        <article
+                          key={o.id}
+                          onClick={() => setUpgradeModalOpen(true)}
+                          className="surface-card rounded-2xl p-4 space-y-2.5 border border-[var(--brand)]/35 bg-[var(--brand-soft)]/25 cursor-pointer"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold tabular-nums text-[var(--ink-muted)]">
+                              {o.code}
+                            </span>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] text-[10px] font-bold">
+                              <Lock className="w-3 h-3" />
+                              Aguardando desbloqueio
+                            </span>
+                          </div>
+                          <p className="text-sm font-bold text-[var(--ink)]">
+                            Novo pedido recebido pelo seu cardápio
+                          </p>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setUpgradeModalOpen(true);
+                            }}
+                            className="btn-brand w-full min-h-[42px] rounded-[10px] text-xs font-bold cursor-pointer"
+                          >
+                            Desbloquear pedido · 7 dias grátis
+                          </button>
+                        </article>
+                      );
+                    }
                     const c = getCustomer(o.customerId);
                     const bal = getOrderBalance(o);
                     const orderHref = buildPainelHref({
@@ -2788,6 +3083,37 @@ export function BakerWorkspace({
                     </thead>
                     <tbody className="divide-y divide-[var(--border-warm)] text-xs sm:text-sm">
                       {ordersFiltered.map((o) => {
+                        if (lockedOrderSet.has(o.id)) {
+                          return (
+                            <tr
+                              key={o.id}
+                              onClick={() => setUpgradeModalOpen(true)}
+                              className="bg-[var(--brand-soft)]/20 hover:bg-[var(--brand-soft)]/35 cursor-pointer"
+                            >
+                              <td className="py-3 pl-4 pr-2.5 text-xs font-bold tabular-nums text-[var(--ink-muted)]">
+                                {o.code}
+                              </td>
+                              <td colSpan={4} className="py-3 px-2.5 text-xs font-bold text-[var(--ink)]">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Lock className="w-3.5 h-3.5 text-[var(--brand)]" />
+                                  Novo pedido recebido pelo cardápio · aguardando desbloqueio
+                                </span>
+                              </td>
+                              <td colSpan={2} className="py-3 pl-2.5 pr-4 text-right">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setUpgradeModalOpen(true);
+                                  }}
+                                  className="btn-brand px-3.5 min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer"
+                                >
+                                  7 dias grátis
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        }
                         const c = getCustomer(o.customerId);
                         const bal = getOrderBalance(o);
                         const orderHref = buildPainelHref({
@@ -3010,7 +3336,7 @@ export function BakerWorkspace({
                           <div className="flex items-start gap-3.5 min-w-0">
                             <ClientMonogram name={c.name} size="lg" />
                             <div className="min-w-0">
-                              <p className="editorial-index mb-1">Fichário do ateliê</p>
+                              <p className="editorial-index mb-1">Ficha da cliente</p>
                               <div className="flex flex-wrap items-center gap-2">
                                 <h2 className="font-display text-2xl font-bold text-[var(--ink)]">
                                   {c.name}
@@ -3080,7 +3406,7 @@ export function BakerWorkspace({
                           </div>
                           <div className="border-l border-[var(--border-warm)] pl-2.5 sm:pl-5 min-w-0">
                             <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.06em] sm:tracking-[0.12em] font-semibold text-[var(--ink-muted)] whitespace-nowrap">
-                              Ticket Médio
+                              Média por pedido
                             </div>
                             <div className="font-display text-[15px] sm:text-2xl font-semibold mt-1 tabular-nums whitespace-nowrap leading-tight text-[var(--ink)]">
                               {formatBRL(avg)}
@@ -3447,7 +3773,7 @@ export function BakerWorkspace({
 
                 <div>
                   <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-                    Link público do catálogo (slug)
+                    Endereço do seu cardápio
                   </label>
                   <div className="flex items-center input-field rounded-xl overflow-hidden min-h-[42px]">
                     <span className="px-3 text-xs font-bold text-[var(--ink-muted)] bg-[var(--surface-subtle)] py-2.5 border-r border-[var(--border-warm)]">
@@ -3465,7 +3791,7 @@ export function BakerWorkspace({
 
                 <div>
                   <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1.5">
-                    Cor principal da Vitrine Pública
+                    Cor principal do seu cardápio
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
                     {PRESET_COLORS.map((c) => {
@@ -3577,26 +3903,26 @@ export function BakerWorkspace({
 
                 <div className="grid grid-cols-1 gap-3 pt-1">
                   <ImageUploadField
-                    label="Foto / Logo do Ateliê"
+                    label="Sua foto ou logo"
                     value={storeAvatarUrl}
                     onChange={setStoreAvatarUrl}
                     isDemoMode={isDemoMode}
                     onRequireAuth={() => {
-                      setNotice("Crie sua conta grátis para personalizar a foto do ateliê.");
+                      setNotice("Crie sua conta grátis para personalizar a foto da sua confeitaria.");
                       setReserveModalOpen(true);
                     }}
                     aspect="square"
                     maxDimension={600}
                     inputName="avatarUrl"
-                    helperText="Aparece no topo da vitrine e no painel."
+                    helperText="Aparece no topo do cardápio e no painel."
                   />
                   <ImageUploadField
-                    label="Foto de Capa da Vitrine"
+                    label="Foto de capa do cardápio"
                     value={storeCoverUrl}
                     onChange={setStoreCoverUrl}
                     isDemoMode={isDemoMode}
                     onRequireAuth={() => {
-                      setNotice("Crie sua conta grátis para personalizar a capa da vitrine.");
+                      setNotice("Crie sua conta grátis para personalizar a capa do cardápio.");
                       setReserveModalOpen(true);
                     }}
                     aspect="wide"
@@ -3614,6 +3940,45 @@ export function BakerWorkspace({
                 </button>
               </form>
 
+              {!isDemoMode && (
+                <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
+                      <Crown className="w-4 h-4 text-[var(--brand)]" />
+                      Meu plano
+                    </span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        billing.isUnlimited
+                          ? "bg-[#E6F3EC] text-[#1F5B40]"
+                          : "bg-[var(--brand-soft)] text-[var(--brand)]"
+                      }`}
+                    >
+                      {billing.isUnlimited
+                        ? billing.planStatus === "trialing"
+                          ? "7 dias grátis"
+                          : "Profissional"
+                        : "Grátis"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
+                    {billing.isUnlimited
+                      ? "Você tem pedidos ilimitados no seu cardápio e no painel."
+                      : `Você usou ${billing.monthlyOrderCount} de ${billing.monthlyOrderLimit} pedidos grátis em ${billing.monthLabel}.`}
+                  </p>
+                  {!billing.isUnlimited && (
+                    <button
+                      type="button"
+                      onClick={() => setUpgradeModalOpen(true)}
+                      className="btn-tonal w-full min-h-[40px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Ativar 7 dias grátis (R$ 19,90/mês no anual)</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
               <div className="lg:hidden pt-2 border-t border-[var(--border-warm)] space-y-2">
                 <a
                   href={buildSupportWhatsAppUrl(tenant.name)}
@@ -3624,7 +3989,73 @@ export function BakerWorkspace({
                   <MessageCircle className="w-4 h-4 text-[#1F5B40]" />
                   <span>Precisa de ajuda? Suporte no WhatsApp</span>
                 </a>
-                {!isDemoMode && currentUser ? (
+                {!isDemoMode && (
+            <div className="surface-card rounded-2xl p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--ink-muted)]">
+                  <Crown className="w-3.5 h-3.5 text-[var(--brand)]" />
+                  {billing.isUnlimited
+                    ? billing.planStatus === "trialing"
+                      ? "7 dias grátis"
+                      : "Plano Profissional"
+                    : "Plano Grátis"}
+                </span>
+                {billing.isUnlimited ? (
+                  <span className="px-2 py-0.5 rounded-full bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold">
+                    Ilimitado
+                  </span>
+                ) : (
+                  <span className="text-xs font-bold tabular-nums text-[var(--ink)]">
+                    {billing.monthlyOrderCount}/{billing.monthlyOrderLimit}
+                  </span>
+                )}
+              </div>
+
+              {billing.isUnlimited ? (
+                <p className="text-[11px] text-[var(--ink-soft)] leading-snug">
+                  Pedidos ilimitados ativos em {billing.monthLabel}.
+                </p>
+              ) : (
+                <>
+                  <div className="h-1.5 w-full rounded-full overflow-hidden bg-[var(--border-warm)]">
+                    <div
+                      className="h-full rounded-full transition-[width] duration-300"
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          Math.round(
+                            (billing.monthlyOrderCount /
+                              (billing.monthlyOrderLimit || 10)) *
+                              100
+                          )
+                        )}%`,
+                        backgroundColor: billing.isAtLimit
+                          ? "var(--danger)"
+                          : billing.isNearLimit
+                          ? "var(--warning)"
+                          : "var(--brand)",
+                      }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-[var(--ink-muted)] leading-snug">
+                    {billing.isAtLimit
+                      ? "Limite grátis atingido neste mês."
+                      : `${billing.monthlyOrderCount} de ${billing.monthlyOrderLimit} pedidos em ${billing.monthLabel}.`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setUpgradeModalOpen(true)}
+                    className="btn-brand w-full min-h-[36px] px-2 rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Testar 7 dias grátis</span>
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {!isDemoMode && currentUser ? (
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -3793,7 +4224,7 @@ export function BakerWorkspace({
 
             <div>
               <label className="block text-xs font-bold text-[#5C554E] mb-1">
-                Nome do ateliê
+                Nome da sua confeitaria
               </label>
               <input
                 type="text"
@@ -3804,7 +4235,7 @@ export function BakerWorkspace({
                   setClaimAtelierName(v);
                   if (!claimSlugTouched) setClaimSlug(normalizeSlug(v));
                 }}
-                placeholder="Ex.: Ateliê Doce Flor"
+                placeholder="Ex.: Doces da Marina"
                 className="input-field w-full px-3.5 min-h-[42px] rounded-xl text-sm"
               />
             </div>
@@ -3904,7 +4335,7 @@ export function BakerWorkspace({
                   autoComplete="email"
                   value={claimEmail}
                   onChange={(e) => setClaimEmail(e.target.value)}
-                  placeholder="voce@atelie.com"
+                  placeholder="seuemail@gmail.com"
                   className="input-field w-full px-3.5 min-h-[42px] rounded-xl text-sm"
                 />
               </div>
@@ -4055,6 +4486,15 @@ export function BakerWorkspace({
             setNotice("Crie sua conta grátis para adicionar produtos.");
             setReserveModalOpen(true);
           }}
+        />
+      )}
+
+      {upgradeModalOpen && (
+        <UpgradePlanModal
+          billing={billing}
+          isDemoMode={isDemoMode}
+          onRequireAuth={() => setReserveModalOpen(true)}
+          onClose={() => setUpgradeModalOpen(false)}
         />
       )}
     </div>

@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Login por link mágico ainda está sendo ativado. Use seu e-mail e senha para entrar agora.",
+            "Login sem senha por e-mail ainda está sendo ativado. Use seu e-mail e senha para entrar agora.",
         },
         { status: 503 }
       );
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error("POST /api/auth/magic-link error:", err);
     return NextResponse.json(
-      { error: "Não foi possível enviar o link mágico agora." },
+      { error: "Não foi possível enviar o link de acesso agora." },
       { status: 500 }
     );
   }

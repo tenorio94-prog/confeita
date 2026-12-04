@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
+import { isBillingGatewayConfigured } from "@/lib/billing";
+import { getTenantBillingStateFromDb } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { serializeOrder } from "@/lib/tenant";
 
@@ -78,6 +80,23 @@ export async function POST(request: Request) {
     const tenant = session.tenant;
     const data = parsed.data;
 
+    const billing = await getTenantBillingStateFromDb(
+      tenant,
+      isBillingGatewayConfigured()
+    );
+    if (billing.isAtLimit && !tenant.isDemo) {
+      return NextResponse.json(
+        {
+          error:
+            "Você atingiu o limite de 10 pedidos grátis deste mês. Ative 7 dias grátis no Plano Profissional para continuar.",
+          code: "PLAN_LIMIT_REACHED",
+          upgradeRequired: true,
+          billing,
+        },
+        { status: 402 }
+      );
+    }
+
     const customer = await prisma.customer.findFirst({
       where: { id: data.customerId, tenantId: tenant.id },
     });
@@ -103,7 +122,7 @@ export async function POST(request: Request) {
         address:
           data.deliveryType === "entrega"
             ? data.address || customer.address || "Endereço a confirmar"
-            : "Retirada no Ateliê",
+            : "Retirada no local",
         totalAmount: data.totalAmount,
         depositPaid: Math.min(data.totalAmount, data.depositPaid),
         notes: data.notes,

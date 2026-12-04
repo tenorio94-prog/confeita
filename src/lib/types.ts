@@ -7,6 +7,26 @@ export type OrderStatus =
 
 export type DeliveryType = "retirada" | "entrega";
 
+export type PlanTier = "free" | "founding" | "pro";
+export type PlanStatus = "active" | "trialing" | "past_due" | "canceled";
+export type BillingCycle = "monthly" | "yearly";
+
+export interface BillingSummaryDTO {
+  plan: PlanTier;
+  planStatus: PlanStatus;
+  billingCycle: BillingCycle;
+  monthlyOrderCount: number;
+  monthlyOrderLimit: number | null;
+  isUnlimited: boolean;
+  isAtLimit: boolean;
+  isNearLimit: boolean;
+  lockedOrderIds: string[];
+  monthLabel: string;
+  trialEndsAt: string | null;
+  currentPeriodEnd: string | null;
+  isGatewayConfigured: boolean;
+}
+
 export interface ProductSizeOption {
   label: string;
   delta: number;
@@ -33,6 +53,12 @@ export interface TenantDTO {
   avatarUrl: string;
   coverUrl: string;
   isDemo?: boolean;
+  plan?: PlanTier;
+  planStatus?: PlanStatus;
+  billingCycle?: BillingCycle;
+  monthlyOrderLimit?: number | null;
+  trialEndsAt?: string | null;
+  currentPeriodEnd?: string | null;
 }
 
 export interface AuthUserDTO {
@@ -103,4 +129,5 @@ export interface BootstrapPayload {
   orders: OrderDTO[];
   isDemoMode: boolean;
   currentUser: AuthUserDTO | null;
+  billing: BillingSummaryDTO;
 }

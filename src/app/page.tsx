@@ -68,7 +68,7 @@ export default async function LandingPage() {
               defaultSlug={tenant.slug}
               className="hidden sm:inline-flex btn-ghost px-4 min-h-[40px] rounded-[10px] text-xs font-bold items-center"
             >
-              Ver vitrine
+              Ver cardápio
             </SandboxStorefrontLink>
             <Link
               href="/painel"
@@ -103,7 +103,7 @@ export default async function LandingPage() {
                 <span>Limite de forno</span>
                 <span className="text-[var(--brand)]">✦</span>
                 <span className="font-display italic normal-case tracking-normal text-sm font-semibold text-[var(--ink)]">
-                  vitrine autoral
+                  cardápio com a sua cara
                 </span>
                 <span className="text-[var(--brand)]">✦</span>
                 <span>WhatsApp pronto</span>
@@ -126,7 +126,7 @@ export default async function LandingPage() {
             <RevealOnScroll className="max-w-2xl mb-12 space-y-3">
               <div className="flex items-center gap-3">
                 <span className="editorial-index text-[var(--brand)]">
-                  01 / Ritmo da cozinha
+                  01 / Como funciona na prática
                 </span>
                 <span className="h-px flex-1 bg-[var(--border-warm)]" />
               </div>
@@ -158,7 +158,7 @@ export default async function LandingPage() {
           <RevealOnScroll className="space-y-3">
             <div className="flex items-center gap-3">
               <span className="editorial-index text-[var(--brand)]">
-                02 / Por dentro do ateliê
+                02 / Por dentro do painel
               </span>
               <span className="h-px flex-1 bg-[var(--border-warm)]" />
             </div>
@@ -307,10 +307,10 @@ export default async function LandingPage() {
             >
               <div className="md:col-span-5 p-6 sm:p-8 flex flex-col justify-center space-y-3">
                 <span className="editorial-index text-[var(--brand)]">
-                  03 / Vitrine da cliente
+                  03 / Seu cardápio online
                 </span>
                 <h3 className="font-display text-2xl sm:text-3xl font-bold">
-                  Sua vitrine com a sua paleta, suas fotos e seu link.
+                  Seu cardápio com as suas cores, suas fotos e seu link.
                 </h3>
                 <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
                   Quando sua cliente abre{" "}
@@ -366,14 +366,92 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        {/* ==================== 04 / CLÍMAX DE CONTRASTE ESCURO ==================== */}
+        {/* ==================== 04 / PLANOS SIMPLES E TRANSPARENTES ==================== */}
+        <section id="planos" className="max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-20 space-y-8">
+          <RevealOnScroll className="space-y-3">
+            <div className="flex items-center gap-3">
+              <span className="editorial-index text-[var(--brand)]">
+                04 / Planos sem pegadinha
+              </span>
+              <span className="h-px flex-1 bg-[var(--border-warm)]" />
+            </div>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] leading-[1.06] max-w-2xl">
+              Comece grátis — e só pague quando sua cozinha estiver lotada.
+            </h2>
+            <p className="text-sm text-[var(--ink-soft)] max-w-xl">
+              Sem taxa escondida e sem fidelidade. Teste o Profissional por 7 dias grátis com Pix Recorrente ou cartão.
+            </p>
+          </RevealOnScroll>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="surface-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+              <div className="space-y-3">
+                <span className="inline-flex px-3 py-1 rounded-full text-xs font-bold bg-[var(--surface-subtle)] text-[var(--ink-soft)]">
+                  Para começar
+                </span>
+                <h3 className="font-display text-2xl font-bold text-[var(--ink)]">
+                  Plano Grátis
+                </h3>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="font-display text-4xl font-bold tabular-nums text-[var(--ink)]">
+                    R$ 0
+                  </span>
+                  <span className="text-xs text-[var(--ink-muted)]">/mês para sempre</span>
+                </div>
+                <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
+                  Até <strong>10 encomendas por mês</strong>, seu link próprio, agenda com limite diário e cobrança de sinal 50% no WhatsApp.
+                </p>
+              </div>
+              <Link
+                href="/entrar?mode=register"
+                className="btn-ghost w-full min-h-[46px] rounded-[10px] text-sm font-bold inline-flex items-center justify-center"
+              >
+                Criar meu cardápio grátis
+              </Link>
+            </div>
+
+            <div className="surface-editorial rounded-3xl p-6 sm:p-8 border-2 border-[var(--brand)] flex flex-col justify-between gap-6 relative">
+              <div className="space-y-3">
+                <span className="inline-flex px-3 py-1 rounded-full text-xs font-bold bg-[var(--brand)] text-white">
+                  7 dias grátis · Mais vantajoso (60% OFF no anual)
+                </span>
+                <h3 className="font-display text-2xl font-bold text-[var(--ink)]">
+                  Plano Profissional
+                </h3>
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span className="font-display text-4xl font-bold tabular-nums text-[var(--ink)]">
+                    R$ 19,90
+                  </span>
+                  <span className="text-xs text-[var(--ink-muted)]">
+                    /mês no anual (12x) · ou R$ 49,90/mês
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-[var(--success)]">
+                  Menos de R$ 0,70 por dia — mais barato que 1 brigadeiro.
+                </p>
+                <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
+                  Pedidos ilimitados, fotos próprias no cardápio, alertas de alergia e histórico completo de clientes. Cadastre o Pix Recorrente ou cartão e só pague daqui a 7 dias.
+                </p>
+              </div>
+              <Link
+                href="/entrar?mode=register"
+                className="btn-brand w-full min-h-[46px] rounded-[10px] text-sm font-bold inline-flex items-center justify-center gap-2"
+              >
+                <span>Começar grátis agora</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== 05 / CLÍMAX DE CONTRASTE ESCURO ==================== */}
         <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-20">
           <RevealOnScroll className="relative overflow-hidden rounded-3xl bg-[var(--surface-espresso)] text-[var(--ink-on-espresso)] paper-grain-dark px-6 py-14 sm:px-14 sm:py-20 text-center space-y-6 shadow-xl">
             <div className="relative z-10 max-w-2xl mx-auto space-y-5">
               <div className="flex items-center justify-center gap-3">
                 <span className="h-px w-8 bg-[#FAF6F0]/25" />
                 <span className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--ink-on-espresso-muted)]">
-                  04 / Próximo passo
+                  05 / Próximo passo
                 </span>
                 <span className="h-px w-8 bg-[#FAF6F0]/25" />
               </div>

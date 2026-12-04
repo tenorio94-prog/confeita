@@ -59,7 +59,7 @@ export function composeWhatsAppMessage(
   const deliveryNote =
     order.deliveryType === "entrega"
       ? `Já estamos organizando a entrega para ${order.address || "seu endereço"}.`
-      : `Já está prontinho aguardando sua retirada aqui no ateliê!`;
+      : `Já está prontinho aguardando sua retirada aqui com a gente!`;
   const balanceNote =
     balance > 0
       ? `\n\nSaldo restante na ${
@@ -279,7 +279,7 @@ export function WhatsAppPreviewSheet({
               }}
               className="btn-brand px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer whitespace-nowrap"
             >
-              Carimbar sinal pago
+              Confirmar sinal pago
             </button>
           )}
         </div>

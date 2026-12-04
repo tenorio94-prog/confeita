@@ -1,13 +1,18 @@
 import { getSessionFromRequest, getSessionFromServerCookies } from "./auth";
+import { isBillingGatewayConfigured } from "./billing";
+import { computeTenantBillingSummary } from "./plans";
 import { prisma } from "./prisma";
 import type {
   AuthUserDTO,
+  BillingCycle,
   BootstrapPayload,
   CustomerDTO,
   DeliveryType,
   ItemCustomization,
   OrderDTO,
   OrderStatus,
+  PlanStatus,
+  PlanTier,
   ProductDTO,
   ProductSizeOption,
   TenantDTO,
@@ -37,6 +42,12 @@ export function serializeTenant(t: {
   avatarUrl?: string;
   coverUrl?: string;
   isDemo?: boolean;
+  plan?: string;
+  planStatus?: string;
+  billingCycle?: string;
+  monthlyOrderLimit?: number | null;
+  trialEndsAt?: Date | string | null;
+  currentPeriodEnd?: Date | string | null;
 }): TenantDTO {
   return {
     id: t.id,
@@ -53,6 +64,16 @@ export function serializeTenant(t: {
     avatarUrl: t.avatarUrl || "/images/marina-avatar.jpg",
     coverUrl: t.coverUrl || "/images/hero-atelie.jpg",
     isDemo: Boolean(t.isDemo),
+    plan: (t.plan as PlanTier) || "free",
+    planStatus: (t.planStatus as PlanStatus) || "active",
+    billingCycle: (t.billingCycle as BillingCycle) || "monthly",
+    monthlyOrderLimit: t.monthlyOrderLimit ?? (t.isDemo ? null : 10),
+    trialEndsAt: t.trialEndsAt
+      ? new Date(t.trialEndsAt).toISOString()
+      : null,
+    currentPeriodEnd: t.currentPeriodEnd
+      ? new Date(t.currentPeriodEnd).toISOString()
+      : null,
   };
 }
 
@@ -237,6 +258,12 @@ export async function getBootstrapData(
     }),
   ]);
 
+  const billing = computeTenantBillingSummary(
+    tenant,
+    orders,
+    isBillingGatewayConfigured()
+  );
+
   return {
     tenant: serializeTenant(tenant),
     products: products.map(serializeProduct),
@@ -244,6 +271,7 @@ export async function getBootstrapData(
     orders: orders.map(serializeOrder),
     isDemoMode,
     currentUser,
+    billing,
   };
 }
 

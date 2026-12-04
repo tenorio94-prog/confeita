@@ -1,4 +1,6 @@
 import { requireSession } from "@/lib/auth";
+import { isBillingGatewayConfigured } from "@/lib/billing";
+import { getTenantBillingStateFromDb } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { cleanPhone, formatBRL, getStatusMeta } from "@/lib/format";
 import { validateSlugFormat } from "@/lib/slugs";
@@ -69,6 +71,18 @@ export async function POST(request: Request) {
         return safeRelativeRedirect(returnTo, "/painel", "Encomenda não encontrada.");
       }
 
+      const billing = await getTenantBillingStateFromDb(
+        tenant,
+        isBillingGatewayConfigured()
+      );
+      if (billing.lockedOrderIds.includes(existing.id) && !tenant.isDemo) {
+        return safeRelativeRedirect(
+          "/painel?modal=upgrade",
+          "/painel?modal=upgrade",
+          "Ative 7 dias grátis para desbloquear este pedido."
+        );
+      }
+
       const data: { status?: string; depositPaid?: number } = {};
       if (
         status &&
@@ -117,6 +131,17 @@ export async function POST(request: Request) {
     // -----------------------------------------------------------------------
     if (intent === "create_order") {
       const tenant = bakerSession!.tenant;
+      const billing = await getTenantBillingStateFromDb(
+        tenant,
+        isBillingGatewayConfigured()
+      );
+      if (billing.isAtLimit && !tenant.isDemo) {
+        return safeRelativeRedirect(
+          "/painel?modal=upgrade",
+          "/painel?modal=upgrade",
+          "Você atingiu 10 pedidos grátis este mês. Ative 7 dias grátis!"
+        );
+      }
       const customerId = getStr(fd, "customerId");
       const productId = getStr(fd, "productId");
       const sizeLabel = getStr(fd, "sizeLabel", "Padrão");
@@ -156,7 +181,7 @@ export async function POST(request: Request) {
           address:
             deliveryType === "entrega"
               ? customer.address || "Endereço a confirmar"
-              : "Retirada no Ateliê",
+              : "Retirada no local",
           totalAmount,
           depositPaid,
           notes,
@@ -478,7 +503,7 @@ export async function POST(request: Request) {
           address:
             deliveryType === "entrega"
               ? address || "Endereço a combinar"
-              : "Retirada no Ateliê",
+              : "Retirada no local",
           totalAmount: total,
           depositPaid: 0,
           notes: tema || "Pedido enviado pelo Catálogo Online.",

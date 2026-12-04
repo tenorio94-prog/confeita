@@ -32,6 +32,7 @@ export default async function PainelPage({
     q?: string;
     notice?: string;
     simulated?: string;
+    assinatura?: string;
   }>;
 }) {
   const [data, params] = await Promise.all([getBootstrapData(), searchParams]);
@@ -45,6 +46,12 @@ export default async function PainelPage({
   const rawFilter = params.filter as AgendaFilter | undefined;
   const initialAgendaFilter: AgendaFilter =
     rawFilter && VALID_FILTERS.includes(rawFilter) ? rawFilter : "all";
+
+  const resolvedNotice =
+    params.notice ||
+    (params.assinatura === "sucesso"
+      ? "Assinatura recebida! Assim que o Pix Recorrente ou cartão confirmar, seu plano Profissional libera automaticamente."
+      : null);
 
   return (
     <BakerWorkspace
@@ -60,12 +67,13 @@ export default async function PainelPage({
       initialModal={
         params.modal === "new-order" ||
         params.modal === "new-customer" ||
-        params.modal === "new-product"
+        params.modal === "new-product" ||
+        params.modal === "upgrade"
           ? params.modal
           : null
       }
       initialSearch={params.q || ""}
-      initialNotice={params.notice || null}
+      initialNotice={resolvedNotice}
       initialSimulatedCode={params.simulated || null}
     />
   );

@@ -271,7 +271,7 @@ export function buildOrderUpdateMessage(
     const actionLine =
       order.deliveryType === "entrega"
         ? `Já está saindo para entrega no endereço combinado (${order.address}).`
-        : `Já está prontinho aguardando sua retirada aqui no ateliê!`;
+        : `Já está prontinho aguardando sua retirada aqui com a gente!`;
     const balLine =
       balance > 0
         ? `\n\nSaldo pendente: *${formatBRL(balance)}* (Pix: ${tenant.pixKey}).`
@@ -342,7 +342,7 @@ export function buildCatalogCheckoutMessage(params: {
   const deliveryLine =
     deliveryType === "entrega"
       ? `🛵 Entrega (+ ${formatBRL(tenant.deliveryFee)}): ${address || "A combinar"}`
-      : `🏠 Retirada no Ateliê`;
+      : `🏠 Retirada no local`;
 
   return (
     `Olá *${tenant.name}*! Fiz um pedido pelo catálogo do Confeita 🎂\n` +

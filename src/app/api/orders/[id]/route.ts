@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
+import { isBillingGatewayConfigured } from "@/lib/billing";
+import { getTenantBillingStateFromDb } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { serializeOrder } from "@/lib/tenant";
 
@@ -39,6 +41,22 @@ export async function PATCH(
     });
     if (!existing) {
       return NextResponse.json({ error: "Encomenda não encontrada." }, { status: 404 });
+    }
+
+    const billing = await getTenantBillingStateFromDb(
+      tenant,
+      isBillingGatewayConfigured()
+    );
+    if (billing.lockedOrderIds.includes(existing.id) && !tenant.isDemo) {
+      return NextResponse.json(
+        {
+          error:
+            "Este pedido excedeu o limite gratuito de 10 pedidos/mês. Ative 7 dias grátis para desbloquear.",
+          code: "PLAN_LIMIT_REACHED",
+          upgradeRequired: true,
+        },
+        { status: 402 }
+      );
     }
 
     const data = parsed.data;
@@ -85,6 +103,22 @@ export async function DELETE(
     });
     if (!existing) {
       return NextResponse.json({ error: "Encomenda não encontrada." }, { status: 404 });
+    }
+
+    const billing = await getTenantBillingStateFromDb(
+      tenant,
+      isBillingGatewayConfigured()
+    );
+    if (billing.lockedOrderIds.includes(existing.id) && !tenant.isDemo) {
+      return NextResponse.json(
+        {
+          error:
+            "Este pedido excedeu o limite gratuito de 10 pedidos/mês. Ative 7 dias grátis para desbloquear.",
+          code: "PLAN_LIMIT_REACHED",
+          upgradeRequired: true,
+        },
+        { status: 402 }
+      );
     }
 
     await prisma.orderItem.deleteMany({ where: { orderId: existing.id } });

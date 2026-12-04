@@ -23,11 +23,20 @@ model Tenant {
   minLeadHours    Int        @default(48)
   deliveryFee     Float      @default(18)
   nextOrderSeq    Int        @default(1049)
-  avatarUrl       String     @default("/images/marina-avatar.jpg")
-  coverUrl        String     @default("/images/hero-atelie.jpg")
-  isDemo          Boolean    @default(false)
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  avatarUrl             String     @default("/images/marina-avatar.jpg")
+  coverUrl              String     @default("/images/hero-atelie.jpg")
+  isDemo                Boolean    @default(false)
+  plan                  String     @default("free") // free | founding | pro
+  planStatus            String     @default("active") // active | trialing | past_due | canceled
+  billingCycle          String     @default("monthly") // monthly | yearly
+  monthlyOrderLimit     Int?       @default(10)
+  billingProvider       String?    // asaas | manual
+  billingCustomerId     String?
+  billingSubscriptionId String?
+  trialEndsAt           DateTime?
+  currentPeriodEnd      DateTime?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
 
   users       User[]
   sessions    Session[]
@@ -183,6 +192,18 @@ model MediaAsset {
   createdAt   DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model BillingEvent {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  provider    String
+  eventType   String
+  tenantId    String?
+  payloadJson String   @default("{}")
+  createdAt   DateTime @default(now())
 
   @@index([tenantId])
 }

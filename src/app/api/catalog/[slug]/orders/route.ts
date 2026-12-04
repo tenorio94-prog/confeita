@@ -99,7 +99,7 @@ export async function POST(
         address:
           d.deliveryType === "entrega"
             ? d.address.trim() || "Endereço a combinar"
-            : "Retirada no Ateliê",
+            : "Retirada no local",
         totalAmount: total,
         depositPaid: 0,
         notes: d.notes.trim() || "Pedido enviado pelo Catálogo Online.",

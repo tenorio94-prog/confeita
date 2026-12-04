@@ -182,7 +182,7 @@ export function AuthScreen({
 
   async function handleMagicLink() {
     if (!loginEmail.trim()) {
-      setError("Digite seu e-mail acima para receber o link mágico.");
+      setError("Digite seu e-mail acima para receber o link de acesso.");
       return;
     }
     setError(null);
@@ -229,7 +229,7 @@ export function AuthScreen({
           <div className="space-y-2 text-center">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.08em] bg-[var(--tint-porcelain)] text-[var(--brand)]">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Seu ateliê no ar</span>
+              <span>Sua confeitaria no ar</span>
             </span>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink)]">
               {mode === "register"
@@ -292,7 +292,7 @@ export function AuthScreen({
             <form onSubmit={handleRegister} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-                  Nome do seu ateliê
+                  Nome da sua confeitaria ou doceria
                 </label>
                 <input
                   type="text"
@@ -303,7 +303,7 @@ export function AuthScreen({
                     setAtelierName(v);
                     if (!slugTouched) setSlug(normalizeSlug(v));
                   }}
-                  placeholder="Ex.: Ateliê Doce Flor"
+                  placeholder="Ex.: Doces da Marina"
                   className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
                 />
               </div>
@@ -311,7 +311,7 @@ export function AuthScreen({
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <label className="block text-xs font-bold text-[var(--ink-soft)]">
-                    Link da sua vitrine
+                    Link do seu cardápio
                   </label>
                   {slugStatus.checking ? (
                     <span className="text-[11px] text-[var(--ink-muted)] inline-flex items-center gap-1">
@@ -337,7 +337,7 @@ export function AuthScreen({
                       setSlugTouched(true);
                       setSlug(normalizeSlug(e.target.value));
                     }}
-                    placeholder="atelie-doce-flor"
+                    placeholder="doces-da-marina"
                     className="bg-transparent px-3 py-2 min-h-[44px] text-sm w-full focus:outline-none font-medium"
                   />
                 </div>
@@ -431,7 +431,7 @@ export function AuthScreen({
                   autoComplete="email"
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
-                  placeholder="voce@atelie.com"
+                  placeholder="seuemail@gmail.com"
                   className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
                 />
               </div>
@@ -472,7 +472,7 @@ export function AuthScreen({
                   autoComplete="email"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="voce@atelie.com"
+                  placeholder="seuemail@gmail.com"
                   className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
                 />
               </div>
@@ -507,7 +507,7 @@ export function AuthScreen({
                     onClick={() => setShowMagicLink(true)}
                     className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] underline cursor-pointer"
                   >
-                    Preferir entrar com link mágico por e-mail
+                    Preferir entrar sem senha (receber link por e-mail)
                   </button>
                 ) : (
                   <button
@@ -520,7 +520,7 @@ export function AuthScreen({
                     <span>
                       {magicSending
                         ? "Enviando link..."
-                        : "Enviar link mágico para este e-mail"}
+                        : "Enviar link de acesso por e-mail"}
                     </span>
                   </button>
                 )}

@@ -50,7 +50,7 @@ export default function PrivacidadePage() {
               Coletamos apenas os dados estritamente necessários para operar as
               encomendas: nome, telefone/WhatsApp, endereço (quando o cliente
               escolhe entrega), itens pedidos, observações de preparo (como
-              restrições alimentares) e configurações comerciais do ateliê.
+              restrições alimentares) e configurações comerciais da confeitaria.
             </p>
           </section>
 

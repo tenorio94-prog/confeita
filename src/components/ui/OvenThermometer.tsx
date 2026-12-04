@@ -56,7 +56,7 @@ export function OvenThermometer({
           }`}
         />
         <span className="text-xs font-bold whitespace-nowrap">
-          Forno · {dateLabel}
+          Vagas · {dateLabel}
         </span>
         <span
           aria-label={`${clampedUsed} de ${safeLimit} vagas ocupadas`}

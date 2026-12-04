@@ -11,7 +11,7 @@ interface AtelierStampProps {
 /** Carimbo vetorial de ateliê em SVG leve (circular ou retangular tipográfico). */
 export function AtelierStamp({
   variant = "circular",
-  label = "ATELIÊ ARTESANAL · SOB ENCOMENDA · ",
+  label = "FEITO COM CARINHO · SOB ENCOMENDA · ",
   color = "var(--brand)",
   spin = false,
   className = "",

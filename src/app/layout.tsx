@@ -45,7 +45,7 @@ export const metadata: Metadata = {
         url: "/images/hero-atelie.jpg",
         width: 1200,
         height: 630,
-        alt: "Confeita — Ateliê de Confeitaria Artesanal",
+        alt: "Confeita — Cardápio Online e Agenda para Confeiteiras",
       },
     ],
   },

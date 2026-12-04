@@ -13,7 +13,7 @@ export const SUPPORT_WHATSAPP_NUMBER =
 
 export function buildSupportWhatsAppUrl(atelierName?: string): string {
   const ctx = atelierName?.trim()
-    ? ` (ateliê: ${atelierName.trim()})`
+    ? ` (confeitaria: ${atelierName.trim()})`
     : "";
   const text = `Olá! Preciso de ajuda no painel do Confeita${ctx}.`;
   return `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(

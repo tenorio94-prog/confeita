@@ -48,9 +48,9 @@ export default function TermosPage() {
             </h2>
             <p>
               O <strong>Confeita</strong> é uma ferramenta digital de gestão de
-              encomendas, agenda diária de produção e vitrine online voltada para
+              encomendas, agenda diária de produção e cardápio online voltado para
               confeitarias artesanais. A plataforma organiza informações de
-              pedidos entre o ateliê e seus clientes finais, utilizando links de
+              pedidos entre a confeitaria e seus clientes finais, utilizando links de
               atendimento via WhatsApp e chaves Pix cadastradas pela própria
               confeitaria.
             </p>
@@ -58,7 +58,7 @@ export default function TermosPage() {
 
           <section className="space-y-2.5 text-sm text-[var(--ink-soft)] leading-relaxed">
             <h2 className="font-display text-lg font-bold text-[var(--ink)]">
-              2. Responsabilidades do ateliê (confeitaria)
+              2. Responsabilidades da confeitaria
             </h2>
             <p>
               Cada confeitaria cadastrada é integralmente responsável pela
@@ -75,7 +75,7 @@ export default function TermosPage() {
             <p>
               Não é permitido utilizar o Confeita para publicar conteúdos
               ilícitos, spam, engenharia reversa ou tentar acessar dados de
-              outros ateliês. O ambiente de demonstração na página inicial e no
+              outras confeitarias. O ambiente de demonstração na página inicial e no
               painel sandbox destina-se exclusivamente a testes rápidos antes da
               criação de conta.
             </p>

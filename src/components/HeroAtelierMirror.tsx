@@ -80,15 +80,15 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
           style={{ "--delay": "0ms" } as React.CSSProperties}
         >
           <span className="editorial-index text-[var(--brand)]">
-            Espelho do ateliê · A Comanda Viva
+            Para quem vende bolos, doces e kits sob encomenda
           </span>
           <span className="h-px flex-1 bg-[var(--border-warm)] hidden sm:block" />
         </div>
 
         <h1 className="font-display text-[clamp(2.25rem,4.4vw,3.9rem)] font-bold tracking-[-0.03em] leading-[1.02] text-[var(--ink)]">
-          Transforme seu link da bio em pedidos organizados —{" "}
+          Chega de anotar encomenda no caderninho e{" "}
           <em className="italic font-normal text-[var(--brand)]">
-            sem sair do WhatsApp
+            se perder no WhatsApp
           </em>
           .
         </h1>
@@ -97,8 +97,9 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
           style={{ "--delay": "120ms" } as React.CSSProperties}
           className="hero-reveal text-base sm:text-lg text-[var(--ink-soft)] leading-relaxed max-w-xl"
         >
-          Sua cliente escolhe massa, recheio e data respeitando seu limite
-          diário. Você recebe a comanda pronta e cobra os 50% do Pix em 1 toque.
+          Crie seu cardápio online grátis, receba os pedidos já com massa,
+          recheio e data escolhidos e cobre os 50% do Pix em 1 toque — sem sua
+          cliente precisar baixar nada.
         </p>
 
         {/* Módulo interativo acima da dobra */}
@@ -134,14 +135,14 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
                   oncePerSession: true,
                 });
               }}
-              placeholder="Ex: Ateliê da Clara"
+              placeholder="Ex: Doces da Clara"
               className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm font-medium"
             />
           </div>
 
           <div>
             <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[#5C554E] mb-2">
-              Escolha a paleta da sua vitrine
+              Escolha a cor do seu cardápio
             </p>
             <div className="flex flex-wrap items-center gap-2">
               {PALETTE_LIST.map((pal) => {
@@ -195,7 +196,7 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
             href={testHref}
             className="group/cta btn-brand w-full sm:w-auto px-6 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center justify-center gap-2"
           >
-            <span>Simular 1 pedido no meu ateliê</span>
+            <span>Testar 1 pedido na minha confeitaria</span>
             <ArrowRight className="w-4 h-4 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
           </Link>
           <p className="text-xs text-[#5C554E]">
@@ -226,8 +227,8 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
             </div>
             <Link
               href={liveHref}
-              title="Abrir minha vitrine ao vivo"
-              aria-label="Abrir minha vitrine ao vivo"
+              title="Abrir meu cardápio ao vivo"
+              aria-label="Abrir meu cardápio ao vivo"
               style={{ color: activePalette.accent }}
               className="px-2 min-h-[36px] rounded-lg text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 hover:bg-white transition-colors"
             >

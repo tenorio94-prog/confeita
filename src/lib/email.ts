@@ -34,7 +34,7 @@ export async function sendMagicLinkEmail(params: {
     return { ok: false, error: "RESEND_API_KEY não configurada." };
   }
 
-  const atelier = params.atelierName?.trim() || "seu ateliê";
+  const atelier = params.atelierName?.trim() || "sua confeitaria";
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#FAF6F0; padding:32px 16px; color:#1A1816;">
       <div style="max-width:480px; margin:0 auto; background:#FFFFFF; border:1px solid #E8E0D5; border-radius:16px; padding:28px;">
