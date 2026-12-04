@@ -445,7 +445,7 @@ export function AuthScreen({
                       ) : null}
                     </div>
                     <div className="flex items-center input-field rounded-xl overflow-hidden min-h-[44px]">
-                      <span className="px-3 text-xs font-bold text-[var(--ink-muted)] bg-[var(--surface-subtle)] py-3 border-r border-[var(--border-warm)] shrink-0">
+                      <span className="px-3 text-xs font-bold text-[var(--ink-muted)] bg-[var(--surface-subtle)] py-3 border-r border-[var(--border-warm)] max-w-[48%] truncate shrink-0">
                         {APP_DOMAIN}/
                       </span>
                       <input
@@ -457,7 +457,7 @@ export function AuthScreen({
                           setSlug(normalizeSlug(e.target.value));
                         }}
                         placeholder="doces-da-marina"
-                        className="bg-transparent px-3 py-2 min-h-[44px] text-sm w-full focus:outline-none font-medium"
+                        className="bg-transparent px-3 py-2 min-h-[44px] text-sm min-w-0 flex-1 focus:outline-none font-medium"
                       />
                     </div>
                     {(shortSlugError || (slugStatus.reason && !slugStatus.available)) && (

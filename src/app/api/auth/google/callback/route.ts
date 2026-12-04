@@ -155,7 +155,9 @@ export async function GET(request: Request) {
     )
       .trim()
       .slice(0, 80);
-    const firstName = ownerName.split(/\s+/)[0] || "Confeiteira";
+    const rawFirst = ownerName.split(/\s+/)[0] || "Confeiteira";
+    const firstName =
+      rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1);
     const bakeryName = (
       savedState.name?.trim() || `Doces de ${firstName}`
     ).slice(0, 60);
@@ -173,8 +175,8 @@ export async function GET(request: Request) {
         slug: uniqueSlug,
         bio: "Doces e bolos artesanais feitos sob encomenda com carinho.",
         whatsapp: "",
-        pixKey: email,
-        primaryColor: savedState.color || "#8C3B2B",
+        pixKey: "",
+        primaryColor: savedState.color || "#8E2A45",
         dailyOrderLimit: savedState.dailyLimit || 5,
         avatarUrl,
         isDemo: false,
@@ -208,7 +210,7 @@ export async function GET(request: Request) {
 
     const { rawToken } = await createSession(user.id, tenant.id);
     const noticeMsg =
-      "Conta criada com Google! Complete seu WhatsApp na aba Cardápio para receber pedidos.";
+      "Conta criada com Google! Informe seu WhatsApp e chave Pix para começar.";
     const headers = new Headers();
     headers.set(
       "Location",

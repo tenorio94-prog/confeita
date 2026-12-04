@@ -195,14 +195,24 @@ export function BakerWorkspace({
   const [savedWhatsapp, setSavedWhatsapp] = useState(
     initialData.tenant.whatsapp || ""
   );
-  const [quickWhatsapp, setQuickWhatsapp] = useState("");
-  const [savingQuickWhatsapp, setSavingQuickWhatsapp] = useState(false);
+  const [savedPixKey, setSavedPixKey] = useState(
+    initialData.tenant.pixKey || ""
+  );
+  const [quickWhatsapp, setQuickWhatsapp] = useState(
+    initialData.tenant.whatsapp || ""
+  );
+  const [quickPixKey, setQuickPixKey] = useState(
+    initialData.tenant.pixKey || ""
+  );
+  const [savingQuickSetup, setSavingQuickSetup] = useState(false);
 
   const tenant: TenantDTO = useMemo(() => {
     if (!isDemoMode || !sandbox.hydrated) {
-      return savedWhatsapp && !initialData.tenant.whatsapp
-        ? { ...initialData.tenant, whatsapp: savedWhatsapp }
-        : initialData.tenant;
+      return {
+        ...initialData.tenant,
+        whatsapp: savedWhatsapp || initialData.tenant.whatsapp,
+        pixKey: savedPixKey || initialData.tenant.pixKey,
+      };
     }
     return {
       ...initialData.tenant,
@@ -281,6 +291,7 @@ export function BakerWorkspace({
   ]);
 
   const [activeTab, setActiveTab] = useState<BakerTab>(initialTab);
+  const [menuSubTab, setMenuSubTab] = useState<"products" | "settings">("products");
   const [mobileKitchenMode, setMobileKitchenMode] = useState<
     "timeline" | "kanban"
   >("timeline");
@@ -533,28 +544,39 @@ export function BakerWorkspace({
     setNotice(`Entrega de ${order.code} finalizada!`);
   }
 
-  async function handleSaveQuickWhatsapp(e: React.FormEvent) {
+  async function handleSaveQuickSetup(e: React.FormEvent) {
     e.preventDefault();
-    const digits = quickWhatsapp.replace(/\D/g, "");
-    if (digits.length < 10) {
+    const needsWa = !tenant.whatsapp.trim();
+    const needsPix = !tenant.pixKey.trim();
+    const waDigits = quickWhatsapp.replace(/\D/g, "");
+    if (needsWa && waDigits.length < 10) {
       setNotice("Informe um WhatsApp válido com DDD.");
       return;
     }
-    setSavingQuickWhatsapp(true);
+    if (needsPix && quickPixKey.trim().length < 3) {
+      setNotice("Informe sua Chave Pix (telefone, CPF ou e-mail).");
+      return;
+    }
+    setSavingQuickSetup(true);
     try {
+      const payload: { whatsapp?: string; pixKey?: string } = {};
+      if (needsWa) payload.whatsapp = quickWhatsapp.trim();
+      if (needsPix) payload.pixKey = quickPixKey.trim();
+
       const res = await fetch("/api/tenant", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ whatsapp: quickWhatsapp.trim() }),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
-        setSavedWhatsapp(quickWhatsapp.trim());
-        setNotice("WhatsApp salvo! Seu cardápio já está pronto para receber pedidos.");
+        if (payload.whatsapp) setSavedWhatsapp(payload.whatsapp);
+        if (payload.pixKey) setSavedPixKey(payload.pixKey);
+        setNotice("Dados salvos! Seu cardápio já está pronto para receber pedidos.");
       } else {
-        setNotice("Não foi possível salvar o WhatsApp agora.");
+        setNotice("Não foi possível salvar agora. Tente novamente.");
       }
     } finally {
-      setSavingQuickWhatsapp(false);
+      setSavingQuickSetup(false);
     }
   }
 
@@ -886,20 +908,20 @@ export function BakerWorkspace({
   }[] = [
     {
       id: "agenda",
-      label: "Hoje & Agenda",
+      label: "Agenda",
       shortLabel: "Agenda",
       icon: CalendarDays,
     },
     {
       id: "orders",
-      label: "Encomendas",
+      label: "Pedidos",
       shortLabel: "Pedidos",
       icon: ClipboardList,
       badge: activeOrdersCount,
     },
     {
       id: "customers",
-      label: "Clientes & Histórico",
+      label: "Clientes",
       shortLabel: "Clientes",
       icon: Users,
     },
@@ -1180,34 +1202,47 @@ export function BakerWorkspace({
       {/* ==================== MAIN WORKSPACE ==================== */}
       <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-5 sm:py-8 safe-pb-main">
         <InstallAppBanner />
-        {!isDemoMode && !tenant.whatsapp.trim() && (
+        {!isDemoMode && (!tenant.whatsapp.trim() || !tenant.pixKey.trim()) && (
           <form
-            onSubmit={handleSaveQuickWhatsapp}
-            className="mb-4 rounded-2xl bg-[var(--tint-butter)] border border-[var(--border-warm)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+            id="quick-setup-card"
+            onSubmit={handleSaveQuickSetup}
+            className="mb-4 rounded-2xl bg-[var(--tint-butter)] border border-[var(--border-warm)] p-4 space-y-3 text-xs"
           >
-            <div className="min-w-0 flex-1">
-              <strong className="text-[var(--ink)]">Falta só 1 passo:</strong>{" "}
+            <div>
+              <strong className="text-[var(--ink)]">Falta só configurar seu atendimento:</strong>{" "}
               <span className="text-[var(--ink-soft)]">
-                informe seu WhatsApp para receber os pedidos do seu cardápio.
+                preencha abaixo para receber pedidos e cobrar o sinal de 50% no Pix.
               </span>
             </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <input
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                required
-                value={quickWhatsapp}
-                onChange={(e) => setQuickWhatsapp(formatBrPhoneInput(e.target.value))}
-                placeholder="(11) 99999-9999"
-                className="input-field px-3 min-h-[38px] rounded-xl text-xs w-full sm:w-44 bg-white"
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              {!tenant.whatsapp.trim() && (
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  value={quickWhatsapp}
+                  onChange={(e) => setQuickWhatsapp(formatBrPhoneInput(e.target.value))}
+                  placeholder="Seu WhatsApp (11) 99999-9999"
+                  className="input-field px-3 min-h-[40px] rounded-xl text-xs flex-1 min-w-[180px] bg-white"
+                />
+              )}
+              {!tenant.pixKey.trim() && (
+                <input
+                  type="text"
+                  required
+                  value={quickPixKey}
+                  onChange={(e) => setQuickPixKey(e.target.value)}
+                  placeholder="Sua Chave Pix (CPF, telefone ou e-mail)"
+                  className="input-field px-3 min-h-[40px] rounded-xl text-xs flex-1 min-w-[200px] bg-white"
+                />
+              )}
               <button
                 type="submit"
-                disabled={savingQuickWhatsapp}
-                className="btn-brand px-3.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer shrink-0 disabled:opacity-60"
+                disabled={savingQuickSetup}
+                className="btn-brand px-4 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer shrink-0 disabled:opacity-60"
               >
-                {savingQuickWhatsapp ? "Salvando..." : "Salvar WhatsApp"}
+                {savingQuickSetup ? "Salvando..." : "Salvar e liberar"}
               </button>
             </div>
           </form>
@@ -1448,7 +1483,7 @@ export function BakerWorkspace({
           </div>
 
           <div className="flex items-center gap-2.5">
-            {activeTab === "agenda" && (
+            {activeTab === "agenda" && orders.length > 0 && (
               <div
                 role="group"
                 aria-label="Modo de visualização mobile"
@@ -1505,7 +1540,69 @@ export function BakerWorkspace({
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
             {/* Left Main Column (8 cols) */}
             <div className="xl:col-span-8 space-y-4 lg:space-y-6">
-              {/* Mobile (< lg): Caixa recolhido em 1 linha expansível (sem duplicar Próxima saída) */}
+              {!isDemoMode && orders.length === 0 && (
+                <section className="surface-editorial rounded-2xl p-4 sm:p-5 space-y-3 border-[var(--brand)]/25">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="editorial-index text-[var(--brand)]">
+                        Primeiros 3 passos
+                      </p>
+                      <h2 className="font-display text-lg font-bold text-[var(--ink)]">
+                        Deixe sua loja pronta para receber pedidos
+                      </h2>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div className="rounded-xl p-3 bg-[var(--bg-page)] border border-[var(--border-warm)] space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 font-bold text-[var(--ink)]">
+                        <span>1. WhatsApp e Pix</span>
+                        {tenant.whatsapp.trim() && tenant.pixKey.trim() ? (
+                          <span className="text-[#1F5B40]">✓ Pronto</span>
+                        ) : (
+                          <span className="text-[var(--warning)]">Falta preencher</span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-[var(--ink-soft)] leading-snug">
+                        Para o pedido cair no seu WhatsApp com o sinal certo.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("menu");
+                        setMenuSubTab("products");
+                      }}
+                      className="text-left rounded-xl p-3 bg-[var(--bg-page)] border border-[var(--border-warm)] hover:border-[var(--brand)] transition-colors space-y-1.5 cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-2 font-bold text-[var(--ink)]">
+                        <span>2. Revisar cardápio</span>
+                        <span className="text-[var(--brand)]">Abrir →</span>
+                      </div>
+                      <p className="text-[11px] text-[var(--ink-soft)] leading-snug">
+                        Ajuste preços, fotos e descrições dos {products.length} itens.
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyStorefrontLink}
+                      className="text-left rounded-xl p-3 bg-[var(--bg-page)] border border-[var(--border-warm)] hover:border-[var(--brand)] transition-colors space-y-1.5 cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-2 font-bold text-[var(--ink)]">
+                        <span>3. Divulgar link</span>
+                        <span className="text-[var(--brand)]">
+                          {copiedSlug ? "Copiado ✓" : "Copiar →"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[var(--ink-soft)] leading-snug truncate">
+                        {APP_DOMAIN}/{tenant.slug}
+                      </p>
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {/* Mobile (< lg): Caixa recolhido em 1 linha expansível (quando há pedidos) */}
+              {orders.length > 0 && (
               <div className="lg:hidden surface-card rounded-2xl overflow-hidden">
                 <button
                   type="button"
@@ -1554,6 +1651,7 @@ export function BakerWorkspace({
                   </div>
                 )}
               </div>
+              )}
 
               {/* Tablet (lg .. < xl): Resumo completo */}
               <section className="hidden lg:grid xl:hidden grid-cols-2 gap-3">
@@ -1779,10 +1877,10 @@ export function BakerWorkspace({
                 </div>
 
                 {agendaFilteredOrders.length === 0 ? (
-                  <div className="surface-card rounded-2xl py-12 px-6 text-center space-y-3">
-                    <p className="editorial-index">Forno livre hoje</p>
+                  <div className="surface-card rounded-2xl py-10 px-6 text-center space-y-3">
+                    <p className="editorial-index">Agenda livre</p>
                     <p className="font-display text-xl font-bold text-[var(--ink)]">
-                      Forno livre hoje.
+                      Nenhum pedido agendado ainda.
                     </p>
                     <p className="text-xs sm:text-sm text-[var(--ink-soft)] max-w-md mx-auto leading-relaxed">
                       Compartilhe seu link nos Stories para receber encomendas já
@@ -2516,7 +2614,11 @@ export function BakerWorkspace({
               )}
 
               {/* Financial Ledger */}
-              <section className="surface-card rounded-2xl p-5 space-y-4">
+              <section
+                className={`surface-card rounded-2xl p-5 space-y-4 ${
+                  orders.length === 0 ? "hidden lg:block" : ""
+                }`}
+              >
                 <div className="flex items-baseline justify-between">
                   <h2 className="font-display text-lg font-bold">
                     Caixa da semana
@@ -2934,6 +3036,38 @@ export function BakerWorkspace({
                   })}
                 </div>
               </div>
+            ) : ordersFiltered.length === 0 ? (
+              <div className="surface-card rounded-2xl py-10 px-6 text-center space-y-3">
+                <p className="editorial-index">Pedidos</p>
+                <p className="font-display text-xl font-bold text-[var(--ink)]">
+                  {orders.length === 0
+                    ? "Nenhum pedido recebido ainda."
+                    : "Nenhum pedido encontrado com esse filtro."}
+                </p>
+                <p className="text-xs sm:text-sm text-[var(--ink-soft)] max-w-md mx-auto leading-relaxed">
+                  {orders.length === 0
+                    ? "Quando uma cliente montar o pedido no seu cardápio, ele aparece aqui pronto para cobrar o sinal de 50%. Você também pode lançar um pedido manual."
+                    : "Limpe a busca ou troque o filtro acima para ver todos os pedidos."}
+                </p>
+                <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openNewOrderOrUpgrade()}
+                    className="btn-brand px-4 min-h-[42px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Nova encomenda</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyStorefrontLink}
+                    className="btn-ghost px-4 min-h-[42px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>{copiedSlug ? "Link copiado ✓" : "Copiar link do cardápio"}</span>
+                  </button>
+                </div>
+              </div>
             ) : (
               <>
                 {/* Mobile Lista: cards responsivos sem tabela cortada */}
@@ -3213,7 +3347,27 @@ export function BakerWorkspace({
               </form>
 
               <div className="divide-y divide-[var(--border-warm)]">
-                {customersFiltered.map((c) => {
+                {customersFiltered.length === 0 ? (
+                  <div className="py-10 px-4 text-center space-y-3">
+                    <p className="font-display text-lg font-bold text-[var(--ink)]">
+                      {customers.length === 0
+                        ? "Nenhuma cliente cadastrada ainda."
+                        : "Nenhuma cliente encontrada."}
+                    </p>
+                    <p className="text-xs text-[var(--ink-soft)] max-w-sm mx-auto leading-relaxed">
+                      Suas clientes ficam salvas aqui automaticamente quando pedem pelo cardápio — com histórico de sabores e alergias.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal("new-customer")}
+                      className="btn-brand px-4 min-h-[40px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Cadastrar cliente</span>
+                    </button>
+                  </div>
+                ) : (
+                  customersFiltered.map((c) => {
                   const custOrders = orders.filter(
                     (o) => o.customerId === c.id
                   );
@@ -3271,7 +3425,8 @@ export function BakerWorkspace({
                       </div>
                     </Link>
                   );
-                })}
+                })
+                )}
               </div>
             </section>
 
@@ -3538,38 +3693,105 @@ export function BakerWorkspace({
 
         {/* ======================== TAB 4: CARDÁPIO & LOJA ======================== */}
         {activeTab === "menu" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <section className="lg:col-span-7 surface-card rounded-2xl p-5 space-y-4">
+          <div className="space-y-4">
+            {/* Barra rápida de compartilhamento do cardápio */}
+            <div className="surface-card rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[var(--ink-muted)]">
+                  Link do seu cardápio
+                </p>
+                <p className="text-xs sm:text-sm font-bold text-[var(--ink)] truncate">
+                  {APP_DOMAIN}/{tenant.slug}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleCopyStorefrontLink}
+                  className="btn-brand px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  {copiedSlug ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedSlug ? "Copiado ✓" : "Copiar link"}</span>
+                </button>
+                <Link
+                  href={storefrontHref}
+                  className="btn-ghost px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1"
+                >
+                  <span>Ver cardápio</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Sub-abas no mobile (< lg) para evitar rolagem infinita */}
+            <div
+              role="tablist"
+              aria-label="Seções de Cardápio e Loja"
+              className="lg:hidden grid grid-cols-2 p-1 rounded-xl surface-subtle"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={menuSubTab === "products"}
+                onClick={() => setMenuSubTab("products")}
+                className={`min-h-[40px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                  menuSubTab === "products"
+                    ? "bg-white text-[var(--ink)] shadow-xs"
+                    : "text-[var(--ink-muted)]"
+                }`}
+              >
+                Meus produtos ({products.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={menuSubTab === "settings"}
+                onClick={() => setMenuSubTab("settings")}
+                className={`min-h-[40px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                  menuSubTab === "settings"
+                    ? "bg-white text-[var(--ink)] shadow-xs"
+                    : "text-[var(--ink-muted)]"
+                }`}
+              >
+                Dados da loja &amp; Plano
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <section
+              className={`lg:col-span-7 surface-card rounded-2xl p-5 space-y-4 ${
+                menuSubTab === "products" ? "block" : "hidden lg:block"
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-display text-lg font-bold">
-                    Produtos do catálogo online
+                    Seus produtos
                   </h2>
                   <p className="text-xs text-[var(--ink-muted)]">
                     Alterações de preço e disponibilidade atualizam{" "}
                     <span className="font-semibold text-[var(--ink)]">/{tenant.slug}</span> na hora.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href={storefrontHref}
-                    className="btn-ghost px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
-                  >
-                    Ver catálogo
-                  </Link>
-                  <Link
-                    href={newProductHref}
-                    onClick={() => setActiveModal("new-product")}
-                    className="btn-brand px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Novo produto</span>
-                  </Link>
-                </div>
+                <Link
+                  href={newProductHref}
+                  onClick={() => setActiveModal("new-product")}
+                  className="btn-brand px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Novo produto</span>
+                </Link>
               </div>
 
               <div className="divide-y divide-[var(--border-warm)]">
-                {products.map((p) => (
+                {products.map((p) => {
+                  const optionPrices =
+                    p.sizes.length > 0
+                      ? p.sizes.map((s) => Math.max(1, p.basePrice + s.delta))
+                      : [p.basePrice];
+                  const minOptionPrice = Math.min(...optionPrices);
+                  const maxOptionPrice = Math.max(...optionPrices);
+                  return (
                   <div
                     key={p.id}
                     className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -3614,7 +3836,7 @@ export function BakerWorkspace({
                           }`}
                         >
                           <span className="tag-dot" />
-                          {p.active ? "Ativo" : "Pausado"}
+                          {p.active ? "Ativo · Pausar" : "Pausado · Ativar"}
                         </button>
                       </form>
                     </div>
@@ -3622,7 +3844,9 @@ export function BakerWorkspace({
                     {/* Linha 2 (mobile) / direita (desktop): preço limpo + editar + status */}
                     <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[var(--border-warm)] shrink-0">
                       <span className="font-display text-base font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
-                        {formatBRL(p.basePrice)}
+                        {minOptionPrice < maxOptionPrice
+                          ? `A partir de ${formatBRL(minOptionPrice)}`
+                          : formatBRL(p.basePrice)}
                       </span>
                       <div className="flex items-center gap-2">
                         <button
@@ -3652,25 +3876,29 @@ export function BakerWorkspace({
                             }`}
                           >
                             <span className="tag-dot" />
-                            {p.active ? "Ativo" : "Pausado"}
+                            {p.active ? "Ativo · Pausar" : "Pausado · Ativar"}
                           </button>
                         </form>
                       </div>
                     </div>
                   </div>
-                ))}
+                );
+                })}
               </div>
             </section>
 
             {/* Tenant Settings — Native POST form */}
-            <section className="lg:col-span-5 surface-card rounded-2xl p-5 space-y-4">
+            <section
+              className={`lg:col-span-5 surface-card rounded-2xl p-5 space-y-4 ${
+                menuSubTab === "settings" ? "block" : "hidden lg:block"
+              }`}
+            >
               <div>
                 <h2 className="font-display text-lg font-bold">
                   Identidade e regras da confeitaria
                 </h2>
                 <p className="text-xs text-[var(--ink-muted)]">
-                  Personalize cor da vitrine, link público e limite diário de
-                  produção.
+                  Personalize as cores, o link e as regras do seu cardápio.
                 </p>
               </div>
 
@@ -3729,35 +3957,36 @@ export function BakerWorkspace({
                     Cor principal do seu cardápio
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
-                    {PRESET_COLORS.map((c) => {
-                      const checked =
-                        tenant.primaryColor.toUpperCase() ===
-                        c.hex.toUpperCase();
-                      return (
-                        <label
-                          key={c.hex}
-                          className="px-2.5 min-h-[44px] sm:min-h-[38px] py-1.5 rounded-[10px] text-xs font-medium cursor-pointer flex items-center gap-2 border border-[var(--border-warm)] bg-[var(--surface)] has-[:checked]:border-[var(--ink)] has-[:checked]:bg-[var(--surface-subtle)] has-[:checked]:font-semibold transition-colors duration-150"
-                        >
-                          <input
-                            type="radio"
-                            name="primaryColor"
-                            value={c.hex}
-                            defaultChecked={checked}
-                            className="sr-only"
-                          />
-                          <span className="flex w-7 h-3.5 rounded overflow-hidden ring-1 ring-black/10 shrink-0">
-                            <span className="flex-1" style={{ backgroundColor: c.soft }} />
-                            <span className="flex-1" style={{ backgroundColor: c.hex }} />
-                            <span className="flex-1" style={{ backgroundColor: c.deep }} />
-                          </span>
-                          <span>{c.name}</span>
-                        </label>
-                      );
-                    })}
+                    {(() => {
+                      const activePaletteId = paletteFromHex(tenant.primaryColor);
+                      return PRESET_COLORS.map((c) => {
+                        const checked = activePaletteId === c.id;
+                        return (
+                          <label
+                            key={c.hex}
+                            className="px-2.5 min-h-[44px] sm:min-h-[38px] py-1.5 rounded-[10px] text-xs font-medium cursor-pointer flex items-center gap-2 border border-[var(--border-warm)] bg-[var(--surface)] has-[:checked]:border-[var(--ink)] has-[:checked]:bg-[var(--surface-subtle)] has-[:checked]:font-semibold transition-colors duration-150"
+                          >
+                            <input
+                              type="radio"
+                              name="primaryColor"
+                              value={c.hex}
+                              defaultChecked={checked}
+                              className="sr-only"
+                            />
+                            <span className="flex w-7 h-3.5 rounded overflow-hidden ring-1 ring-black/10 shrink-0">
+                              <span className="flex-1" style={{ backgroundColor: c.soft }} />
+                              <span className="flex-1" style={{ backgroundColor: c.hex }} />
+                              <span className="flex-1" style={{ backgroundColor: c.deep }} />
+                            </span>
+                            <span>{c.name}</span>
+                          </label>
+                        );
+                      });
+                    })()}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
                       Limite diário
@@ -3849,6 +4078,7 @@ export function BakerWorkspace({
                     aspect="square"
                     maxDimension={600}
                     inputName="avatarUrl"
+                    requiresFormSave
                     helperText="Aparece no topo do cardápio e no painel."
                   />
                   <ImageUploadField
@@ -3863,6 +4093,7 @@ export function BakerWorkspace({
                     aspect="wide"
                     maxDimension={1200}
                     inputName="coverUrl"
+                    requiresFormSave
                     helperText="Usada no banner da loja e ao compartilhar no WhatsApp."
                   />
                 </div>
@@ -3876,11 +4107,11 @@ export function BakerWorkspace({
               </form>
 
               {!isDemoMode && (
-                <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 space-y-2.5">
+                <div className="lg:hidden rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
-                      <Crown className="w-4 h-4 text-[var(--brand)]" />
-                      Meu plano
+                      <Crown className="w-4 h-4 text-[var(--brand)] shrink-0" />
+                      <span>Meu plano</span>
                     </span>
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
@@ -3905,10 +4136,10 @@ export function BakerWorkspace({
                     <button
                       type="button"
                       onClick={() => setUpgradeModalOpen(true)}
-                      className="btn-tonal w-full min-h-[40px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                      className="btn-brand w-full min-h-[42px] px-3 rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Ativar 7 dias grátis (R$ 19,90/mês no anual)</span>
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                      <span>Ativar 7 dias grátis (R$ 19,90/mês)</span>
                     </button>
                   )}
                 </div>
@@ -3924,73 +4155,7 @@ export function BakerWorkspace({
                   <MessageCircle className="w-4 h-4 text-[#1F5B40]" />
                   <span>Precisa de ajuda? Suporte no WhatsApp</span>
                 </a>
-                {!isDemoMode && (
-            <div className="surface-card rounded-2xl p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--ink-muted)]">
-                  <Crown className="w-3.5 h-3.5 text-[var(--brand)]" />
-                  {billing.isUnlimited
-                    ? billing.planStatus === "trialing"
-                      ? "7 dias grátis"
-                      : "Plano Profissional"
-                    : "Plano Grátis"}
-                </span>
-                {billing.isUnlimited ? (
-                  <span className="px-2 py-0.5 rounded-full bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold">
-                    Ilimitado
-                  </span>
-                ) : (
-                  <span className="text-xs font-bold tabular-nums text-[var(--ink)]">
-                    {billing.monthlyOrderCount}/{billing.monthlyOrderLimit}
-                  </span>
-                )}
-              </div>
-
-              {billing.isUnlimited ? (
-                <p className="text-[11px] text-[var(--ink-soft)] leading-snug">
-                  Pedidos ilimitados ativos em {billing.monthLabel}.
-                </p>
-              ) : (
-                <>
-                  <div className="h-1.5 w-full rounded-full overflow-hidden bg-[var(--border-warm)]">
-                    <div
-                      className="h-full rounded-full transition-[width] duration-300"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.round(
-                            (billing.monthlyOrderCount /
-                              (billing.monthlyOrderLimit || 10)) *
-                              100
-                          )
-                        )}%`,
-                        backgroundColor: billing.isAtLimit
-                          ? "var(--danger)"
-                          : billing.isNearLimit
-                          ? "var(--warning)"
-                          : "var(--brand)",
-                      }}
-                    />
-                  </div>
-                  <p className="text-[11px] text-[var(--ink-muted)] leading-snug">
-                    {billing.isAtLimit
-                      ? "Limite grátis atingido neste mês."
-                      : `${billing.monthlyOrderCount} de ${billing.monthlyOrderLimit} pedidos em ${billing.monthLabel}.`}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setUpgradeModalOpen(true)}
-                    className="btn-brand w-full min-h-[36px] px-2 rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Testar 7 dias grátis</span>
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-
-          {!isDemoMode && currentUser ? (
+                {!isDemoMode && currentUser ? (
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -4018,6 +4183,7 @@ export function BakerWorkspace({
                 )}
               </div>
             </section>
+            </div>
           </div>
         )}
       </main>

@@ -26,6 +26,11 @@ interface EditProductModalProps {
   onRequireAuth: () => void;
 }
 
+interface SizePriceRow {
+  label: string;
+  finalPrice: string;
+}
+
 export function EditProductModal({
   product,
   isDemoMode,
@@ -41,9 +46,16 @@ export function EditProductModal({
   const [description, setDescription] = useState(product.description);
   const [imageUrl, setImageUrl] = useState(product.imageUrl);
   const [customizable, setCustomizable] = useState(product.customizable);
-  const [sizes, setSizes] = useState<ProductSizeOption[]>(
-    product.sizes.length > 0 ? product.sizes : [{ label: "Padrão", delta: 0 }]
-  );
+  const [sizeRows, setSizeRows] = useState<SizePriceRow[]>(() => {
+    const rows =
+      product.sizes.length > 0
+        ? product.sizes
+        : [{ label: "Padrão", delta: 0 }];
+    return rows.map((s) => ({
+      label: s.label,
+      finalPrice: String(Math.max(1, Math.round((product.basePrice + s.delta) * 100) / 100)),
+    }));
+  });
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -57,18 +69,38 @@ export function EditProductModal({
       return;
     }
 
-    const parsedPrice = Number(basePrice);
-    if (!name.trim() || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+    const parsedBase = Number(basePrice);
+    const validRows = sizeRows
+      .map((r) => ({
+        label: r.label.trim(),
+        finalPrice: Number(r.finalPrice),
+      }))
+      .filter((r) => r.label.length > 0 && Number.isFinite(r.finalPrice) && r.finalPrice > 0);
+
+    const computedBase =
+      validRows.length > 1
+        ? Math.min(...validRows.map((r) => r.finalPrice))
+        : validRows.length === 1 && sizeRows.length === 1
+        ? parsedBase
+        : parsedBase;
+
+    if (!name.trim() || !Number.isFinite(computedBase) || computedBase <= 0) {
       setError("Informe nome e preço válido.");
       return;
     }
 
-    const cleanSizes = sizes
-      .map((s) => ({
-        label: s.label.trim(),
-        delta: Number.isFinite(Number(s.delta)) ? Number(s.delta) : 0,
-      }))
-      .filter((s) => s.label.length > 0);
+    const normalizedSizes: ProductSizeOption[] =
+      validRows.length > 1
+        ? validRows.map((r) => ({
+            label: r.label,
+            delta: Math.round((r.finalPrice - computedBase) * 100) / 100,
+          }))
+        : [
+            {
+              label: sizeRows[0]?.label.trim() || "Padrão",
+              delta: 0,
+            },
+          ];
 
     setSaving(true);
     setError(null);
@@ -79,11 +111,11 @@ export function EditProductModal({
         body: JSON.stringify({
           name: name.trim(),
           category,
-          basePrice: parsedPrice,
+          basePrice: computedBase,
           description: description.trim(),
           imageUrl,
           customizable,
-          sizes: cleanSizes.length > 0 ? cleanSizes : [{ label: "Padrão", delta: 0 }],
+          sizes: normalizedSizes,
         }),
       });
       const data = (await res.json()) as { product?: ProductDTO; error?: string };
@@ -213,32 +245,36 @@ export function EditProductModal({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-              Preço base (R$)
-            </label>
-            <input
-              type="number"
-              min="1"
-              step="0.5"
-              required
-              value={basePrice}
-              onChange={(e) => setBasePrice(e.target.value)}
-              className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold tabular-nums"
+          {sizeRows.length <= 1 && (
+            <div>
+              <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                Preço (R$)
+              </label>
+              <input
+                type="number"
+                min="1"
+                step="0.5"
+                required
+                value={basePrice}
+                onChange={(e) => setBasePrice(e.target.value)}
+                className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold tabular-nums"
+              />
+            </div>
+          )}
+          <div className={sizeRows.length > 1 ? "sm:col-span-2" : ""}>
+            <ImageUploadField
+              label="Foto do produto"
+              value={imageUrl}
+              onChange={setImageUrl}
+              isDemoMode={isDemoMode}
+              onRequireAuth={() => {
+                onClose();
+                onRequireAuth();
+              }}
+              presetOptions={PHOTO_OPTIONS}
+              maxDimension={1200}
             />
           </div>
-          <ImageUploadField
-            label="Foto do produto"
-            value={imageUrl}
-            onChange={setImageUrl}
-            isDemoMode={isDemoMode}
-            onRequireAuth={() => {
-              onClose();
-              onRequireAuth();
-            }}
-            presetOptions={PHOTO_OPTIONS}
-            maxDimension={1200}
-          />
         </div>
 
         <div>
@@ -254,14 +290,22 @@ export function EditProductModal({
         </div>
 
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <label className="block text-xs font-bold text-[var(--ink-soft)]">
-              Tamanhos e acréscimos (R$)
+              {sizeRows.length > 1
+                ? "Tamanhos e preço final de cada opção"
+                : "Tamanho ou porção"}
             </label>
             <button
               type="button"
               onClick={() =>
-                setSizes((prev) => [...prev, { label: "", delta: 0 }])
+                setSizeRows((prev) => [
+                  ...prev,
+                  {
+                    label: "",
+                    finalPrice: prev[prev.length - 1]?.finalPrice || basePrice || "100",
+                  },
+                ])
               }
               className="text-xs font-bold text-[var(--brand)] inline-flex items-center gap-1 cursor-pointer"
             >
@@ -269,45 +313,58 @@ export function EditProductModal({
               <span>Adicionar tamanho</span>
             </button>
           </div>
+          {sizeRows.length > 1 && (
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-[var(--ink-muted)] px-0.5">
+              <span className="flex-1">Tamanho / Porção</span>
+              <span className="w-28">Preço final</span>
+              <span className="w-7" />
+            </div>
+          )}
           <div className="space-y-2">
-            {sizes.map((s, idx) => (
+            {sizeRows.map((s, idx) => (
               <div key={idx} className="flex items-center gap-2">
                 <input
                   type="text"
                   value={s.label}
                   onChange={(e) =>
-                    setSizes((prev) =>
+                    setSizeRows((prev) =>
                       prev.map((item, i) =>
                         i === idx ? { ...item, label: e.target.value } : item
                       )
                     )
                   }
                   placeholder="Ex.: 2 kg (20 fatias)"
-                  className="input-field flex-1 px-3 min-h-[40px] rounded-xl text-xs"
+                  className="input-field flex-1 min-w-0 px-3 min-h-[42px] rounded-xl text-xs"
                 />
-                <input
-                  type="number"
-                  step="1"
-                  value={s.delta}
-                  onChange={(e) =>
-                    setSizes((prev) =>
-                      prev.map((item, i) =>
-                        i === idx
-                          ? { ...item, delta: Number(e.target.value || 0) }
-                          : item
-                      )
-                    )
-                  }
-                  aria-label="Diferença de preço"
-                  className="input-field w-24 px-3 min-h-[40px] rounded-xl text-xs font-bold tabular-nums"
-                />
-                {sizes.length > 1 && (
+                {sizeRows.length > 1 && (
+                  <div className="flex items-center input-field w-28 rounded-xl overflow-hidden min-h-[42px] shrink-0">
+                    <span className="px-2 text-[11px] font-bold text-[var(--ink-muted)] bg-[var(--surface-subtle)] py-2.5 border-r border-[var(--border-warm)]">
+                      R$
+                    </span>
+                    <input
+                      type="number"
+                      min="1"
+                      step="0.5"
+                      value={s.finalPrice}
+                      onChange={(e) =>
+                        setSizeRows((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, finalPrice: e.target.value } : item
+                          )
+                        )
+                      }
+                      aria-label={`Preço final de ${s.label || `opção ${idx + 1}`}`}
+                      className="bg-transparent px-2 py-2 min-h-[40px] text-xs font-bold tabular-nums w-full focus:outline-none"
+                    />
+                  </div>
+                )}
+                {sizeRows.length > 1 && (
                   <button
                     type="button"
                     onClick={() =>
-                      setSizes((prev) => prev.filter((_, i) => i !== idx))
+                      setSizeRows((prev) => prev.filter((_, i) => i !== idx))
                     }
-                    className="p-2 text-[var(--ink-muted)] hover:text-[var(--danger)] cursor-pointer"
+                    className="p-2 text-[var(--ink-muted)] hover:text-[var(--danger)] cursor-pointer shrink-0"
                     aria-label="Remover tamanho"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

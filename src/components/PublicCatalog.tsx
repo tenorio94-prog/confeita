@@ -644,9 +644,11 @@ export function PublicCatalog({
     <div style={tenantThemeVars} className="min-h-screen flex flex-col paper-grain">
       {/* Barra discreta de prévia (separada da vitrine pública) */}
       <div className="bg-[var(--surface-subtle)] border-b border-[var(--border-warm)]">
-        <div className="max-w-4xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
+        <div className="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-medium text-[var(--ink-muted)]">
-            Assim sua cliente vê seu cardápio
+            {!tenant.whatsapp.trim()
+              ? "Complete seu WhatsApp no painel para receber pedidos"
+              : "Assim sua cliente vê seu cardápio"}
           </span>
           <Link
             href="/painel"
@@ -688,14 +690,14 @@ export function PublicCatalog({
 
           <div className="px-5 pb-6 sm:px-8 sm:pb-7">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="flex items-end gap-4">
+              <div className="flex items-end gap-4 min-w-0">
                 <img
                   src={tenant.avatarUrl || "/images/marina-avatar.jpg"}
                   alt={effectiveName}
                   className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top bg-[#EFE7DC] border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-10 sm:-mt-12 relative z-10"
                 />
-                <div className="pt-2 sm:pt-3">
-                  <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--brand)] tabular-nums">
+                <div className="pt-2 sm:pt-3 min-w-0 flex-1">
+                  <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--brand)] tabular-nums truncate">
                     {APP_DOMAIN}/{effectiveSlug}
                   </p>
                   <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-[-0.025em] text-[var(--ink)] leading-[1.02] mt-1">
@@ -733,10 +735,12 @@ export function PublicCatalog({
         </section>
         </div>
 
-        {/* Menu Category Tabs — Real Links com fade lateral */}
+        {/* Menu Category Tabs — Somente categorias com produtos ativos */}
         <div className="scroll-fade-x border-b border-[var(--border-warm)]">
           <div className="flex items-center gap-5 overflow-x-auto no-scrollbar pr-8">
-            {CATEGORIES.map((cat) => {
+            {CATEGORIES.filter(
+              (cat) => cat === "Todos" || products.some((p) => p.category === cat)
+            ).map((cat) => {
               const active = category === cat;
               const href =
                 cat === "Todos" ? catalogHref() : catalogHref({ cat });

@@ -16,6 +16,7 @@ interface ImageUploadFieldProps {
   maxDimension?: number;
   inputName?: string;
   helperText?: string;
+  requiresFormSave?: boolean;
 }
 
 export function ImageUploadField({
@@ -29,6 +30,7 @@ export function ImageUploadField({
   maxDimension = 1200,
   inputName,
   helperText,
+  requiresFormSave = false,
 }: ImageUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -79,7 +81,9 @@ export function ImageUploadField({
         Math.round((data.sizeBytes ?? compressed.compressedSize) / 1024)
       );
       setStatusMsg(
-        `Foto salva · ${kb} KB ${compressed.extension.toUpperCase()}`
+        requiresFormSave
+          ? `Foto carregada (${kb} KB) · clique em "Salvar configurações" abaixo`
+          : `Foto pronta (${kb} KB) · clique em "Salvar" para confirmar`
       );
     } catch (err) {
       setErrorMsg(
@@ -141,7 +145,7 @@ export function ImageUploadField({
             ) : (
               <>
                 <Camera className="w-3.5 h-3.5 text-[var(--brand)]" />
-                <span>Enviar foto do celular</span>
+                <span>Enviar foto</span>
               </>
             )}
           </button>
@@ -163,25 +167,30 @@ export function ImageUploadField({
         </div>
       </div>
 
-      {presetOptions && presetOptions.length > 0 && (
-        <div className="pt-0.5">
-          <CustomSelect
-            name={`${inputName || "image"}-preset`}
-            value={
-              presetOptions.some((o) => o.value === value)
-                ? value
-                : presetOptions[0].value
-            }
-            onChange={(next) => {
-              setStatusMsg(null);
-              setErrorMsg(null);
-              onChange(next);
-            }}
-            ariaLabel="Ou escolher foto modelo"
-            options={presetOptions}
-          />
-        </div>
-      )}
+      {presetOptions && presetOptions.length > 0 && (() => {
+        const matchesPreset = presetOptions.some((o) => o.value === value);
+        const selectOptions = matchesPreset
+          ? presetOptions
+          : [{ value, label: "Foto enviada por você ✓" }, ...presetOptions];
+        return (
+          <div className="pt-0.5 space-y-1">
+            <span className="block text-[11px] font-semibold text-[var(--ink-muted)]">
+              Ou escolha uma foto modelo:
+            </span>
+            <CustomSelect
+              name={`${inputName || "image"}-preset`}
+              value={value}
+              onChange={(next) => {
+                setStatusMsg(null);
+                setErrorMsg(null);
+                onChange(next);
+              }}
+              ariaLabel="Ou escolher foto modelo"
+              options={selectOptions}
+            />
+          </div>
+        );
+      })()}
     </div>
   );
 }

@@ -22,7 +22,7 @@ const claimSchema = z.object({
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
     .optional()
-    .default("#8C3B2B"),
+    .default("#8E2A45"),
   dailyOrderLimit: z.number().int().min(1).max(100).optional().default(5),
   pixKey: z.string().trim().optional(),
   includeStarterMenu: z.boolean().optional().default(true),
