@@ -45,31 +45,31 @@ export function HeroLanding() {
         </div>
 
         {/* Micro-card 1 (topo esquerdo, saindo parcialmente pela borda superior) */}
-        <div className="absolute -top-5 left-3 sm:-top-6 sm:left-6 z-10 w-fit min-w-[144px] sm:min-w-[160px] bg-white border border-[#7A2E1C]/12 shadow-[0_14px_30px_-14px_rgba(110,45,28,0.22)] rounded-2xl p-3.5 sm:p-4 flex flex-col items-start gap-2">
-          <span className="w-8 h-8 rounded-full bg-[#E6F3EC] text-[#2F5D46] inline-flex items-center justify-center">
-            <Check className="w-4 h-4 stroke-[2.5]" />
+        <div className="absolute -top-5 left-3 sm:-top-6 sm:left-6 z-10 max-w-[calc(100%-24px)] bg-white border border-[#7A2E1C]/12 shadow-[0_14px_30px_-14px_rgba(110,45,28,0.22)] rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5">
+          <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#E6F3EC] text-[#2F5D46] inline-flex items-center justify-center shrink-0">
+            <Check className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />
           </span>
           <div className="space-y-0.5 leading-tight">
-            <p className="text-[11px] font-medium text-[#6E564C]">
+            <p className="text-[13px] sm:text-sm font-bold text-[#1A1816]">
               Sinal de 50% pago
             </p>
-            <p className="text-[15px] sm:text-base font-bold text-[#1A1816] tabular-nums">
-              R$ 148,00
+            <p className="text-xs sm:text-[13px] font-semibold text-[#2F5D46] tabular-nums">
+              R$ 148,00 no Pix
             </p>
           </div>
         </div>
 
         {/* Micro-card 2 (base direita, saindo parcialmente pela borda inferior) */}
-        <div className="absolute -bottom-5 right-3 sm:-bottom-6 sm:right-6 z-10 w-fit min-w-[144px] sm:min-w-[160px] bg-white border border-[#7A2E1C]/12 shadow-[0_14px_30px_-14px_rgba(110,45,28,0.22)] rounded-2xl p-3.5 sm:p-4 flex flex-col items-start gap-2">
-          <span className="w-8 h-8 rounded-full bg-[#FBEAE8] text-[#991B1B] inline-flex items-center justify-center">
-            <Calendar className="w-4 h-4 stroke-[2.2]" />
+        <div className="absolute -bottom-5 right-3 sm:-bottom-6 sm:right-6 z-10 max-w-[calc(100%-24px)] bg-white border border-[#7A2E1C]/12 shadow-[0_14px_30px_-14px_rgba(110,45,28,0.22)] rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5">
+          <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#FBEAE8] text-[#991B1B] inline-flex items-center justify-center shrink-0">
+            <Calendar className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
           </span>
           <div className="space-y-0.5 leading-tight">
-            <p className="text-[11px] font-medium text-[#6E564C] tabular-nums">
-              Sábado · 5/5 vagas
-            </p>
-            <p className="text-[15px] sm:text-base font-bold text-[#1A1816]">
+            <p className="text-[13px] sm:text-sm font-bold text-[#1A1816]">
               Agenda fechada
+            </p>
+            <p className="text-xs sm:text-[13px] font-medium text-[#6E564C] tabular-nums">
+              Sábado · 5/5 vagas
             </p>
           </div>
         </div>
