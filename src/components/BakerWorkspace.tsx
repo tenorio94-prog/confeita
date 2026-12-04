@@ -3951,9 +3951,9 @@ export function BakerWorkspace({
                             return (
                               <div
                                 key={p.id}
-                                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                className="py-4 flex flex-col gap-3"
                               >
-                                <div className="flex items-start justify-between gap-3 min-w-0 flex-1">
+                                <div className="flex items-start justify-between gap-3 min-w-0">
                                   <div className="flex items-start gap-3 min-w-0 flex-1">
                                     <img
                                       src={p.imageUrl}
@@ -3974,7 +3974,7 @@ export function BakerWorkspace({
                                     type="button"
                                     disabled={isToggling}
                                     onClick={toggleActive}
-                                    className={`sm:hidden shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-full text-xs font-bold cursor-pointer ${
+                                    className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-full text-xs font-bold cursor-pointer ${
                                       p.active ? "badge-pronto" : "badge-entregue"
                                     }`}
                                   >
@@ -3983,23 +3983,23 @@ export function BakerWorkspace({
                                   </button>
                                 </div>
 
-                                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--border-warm)] shrink-0">
+                                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-warm)]/70 sm:pl-[68px] sm:pt-0 sm:border-t-0">
                                   <span className="font-display text-base font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
                                     {minOptionPrice < maxOptionPrice
                                       ? `A partir de ${formatBRL(minOptionPrice)}`
                                       : formatBRL(p.basePrice)}
                                   </span>
-                                  <div className="flex items-center gap-1.5">
+                                  <div className="flex items-center gap-2 shrink-0">
                                     <button
                                       type="button"
                                       disabled={isDuplicating}
                                       onClick={duplicateProduct}
                                       title="Duplicar produto"
-                                      className="btn-ghost px-2.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1"
+                                      className="btn-ghost px-3 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                                     >
                                       <Copy className="w-3.5 h-3.5" />
-                                      <span className="hidden sm:inline">
-                                        {isDuplicating ? "..." : "Duplicar"}
+                                      <span>
+                                        {isDuplicating ? "Duplicando..." : "Duplicar"}
                                       </span>
                                     </button>
                                     <button
@@ -4009,17 +4009,6 @@ export function BakerWorkspace({
                                     >
                                       <Pencil className="w-3.5 h-3.5" />
                                       <span>Editar</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={isToggling}
-                                      onClick={toggleActive}
-                                      className={`hidden sm:inline-flex whitespace-nowrap items-center gap-1.5 px-3 min-h-[38px] rounded-full text-xs font-bold cursor-pointer ${
-                                        p.active ? "badge-pronto" : "badge-entregue"
-                                      }`}
-                                    >
-                                      <span className="tag-dot" />
-                                      {p.active ? "Ativo · Pausar" : "Pausado · Ativar"}
                                     </button>
                                   </div>
                                 </div>
