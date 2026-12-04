@@ -84,6 +84,16 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 html,
 body {
   overflow-x: clip;
@@ -109,25 +119,25 @@ body {
 /* Superfícies */
 .surface-card {
   background-color: var(--surface);
-  border: 1px solid oklch(0.86 0.01 85 / 68%);
-  box-shadow: 0 1px 2px oklch(0.22 0.02 255 / 3%);
+  border: 1px solid rgba(122, 46, 28, 0.12);
+  box-shadow: 0 12px 28px -14px rgba(110, 45, 28, 0.12);
 }
 
 .surface-editorial {
   background-color: var(--surface);
-  border: 1px solid var(--border-warm);
-  box-shadow: 0 10px 26px -8px oklch(0.22 0.02 255 / 10%), 0 2px 6px oklch(0.22 0.02 255 / 4%);
+  border: 1px solid rgba(122, 46, 28, 0.12);
+  box-shadow: 0 12px 28px -14px rgba(110, 45, 28, 0.12);
 }
 
 .surface-subtle {
   background-color: var(--surface-subtle);
-  border: 1px solid var(--border-warm);
+  border: 1px solid rgba(122, 46, 28, 0.12);
 }
 
 .surface-workbench {
   background-color: var(--surface);
-  border: 1px solid var(--border-warm);
-  box-shadow: 0 10px 26px -8px oklch(0.22 0.02 255 / 10%), 0 2px 6px oklch(0.22 0.02 255 / 4%);
+  border: 1px solid rgba(122, 46, 28, 0.12);
+  box-shadow: 0 12px 28px -14px rgba(110, 45, 28, 0.12);
 }
 
 /* Canhoto picotado de pagamento */
@@ -165,7 +175,7 @@ body {
   background-color: var(--brand);
   color: var(--brand-foreground);
   border: 1.5px solid var(--brand);
-  box-shadow: 0 4px 12px color-mix(in oklch, var(--brand) 20%, transparent);
+  box-shadow: 0 8px 20px -8px rgba(140, 48, 32, 0.28);
   transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 120ms ease-out, opacity 150ms ease-out;
 }
 .btn-brand:hover:not(:disabled) {
@@ -213,6 +223,24 @@ body {
   transform: scale(0.985);
 }
 .btn-tonal:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-secondary-warm {
+  background-color: #F6EFEA;
+  color: #2A1D19;
+  border: 1.5px solid rgba(122, 46, 28, 0.22);
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 120ms ease-out, opacity 150ms ease-out;
+}
+.btn-secondary-warm:hover:not(:disabled) {
+  background-color: #EDE1D8;
+  border-color: rgba(122, 46, 28, 0.34);
+}
+.btn-secondary-warm:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.btn-secondary-warm:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
