@@ -19,14 +19,19 @@ export default async function LandingPage() {
   ]);
 
   return (
-    <div className="min-h-screen flex flex-col paper-grain">
+    <div className="min-h-screen flex flex-col paper-grain overflow-x-clip">
       <ScrollProgressBar />
 
       {/* Header translúcido Papel Manteiga */}
       <header className="sticky top-0 z-30 bg-[var(--bg-page)]/92 backdrop-blur-md border-b border-[var(--border-warm)]">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-          <Link href="/" className="rounded-xl">
-            <ConfeitaLogo size="md" />
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-8 py-3 flex items-center justify-between gap-2 sm:gap-4">
+          <Link href="/" className="rounded-xl shrink-0">
+            <span className="sm:hidden">
+              <ConfeitaLogo size="sm" />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <ConfeitaLogo size="md" />
+            </span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-8 text-sm text-[var(--ink-soft)] font-medium">
@@ -50,11 +55,11 @@ export default async function LandingPage() {
             </SandboxStorefrontLink>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {!session && (
               <Link
                 href="/entrar?mode=login"
-                className="btn-ghost px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
+                className="btn-ghost px-2.5 sm:px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
               >
                 Entrar
               </Link>
@@ -67,9 +72,9 @@ export default async function LandingPage() {
             </SandboxStorefrontLink>
             <Link
               href="/painel"
-              className="btn-brand px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
+              className="btn-brand px-3 sm:px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
             >
-              {session ? "Ir para meu painel" : "Abrir painel"}
+              {session ? "Meu painel" : "Abrir painel"}
             </Link>
           </div>
         </div>

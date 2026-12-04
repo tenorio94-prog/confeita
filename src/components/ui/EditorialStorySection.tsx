@@ -42,8 +42,8 @@ function StepPreviewCard({
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--ink-muted)]">
-          <span>VITRINE PÚBLICA · /{tenantSlug}</span>
-          <span className="tabular-nums text-[var(--brand)]">48h antes</span>
+          <span className="min-w-0 truncate">VITRINE PÚBLICA · /{tenantSlug}</span>
+          <span className="tabular-nums text-[var(--brand)] shrink-0">48h antes</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
