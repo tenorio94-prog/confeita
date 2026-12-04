@@ -59,6 +59,7 @@ export interface TenantDTO {
   monthlyOrderLimit?: number | null;
   trialEndsAt?: string | null;
   currentPeriodEnd?: string | null;
+  billingCustomerId?: string | null;
 }
 
 export interface AuthUserDTO {
@@ -130,4 +131,5 @@ export interface BootstrapPayload {
   isDemoMode: boolean;
   currentUser: AuthUserDTO | null;
   billing: BillingSummaryDTO;
+  googleEnabled?: boolean;
 }

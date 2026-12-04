@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthScreen } from "@/components/AuthScreen";
 import { getSessionFromServerCookies } from "@/lib/auth";
+import { isGoogleAuthConfigured } from "@/lib/google-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -26,5 +27,11 @@ export default async function EntrarPage({
   }
 
   const initialMode = params.mode === "login" ? "login" : "register";
-  return <AuthScreen initialMode={initialMode} initialError={params.error || null} />;
+  return (
+    <AuthScreen
+      initialMode={initialMode}
+      initialError={params.error || null}
+      googleEnabled={isGoogleAuthConfigured()}
+    />
+  );
 }

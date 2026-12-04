@@ -1,6 +1,12 @@
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
-import type { AuthUserDTO, TenantDTO } from "./types";
+import type {
+  AuthUserDTO,
+  BillingCycle,
+  PlanStatus,
+  PlanTier,
+  TenantDTO,
+} from "./types";
 
 export const SESSION_COOKIE_NAME = "confeita_session";
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 dias
@@ -240,6 +246,17 @@ async function resolveSessionByRawToken(
       avatarUrl: session.tenant.avatarUrl || "/images/marina-avatar.jpg",
       coverUrl: session.tenant.coverUrl || "/images/hero-atelie.jpg",
       isDemo: session.tenant.isDemo,
+      plan: (session.tenant.plan as PlanTier) || "free",
+      planStatus: (session.tenant.planStatus as PlanStatus) || "active",
+      billingCycle: (session.tenant.billingCycle as BillingCycle) || "monthly",
+      monthlyOrderLimit: session.tenant.monthlyOrderLimit,
+      trialEndsAt: session.tenant.trialEndsAt
+        ? session.tenant.trialEndsAt.toISOString()
+        : null,
+      currentPeriodEnd: session.tenant.currentPeriodEnd
+        ? session.tenant.currentPeriodEnd.toISOString()
+        : null,
+      billingCustomerId: session.tenant.billingCustomerId || null,
     },
   };
 }

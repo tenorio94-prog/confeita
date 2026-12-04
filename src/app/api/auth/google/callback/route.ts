@@ -1,0 +1,226 @@
+import {
+  buildSessionCookieHeader,
+  createSession,
+  isRequestSecure,
+} from "@/lib/auth";
+import {
+  buildClearOAuthStateCookieHeader,
+  decodeOAuthCookieState,
+  findUniqueAvailableSlug,
+  getGoogleOAuthConfig,
+  isGoogleAuthConfigured,
+  OAUTH_STATE_COOKIE_NAME,
+  parseCookieValue,
+} from "@/lib/google-auth";
+import { prisma } from "@/lib/prisma";
+import { APP_URL } from "@/lib/site";
+import { createStarterMenuForTenant } from "@/lib/starter-menu";
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const origin = url.origin || APP_URL;
+  const secure = isRequestSecure(request);
+
+  function redirectWithError(message: string): Response {
+    const headers = new Headers();
+    headers.set(
+      "Location",
+      `${origin}/entrar?error=${encodeURIComponent(message)}`
+    );
+    headers.set("Set-Cookie", buildClearOAuthStateCookieHeader(secure));
+    return new Response(null, { status: 302, headers });
+  }
+
+  if (!isGoogleAuthConfigured()) {
+    return redirectWithError(
+      "Cadastro com Google ainda está sendo ativado. Use e-mail e senha."
+    );
+  }
+
+  const oauthError = url.searchParams.get("error");
+  if (oauthError) {
+    return redirectWithError("Entrada com Google cancelada.");
+  }
+
+  const code = url.searchParams.get("code") || "";
+  const state = url.searchParams.get("state") || "";
+  const rawCookie = parseCookieValue(
+    request.headers.get("cookie"),
+    OAUTH_STATE_COOKIE_NAME
+  );
+  const savedState = decodeOAuthCookieState(rawCookie);
+
+  if (
+    !code ||
+    !state ||
+    !savedState ||
+    !constantTimeEqual(savedState.state, state)
+  ) {
+    return redirectWithError("Sessão de login expirada. Tente novamente.");
+  }
+
+  try {
+    const { clientId, clientSecret } = getGoogleOAuthConfig();
+    const redirectUri = `${origin}/api/auth/google/callback`;
+
+    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        grant_type: "authorization_code",
+        code_verifier: savedState.codeVerifier,
+      }).toString(),
+    });
+
+    if (!tokenRes.ok) {
+      console.error("Google token exchange failed:", tokenRes.status);
+      return redirectWithError(
+        "Não foi possível validar sua conta Google. Tente novamente."
+      );
+    }
+
+    const tokenData = (await tokenRes.json()) as { access_token?: string };
+    if (!tokenData.access_token) {
+      return redirectWithError(
+        "Não foi possível concluir o acesso com Google."
+      );
+    }
+
+    const userRes = await fetch(
+      "https://openidconnect.googleapis.com/v1/userinfo",
+      {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      }
+    );
+
+    if (!userRes.ok) {
+      return redirectWithError("Não foi possível ler seu perfil do Google.");
+    }
+
+    const profile = (await userRes.json()) as {
+      email?: string;
+      email_verified?: boolean;
+      name?: string;
+      picture?: string;
+    };
+
+    if (!profile.email || profile.email_verified !== true) {
+      return redirectWithError(
+        "Sua conta Google precisa ter um e-mail verificado."
+      );
+    }
+
+    const email = profile.email.trim().toLowerCase();
+    const existingUser = await prisma.user.findUnique({
+      where: { email },
+      include: { tenant: true },
+    });
+
+    if (existingUser) {
+      if (!existingUser.emailVerified) {
+        await prisma.user.update({
+          where: { id: existingUser.id },
+          data: { emailVerified: new Date() },
+        });
+      }
+
+      const { rawToken } = await createSession(
+        existingUser.id,
+        existingUser.tenantId
+      );
+      const headers = new Headers();
+      headers.set("Location", `${origin}/painel`);
+      headers.append("Set-Cookie", buildSessionCookieHeader(rawToken, secure));
+      headers.append("Set-Cookie", buildClearOAuthStateCookieHeader(secure));
+      return new Response(null, { status: 303, headers });
+    }
+
+    const ownerName = (
+      profile.name ||
+      email.split("@")[0] ||
+      "Confeiteira"
+    )
+      .trim()
+      .slice(0, 80);
+    const firstName = ownerName.split(/\s+/)[0] || "Confeiteira";
+    const bakeryName = (
+      savedState.name?.trim() || `Doces de ${firstName}`
+    ).slice(0, 60);
+    const uniqueSlug = await findUniqueAvailableSlug(
+      savedState.slug || bakeryName
+    );
+    const avatarUrl =
+      profile.picture && profile.picture.startsWith("https://")
+        ? profile.picture
+        : "/images/marina-avatar.jpg";
+
+    const tenant = await prisma.tenant.create({
+      data: {
+        name: bakeryName,
+        slug: uniqueSlug,
+        bio: "Doces e bolos artesanais feitos sob encomenda com carinho.",
+        whatsapp: "",
+        pixKey: email,
+        primaryColor: savedState.color || "#8C3B2B",
+        dailyOrderLimit: savedState.dailyLimit || 5,
+        avatarUrl,
+        isDemo: false,
+      },
+    });
+
+    const user = await prisma.user.create({
+      data: {
+        tenantId: tenant.id,
+        name: ownerName,
+        email,
+        passwordHash: null,
+        emailVerified: new Date(),
+        role: "OWNER",
+      },
+    });
+
+    await createStarterMenuForTenant(tenant.id);
+
+    try {
+      await prisma.analyticsEvent.create({
+        data: {
+          event: "criou_conta",
+          slug: uniqueSlug,
+          metaJson: JSON.stringify({ mode: "google_oauth" }),
+        },
+      });
+    } catch {
+      // non-fatal
+    }
+
+    const { rawToken } = await createSession(user.id, tenant.id);
+    const noticeMsg =
+      "Conta criada com Google! Complete seu WhatsApp na aba Cardápio para receber pedidos.";
+    const headers = new Headers();
+    headers.set(
+      "Location",
+      `${origin}/painel?notice=${encodeURIComponent(noticeMsg)}`
+    );
+    headers.append("Set-Cookie", buildSessionCookieHeader(rawToken, secure));
+    headers.append("Set-Cookie", buildClearOAuthStateCookieHeader(secure));
+    return new Response(null, { status: 303, headers });
+  } catch (err) {
+    console.error("GET /api/auth/google/callback error:", err);
+    return redirectWithError(
+      "Não foi possível concluir o acesso com Google. Tente novamente."
+    );
+  }
+}

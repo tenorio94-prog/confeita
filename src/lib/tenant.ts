@@ -1,5 +1,6 @@
 import { getSessionFromRequest, getSessionFromServerCookies } from "./auth";
 import { isBillingGatewayConfigured } from "./billing";
+import { isGoogleAuthConfigured } from "./google-auth";
 import { computeTenantBillingSummary } from "./plans";
 import { prisma } from "./prisma";
 import type {
@@ -48,6 +49,7 @@ export function serializeTenant(t: {
   monthlyOrderLimit?: number | null;
   trialEndsAt?: Date | string | null;
   currentPeriodEnd?: Date | string | null;
+  billingCustomerId?: string | null;
 }): TenantDTO {
   return {
     id: t.id,
@@ -74,6 +76,7 @@ export function serializeTenant(t: {
     currentPeriodEnd: t.currentPeriodEnd
       ? new Date(t.currentPeriodEnd).toISOString()
       : null,
+    billingCustomerId: t.billingCustomerId || null,
   };
 }
 
@@ -272,6 +275,7 @@ export async function getBootstrapData(
     isDemoMode,
     currentUser,
     billing,
+    googleEnabled: isGoogleAuthConfigured(),
   };
 }
 
