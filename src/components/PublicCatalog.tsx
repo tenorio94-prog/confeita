@@ -20,14 +20,21 @@ import {
 } from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
 import {
-  addDaysISO,
-  CATEGORIES,
+  cleanPhone,
   formatBRL,
   formatBrPhoneInput,
-  getHalfDeposit,
-  MASSAS,
-  RECHEIOS,
+  formatDateBR,
 } from "@/lib/format";
+import {
+  DEFAULT_MASSAS,
+  DEFAULT_RECHEIOS,
+  getDepositAmount,
+  getDepositBadgeText,
+  getMinDeliveryDateISO,
+  getStoreInitials,
+  getTenantCategories,
+  hasCustomAvatar,
+} from "@/lib/tenant-config";
 import type { ProductDTO, TenantDTO } from "@/lib/types";
 import { AtelierStamp } from "./ui/AtelierArt";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
@@ -135,6 +142,7 @@ interface PublicCatalogProps {
   urlAtelier?: string | null;
   urlPalette?: PaletteKey | null;
   isRealStorefront?: boolean;
+  showPreviewBar?: boolean;
 }
 
 export function PublicCatalog({
@@ -152,14 +160,32 @@ export function PublicCatalog({
   urlAtelier = null,
   urlPalette = null,
   isRealStorefront = false,
+  showPreviewBar = false,
 }: PublicCatalogProps) {
   const router = useRouter();
   const sandbox = useAtelierSandbox();
+  const tenantBatters =
+    tenant.batters && tenant.batters.length > 0 ? tenant.batters : DEFAULT_MASSAS;
+  const tenantFillings =
+    tenant.fillings && tenant.fillings.length > 0
+      ? tenant.fillings
+      : DEFAULT_RECHEIOS;
+  const visibleCategories = useMemo(
+    () => [
+      "Todos",
+      ...getTenantCategories(tenant, products).filter((cat) =>
+        products.some((p) => p.category === cat)
+      ),
+    ],
+    [tenant, products]
+  );
+  const minDeliveryDate = getMinDeliveryDateISO(initialToday, tenant.minLeadHours);
+
   const [testGuided, setTestGuided] = useState(false);
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
-  const [selectedMassa, setSelectedMassa] = useState<string>(MASSAS[0]);
-  const [selectedRecheio, setSelectedRecheio] = useState<string>(RECHEIOS[0]);
+  const [selectedMassa, setSelectedMassa] = useState<string>(tenantBatters[0]);
+  const [selectedRecheio, setSelectedRecheio] = useState<string>(tenantFillings[0]);
   const [itemNote, setItemNote] = useState("");
   const [checkoutNotes, setCheckoutNotes] = useState("");
   const [customerName, setCustomerName] = useState("");
@@ -172,7 +198,7 @@ export function PublicCatalog({
   );
   const [sizeIdx, setSizeIdx] = useState(0);
   const [qty, setQty] = useState(1);
-  const [deliveryDate, setDeliveryDate] = useState(addDaysISO(initialToday, 2));
+  const [deliveryDate, setDeliveryDate] = useState(minDeliveryDate);
   const [deliveryType, setDeliveryType] = useState<"retirada" | "entrega">(
     "retirada"
   );
@@ -227,7 +253,7 @@ export function PublicCatalog({
           unitPrice: firstProd.basePrice + firstSize.delta,
           imageUrl: firstProd.imageUrl,
           customization: firstProd.customizable
-            ? { massa: MASSAS[0], recheio: RECHEIOS[0] }
+            ? { massa: tenantBatters[0], recheio: tenantFillings[0] }
             : {},
         },
       ];
@@ -244,7 +270,7 @@ export function PublicCatalog({
           unitPrice: secondProd.basePrice + secondSize.delta,
           imageUrl: secondProd.imageUrl,
           customization: secondProd.customizable
-            ? { massa: MASSAS[0], recheio: RECHEIOS[0] }
+            ? { massa: tenantBatters[0], recheio: tenantFillings[0] }
             : {},
         });
       }
@@ -260,7 +286,7 @@ export function PublicCatalog({
       setCustomerPhone("(11) 98765-4321");
       setTestGuided(true);
     }
-  }, [initialTestMode, products, initialProductId, initialToday]);
+  }, [initialTestMode, products, initialProductId, initialToday, tenantBatters, tenantFillings]);
 
   useEffect(() => {
     if (!initialProductId || lastInitialProductIdRef.current === initialProductId) {
@@ -301,6 +327,7 @@ export function PublicCatalog({
       : tenant.dailyOrderLimit;
   const dateOccupancy = effectiveOccupancy[deliveryDate] || 0;
   const isDateFull = dateOccupancy >= effectiveDailyLimit;
+  const isDateTooSoon = Boolean(deliveryDate && deliveryDate < minDeliveryDate);
 
   const routeSlug = requestedSlug || tenant.slug;
   const apiSlug = dbTenantSlug || tenant.slug;
@@ -413,17 +440,20 @@ export function PublicCatalog({
     (sum, item) => sum + item.unitPrice * item.quantity,
     0
   );
+  const effectiveDeliveryType = tenant.offersDelivery ? deliveryType : "retirada";
   const cartDeliveryFee =
-    deliveryType === "entrega" ? tenant.deliveryFee : 0;
+    effectiveDeliveryType === "entrega" ? tenant.deliveryFee : 0;
   const cartTotal = cartSubtotal + cartDeliveryFee;
-  const cartHalfDeposit = getHalfDeposit(cartTotal);
+  const depositPercent =
+    typeof tenant.depositPercent === "number" ? tenant.depositPercent : 50;
+  const cartDepositAmount = getDepositAmount(cartTotal, depositPercent);
 
   function openProductConfigurator(product: ProductDTO) {
     setSelectedProductId(product.id);
     setSizeIdx(0);
     setQty(1);
-    setSelectedMassa(MASSAS[0]);
-    setSelectedRecheio(RECHEIOS[0]);
+    setSelectedMassa(tenantBatters[0]);
+    setSelectedRecheio(tenantFillings[0]);
     setItemNote("");
   }
 
@@ -433,10 +463,10 @@ export function PublicCatalog({
       activeProduct.sizes[sizeIdx] ?? { label: "Padrão", delta: 0 };
     const unitPrice = activeProduct.basePrice + chosenSize.delta;
     const trimmedNote = itemNote.trim();
-    const customization = activeProduct.customizable
+    const customization: CartEntry["customization"] = activeProduct.customizable
       ? {
-          massa: selectedMassa || MASSAS[0],
-          recheio: selectedRecheio || RECHEIOS[0],
+          massa: selectedMassa || tenantBatters[0],
+          recheio: selectedRecheio || tenantFillings[0],
           ...(trimmedNote ? { tema: trimmedNote } : {}),
         }
       : trimmedNote
@@ -530,8 +560,14 @@ export function PublicCatalog({
       setCheckoutError("Informe um WhatsApp válido com DDD.");
       return;
     }
-    if (!testGuided && deliveryType === "entrega" && cleanAddress.length < 4) {
+    if (!testGuided && effectiveDeliveryType === "entrega" && cleanAddress.length < 4) {
       setCheckoutError("Informe o endereço completo para entrega.");
+      return;
+    }
+    if (isDateTooSoon && !testGuided) {
+      setCheckoutError(
+        `Esta confeitaria precisa de ${tenant.minLeadHours}h de antecedência. Escolha a partir de ${formatDateBR(minDeliveryDate)}.`
+      );
       return;
     }
     if (isDateFull && !testGuided) {
@@ -556,8 +592,8 @@ export function PublicCatalog({
           customerPhone: cleanPhoneVal || "(11) 98765-4321",
           deliveryDate,
           deliveryTime,
-          deliveryType,
-          address: deliveryType === "entrega" ? cleanAddress : "",
+          deliveryType: effectiveDeliveryType,
+          address: effectiveDeliveryType === "entrega" ? cleanAddress : "",
           totalAmount: cartTotal,
           notes: combinedNotes,
           items: cart.map((c) => ({
@@ -593,8 +629,8 @@ export function PublicCatalog({
           phone: cleanPhoneVal,
           deliveryDate,
           deliveryTime,
-          deliveryType,
-          address: deliveryType === "entrega" ? cleanAddress : "",
+          deliveryType: effectiveDeliveryType,
+          address: effectiveDeliveryType === "entrega" ? cleanAddress : "",
           notes: combinedNotes,
           customTenantName: effectiveName,
           items: cart.map((c) => ({
@@ -642,23 +678,25 @@ export function PublicCatalog({
 
   return (
     <div style={tenantThemeVars} className="min-h-screen flex flex-col paper-grain">
-      {/* Barra discreta de prévia (separada da vitrine pública) */}
-      <div className="bg-[var(--surface-subtle)] border-b border-[var(--border-warm)]">
-        <div className="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-medium text-[var(--ink-muted)]">
-            {!tenant.whatsapp.trim()
-              ? "Complete seu WhatsApp no painel para receber pedidos"
-              : "Assim sua cliente vê seu cardápio"}
-          </span>
-          <Link
-            href="/painel"
-            className="btn-ghost px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Painel da confeiteira</span>
-          </Link>
+      {/* Barra discreta de prévia — visível apenas para a dona da loja ou no modo demo/teste */}
+      {showPreviewBar && (
+        <div className="bg-[var(--surface-subtle)] border-b border-[var(--border-warm)]">
+          <div className="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[var(--ink-muted)]">
+              {!tenant.whatsapp.trim()
+                ? "Complete seu WhatsApp no painel para receber pedidos"
+                : "Assim sua cliente vê seu cardápio"}
+            </span>
+            <Link
+              href="/painel"
+              className="btn-ghost px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Painel da confeiteira</span>
+            </Link>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Main Storefront */}
       <main
@@ -691,11 +729,20 @@ export function PublicCatalog({
           <div className="px-5 pb-6 sm:px-8 sm:pb-7">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="flex items-end gap-4 min-w-0">
-                <img
-                  src={tenant.avatarUrl || "/images/marina-avatar.jpg"}
-                  alt={effectiveName}
-                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top bg-[#EFE7DC] border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-10 sm:-mt-12 relative z-10"
-                />
+                {hasCustomAvatar(tenant.avatarUrl, !isRealStorefront || tenant.isDemo) ? (
+                  <img
+                    src={tenant.avatarUrl || "/images/marina-avatar.jpg"}
+                    alt={effectiveName}
+                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top bg-[#EFE7DC] border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-10 sm:-mt-12 relative z-10"
+                  />
+                ) : (
+                  <div
+                    style={{ backgroundColor: activePalette.accent }}
+                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-10 sm:-mt-12 relative z-10 flex items-center justify-center font-display text-2xl sm:text-3xl font-bold text-white tracking-tight"
+                  >
+                    {getStoreInitials(effectiveName)}
+                  </div>
+                )}
                 <div className="pt-2 sm:pt-3 min-w-0 flex-1">
                   <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--brand)] tabular-nums truncate">
                     {APP_DOMAIN}/{effectiveSlug}
@@ -706,6 +753,19 @@ export function PublicCatalog({
                 </div>
               </div>
               <div className="flex items-center gap-3 shrink-0">
+                {tenant.whatsapp.trim() && (
+                  <a
+                    href={`https://wa.me/${cleanPhone(tenant.whatsapp)}?text=${encodeURIComponent(
+                      `Olá ${effectiveName}! Vi seu cardápio no Confeita e gostaria de tirar uma dúvida.`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-ghost px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 text-[var(--brand)]" />
+                    <span>Tirar dúvida</span>
+                  </a>
+                )}
                 <AtelierStamp
                   variant="circular"
                   color={activePalette.accent}
@@ -725,10 +785,16 @@ export function PublicCatalog({
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-medium tabular-nums">
                 <Truck className="w-3.5 h-3.5 text-[var(--brand)]" />
-                Entrega ({formatBRL(tenant.deliveryFee)}) ou retirada gratuita
+                {tenant.offersDelivery
+                  ? `Entrega (${formatBRL(tenant.deliveryFee)}) ou retirada gratuita${
+                      tenant.pickupNeighborhood ? ` · ${tenant.pickupNeighborhood}` : ""
+                    }`
+                  : `Somente retirada${
+                      tenant.pickupNeighborhood ? ` · ${tenant.pickupNeighborhood}` : " no local"
+                    }`}
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-medium tabular-nums">
-                Sinal de 50% via Pix
+                {getDepositBadgeText(depositPercent)}
               </span>
             </div>
           </div>
@@ -738,9 +804,7 @@ export function PublicCatalog({
         {/* Menu Category Tabs — Somente categorias com produtos ativos */}
         <div className="scroll-fade-x border-b border-[var(--border-warm)]">
           <div className="flex items-center gap-5 overflow-x-auto no-scrollbar pr-8">
-            {CATEGORIES.filter(
-              (cat) => cat === "Todos" || products.some((p) => p.category === cat)
-            ).map((cat) => {
+            {visibleCategories.map((cat) => {
               const active = category === cat;
               const href =
                 cat === "Todos" ? catalogHref() : catalogHref({ cat });
@@ -974,7 +1038,7 @@ export function PublicCatalog({
                   value={selectedMassa}
                   onChange={setSelectedMassa}
                   ariaLabel="Massa"
-                  options={MASSAS.map((m) => ({ value: m, label: m }))}
+                  options={tenantBatters.map((m) => ({ value: m, label: m }))}
                 />
               </div>
               <div>
@@ -986,7 +1050,7 @@ export function PublicCatalog({
                   value={selectedRecheio}
                   onChange={setSelectedRecheio}
                   ariaLabel="Recheio"
-                  options={RECHEIOS.map((r) => ({ value: r, label: r }))}
+                  options={tenantFillings.map((r) => ({ value: r, label: r }))}
                 />
               </div>
             </div>
@@ -1066,7 +1130,7 @@ export function PublicCatalog({
               <button
                 type="submit"
                 form="confeita-bag-checkout-form"
-                disabled={submittingOrder || (isDateFull && !testGuided)}
+                disabled={submittingOrder || ((isDateFull || isDateTooSoon) && !testGuided)}
                 className="btn-brand w-full min-h-[48px] rounded-[10px] text-xs sm:text-sm font-bold cursor-pointer tabular-nums flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <span>
@@ -1079,11 +1143,25 @@ export function PublicCatalog({
               </button>
               {!testGuided && (
                 <p className="text-[11px] text-center text-[var(--ink-soft)] font-medium">
-                  Você não paga agora · Só paga o sinal de{" "}
-                  <strong className="text-[var(--ink)]">
-                    {formatBRL(getHalfDeposit(cartTotal))}
-                  </strong>{" "}
-                  depois que a confeitaria confirmar.
+                  {depositPercent <= 0 ? (
+                    "Você não paga agora · Combinamos o pagamento no WhatsApp após confirmar."
+                  ) : depositPercent >= 100 ? (
+                    <>
+                      Você não paga agora · O pagamento de{" "}
+                      <strong className="text-[var(--ink)]">
+                        {formatBRL(cartDepositAmount)}
+                      </strong>{" "}
+                      só acontece após a confeitaria confirmar.
+                    </>
+                  ) : (
+                    <>
+                      Você não paga agora · Só paga o sinal de{" "}
+                      <strong className="text-[var(--ink)]">
+                        {formatBRL(cartDepositAmount)}
+                      </strong>{" "}
+                      depois que a confeitaria confirmar.
+                    </>
+                  )}
                 </p>
               )}
             </div>
@@ -1229,6 +1307,7 @@ export function PublicCatalog({
                 <PtBrDateField
                   name="deliveryDate"
                   value={deliveryDate}
+                  minISO={testGuided ? undefined : minDeliveryDate}
                   onChangeISO={(iso) => iso && setDeliveryDate(iso)}
                   required
                 />
@@ -1247,23 +1326,41 @@ export function PublicCatalog({
                 <label className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">
                   Recebimento
                 </label>
-                <CustomSelect
-                  name="deliveryType"
-                  value={deliveryType}
-                  onChange={(v) =>
-                    setDeliveryType(v === "entrega" ? "entrega" : "retirada")
-                  }
-                  ariaLabel="Modalidade de recebimento"
-                  options={[
-                    { value: "retirada", label: "Retirada (Grátis)" },
-                    {
-                      value: "entrega",
-                      label: `Entrega (+ ${formatBRL(tenant.deliveryFee)})`,
-                    },
-                  ]}
-                />
+                {tenant.offersDelivery ? (
+                  <CustomSelect
+                    name="deliveryType"
+                    value={effectiveDeliveryType}
+                    onChange={(v) =>
+                      setDeliveryType(v === "entrega" ? "entrega" : "retirada")
+                    }
+                    ariaLabel="Modalidade de recebimento"
+                    options={[
+                      {
+                        value: "retirada",
+                        label: tenant.pickupNeighborhood
+                          ? `Retirada · ${tenant.pickupNeighborhood}`
+                          : "Retirada (Grátis)",
+                      },
+                      {
+                        value: "entrega",
+                        label: `Entrega (+ ${formatBRL(tenant.deliveryFee)})`,
+                      },
+                    ]}
+                  />
+                ) : (
+                  <div className="input-field w-full px-3 min-h-[44px] rounded-xl text-xs font-semibold flex items-center text-[var(--ink)] bg-[var(--surface-subtle)]">
+                    Retirada grátis
+                    {tenant.pickupNeighborhood ? ` · ${tenant.pickupNeighborhood}` : ""}
+                  </div>
+                )}
               </div>
             </div>
+
+            {isDateTooSoon && !testGuided && (
+              <div className="rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] p-3 text-xs font-bold">
+                Esta confeitaria precisa de {tenant.minLeadHours}h de antecedência — escolha a partir de {formatDateBR(minDeliveryDate)}.
+              </div>
+            )}
 
             <OvenThermometer
               used={dateOccupancy}
@@ -1286,10 +1383,10 @@ export function PublicCatalog({
             <div
               ref={addressWrapRef}
               className="collapse-row"
-              data-open={deliveryType === "entrega" ? "true" : "false"}
-              aria-hidden={deliveryType !== "entrega"}
+              data-open={effectiveDeliveryType === "entrega" ? "true" : "false"}
+              aria-hidden={effectiveDeliveryType !== "entrega"}
               style={{
-                gridTemplateRows: deliveryType === "entrega" ? "1fr" : "0fr",
+                gridTemplateRows: effectiveDeliveryType === "entrega" ? "1fr" : "0fr",
               }}
             >
               <div className="overflow-hidden min-h-0">
@@ -1302,9 +1399,9 @@ export function PublicCatalog({
                     name="address"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    required={deliveryType === "entrega" && !testGuided}
-                    disabled={deliveryType !== "entrega"}
-                    tabIndex={deliveryType === "entrega" ? 0 : -1}
+                    required={effectiveDeliveryType === "entrega" && !testGuided}
+                    disabled={effectiveDeliveryType !== "entrega"}
+                    tabIndex={effectiveDeliveryType === "entrega" ? 0 : -1}
                     placeholder="Rua, número, complemento e bairro"
                     className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
                   />
@@ -1341,7 +1438,7 @@ export function PublicCatalog({
                 <span>Subtotal ({cartItemCount} {cartItemCount === 1 ? "item" : "itens"})</span>
                 <span>{formatBRL(cartSubtotal)}</span>
               </div>
-              {deliveryType === "entrega" && (
+              {effectiveDeliveryType === "entrega" && (
                 <div className="flex items-center justify-between text-[var(--ink-soft)] tabular-nums">
                   <span>Taxa de entrega</span>
                   <span>{formatBRL(cartDeliveryFee)}</span>
@@ -1352,8 +1449,18 @@ export function PublicCatalog({
                 <span>{formatBRL(cartTotal)}</span>
               </div>
               <div className="flex items-center justify-between text-[11px] font-bold text-[var(--brand)] tabular-nums">
-                <span>Sinal de 50% no Pix para confirmar</span>
-                <span>{formatBRL(cartHalfDeposit)}</span>
+                <span>
+                  {depositPercent <= 0
+                    ? "Pagamento"
+                    : depositPercent >= 100
+                    ? "Pagamento via Pix ao confirmar"
+                    : `Sinal de ${depositPercent}% no Pix para confirmar`}
+                </span>
+                <span>
+                  {depositPercent <= 0
+                    ? "Combinar no WhatsApp"
+                    : formatBRL(cartDepositAmount)}
+                </span>
               </div>
             </div>
           </form>

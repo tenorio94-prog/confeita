@@ -1,5 +1,11 @@
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_MASSAS,
+  DEFAULT_RECHEIOS,
+  parseJsonStringList,
+} from "./tenant-config";
 import type {
   AuthUserDTO,
   BillingCycle,
@@ -243,8 +249,26 @@ async function resolveSessionByRawToken(
       minLeadHours: session.tenant.minLeadHours,
       deliveryFee: session.tenant.deliveryFee,
       nextOrderSeq: session.tenant.nextOrderSeq,
-      avatarUrl: session.tenant.avatarUrl || "/images/marina-avatar.jpg",
+      avatarUrl:
+        session.tenant.avatarUrl ||
+        (session.tenant.isDemo ? "/images/marina-avatar.jpg" : ""),
       coverUrl: session.tenant.coverUrl || "/images/hero-atelie.jpg",
+      categories: parseJsonStringList(
+        session.tenant.categoriesJson,
+        DEFAULT_CATEGORIES
+      ),
+      batters: parseJsonStringList(session.tenant.battersJson, DEFAULT_MASSAS),
+      fillings: parseJsonStringList(
+        session.tenant.fillingsJson,
+        DEFAULT_RECHEIOS
+      ),
+      offersDelivery: session.tenant.offersDelivery !== false,
+      pickupNeighborhood: session.tenant.pickupNeighborhood || "",
+      depositPercent:
+        typeof session.tenant.depositPercent === "number" &&
+        Number.isFinite(session.tenant.depositPercent)
+          ? session.tenant.depositPercent
+          : 50,
       isDemo: session.tenant.isDemo,
       plan: (session.tenant.plan as PlanTier) || "free",
       planStatus: (session.tenant.planStatus as PlanStatus) || "active",

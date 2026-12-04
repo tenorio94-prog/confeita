@@ -3,6 +3,12 @@ import { isBillingGatewayConfigured } from "./billing";
 import { isGoogleAuthConfigured } from "./google-auth";
 import { computeTenantBillingSummary } from "./plans";
 import { prisma } from "./prisma";
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_MASSAS,
+  DEFAULT_RECHEIOS,
+  parseJsonStringList,
+} from "./tenant-config";
 import type {
   AuthUserDTO,
   BillingCycle,
@@ -42,6 +48,12 @@ export function serializeTenant(t: {
   nextOrderSeq: number;
   avatarUrl?: string;
   coverUrl?: string;
+  categoriesJson?: string;
+  battersJson?: string;
+  fillingsJson?: string;
+  offersDelivery?: boolean;
+  pickupNeighborhood?: string;
+  depositPercent?: number;
   isDemo?: boolean;
   plan?: string;
   planStatus?: string;
@@ -63,8 +75,17 @@ export function serializeTenant(t: {
     minLeadHours: t.minLeadHours,
     deliveryFee: t.deliveryFee,
     nextOrderSeq: t.nextOrderSeq,
-    avatarUrl: t.avatarUrl || "/images/marina-avatar.jpg",
+    avatarUrl: t.avatarUrl || (t.isDemo ? "/images/marina-avatar.jpg" : ""),
     coverUrl: t.coverUrl || "/images/hero-atelie.jpg",
+    categories: parseJsonStringList(t.categoriesJson, DEFAULT_CATEGORIES),
+    batters: parseJsonStringList(t.battersJson, DEFAULT_MASSAS),
+    fillings: parseJsonStringList(t.fillingsJson, DEFAULT_RECHEIOS),
+    offersDelivery: t.offersDelivery !== false,
+    pickupNeighborhood: t.pickupNeighborhood || "",
+    depositPercent:
+      typeof t.depositPercent === "number" && Number.isFinite(t.depositPercent)
+        ? t.depositPercent
+        : 50,
     isDemo: Boolean(t.isDemo),
     plan: (t.plan as PlanTier) || "free",
     planStatus: (t.planStatus as PlanStatus) || "active",

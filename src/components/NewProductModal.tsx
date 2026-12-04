@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
-import { CATEGORIES } from "@/lib/format";
+import { DEFAULT_CATEGORIES } from "@/lib/tenant-config";
+import type { ProductDTO } from "@/lib/types";
 import { ImageUploadField } from "./ImageUploadField";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { CustomSelect } from "./ui/CustomSelect";
@@ -20,6 +21,9 @@ const PHOTO_OPTIONS = [
 interface NewProductModalProps {
   closeHref: string;
   onClose: () => void;
+  categories?: string[];
+  initialCategory?: string;
+  onCreated?: (product: ProductDTO) => void;
   isDemoMode?: boolean;
   onRequireAuth?: () => void;
 }
@@ -27,12 +31,20 @@ interface NewProductModalProps {
 export function NewProductModal({
   closeHref,
   onClose,
+  categories,
+  initialCategory,
+  onCreated,
   isDemoMode = false,
   onRequireAuth,
 }: NewProductModalProps) {
-  const productCategories = CATEGORIES.filter((c) => c !== "Todos");
+  const productCategories =
+    categories && categories.length > 0 ? categories : DEFAULT_CATEGORIES;
+  const startCategory =
+    initialCategory && productCategories.includes(initialCategory)
+      ? initialCategory
+      : productCategories[0];
   const [name, setName] = useState("");
-  const [category, setCategory] = useState(productCategories[0]);
+  const [category, setCategory] = useState(startCategory);
   const [basePrice, setBasePrice] = useState("");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState(PHOTO_OPTIONS[0].value);
@@ -123,9 +135,14 @@ export function NewProductModal({
           sizes,
         }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { product?: ProductDTO; error?: string };
       if (!res.ok) {
         setError(data.error || "Não foi possível adicionar o produto.");
+        return;
+      }
+      if (onCreated && data.product) {
+        onCreated(data.product);
+        onClose();
         return;
       }
       window.location.href = "/painel?tab=menu&notice=Produto+adicionado+ao+card%C3%A1pio!";

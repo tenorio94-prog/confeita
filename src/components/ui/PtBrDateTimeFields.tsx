@@ -35,6 +35,7 @@ export function PtBrDateField({
   onChangeISO,
   required = false,
   todayISO,
+  minISO,
   showQuickChips = false,
   placeholder = "DD/MM/AAAA",
 }: {
@@ -44,6 +45,7 @@ export function PtBrDateField({
   onChangeISO?: (iso: string) => void;
   required?: boolean;
   todayISO?: string;
+  minISO?: string;
   showQuickChips?: boolean;
   placeholder?: string;
 }) {
@@ -77,6 +79,8 @@ export function PtBrDateField({
     onChangeISO?.(targetISO);
   }
 
+  const isBeforeMin = Boolean(effectiveISO && minISO && effectiveISO < minISO);
+
   return (
     <div className="space-y-1.5">
       <input type="hidden" name={name} value={effectiveISO} />
@@ -92,7 +96,9 @@ export function PtBrDateField({
           pattern="\d{2}/\d{2}/\d{4}"
           title="Informe a data no formato DD/MM/AAAA"
           placeholder={placeholder}
-          className="input-field w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl text-xs sm:text-sm tabular-nums"
+          className={`input-field w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl text-xs sm:text-sm tabular-nums ${
+            isBeforeMin ? "border-[#DC2626] bg-[#FEF2F2]" : ""
+          }`}
         />
       </div>
       {showQuickChips && todayISO && (

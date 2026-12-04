@@ -52,6 +52,12 @@ export interface TenantDTO {
   nextOrderSeq: number;
   avatarUrl: string;
   coverUrl: string;
+  categories: string[];
+  batters: string[];
+  fillings: string[];
+  offersDelivery: boolean;
+  pickupNeighborhood: string;
+  depositPercent: number;
   isDemo?: boolean;
   plan?: PlanTier;
   planStatus?: PlanStatus;

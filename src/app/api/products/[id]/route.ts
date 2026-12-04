@@ -19,6 +19,7 @@ const updateProductSchema = z.object({
     )
     .optional(),
   customizable: z.boolean().optional(),
+  sortOrder: z.number().int().min(0).optional(),
   sizes: z
     .array(
       z.object({

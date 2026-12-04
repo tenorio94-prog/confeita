@@ -31,13 +31,14 @@ import {
   Users,
 } from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
+import { CategoryManagerBar } from "./CategoryManagerBar";
 import { EditProductModal } from "./EditProductModal";
-import { ImageUploadField } from "./ImageUploadField";
 import { InstallAppBanner } from "./InstallAppBanner";
 import { OrderDetailModal } from "./OrderDetailModal";
 import { NewOrderModal } from "./NewOrderModal";
 import { NewCustomerModal } from "./NewCustomerModal";
 import { NewProductModal } from "./NewProductModal";
+import { StoreSettingsPanel } from "./StoreSettingsPanel";
 import { UpgradePlanModal } from "./UpgradePlanModal";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { ClientMonogram, TicketNotchDivider } from "./ui/AtelierArt";
@@ -55,9 +56,13 @@ import {
   ATELIER_PALETTES,
   buildSharePreviewWhatsAppUrl,
   buildStorefrontHref,
-  PALETTE_LIST,
   paletteFromHex,
 } from "@/lib/atelier-sandbox";
+import {
+  getStoreInitials,
+  getTenantCategories,
+  hasCustomAvatar,
+} from "@/lib/tenant-config";
 import {
   addDaysISO,
   cleanPhone,
@@ -93,14 +98,6 @@ type AgendaFilter =
   | "producao"
   | "entrega"
   | "retirada";
-
-const PRESET_COLORS = PALETTE_LIST.map((p) => ({
-  id: p.id,
-  name: p.name,
-  soft: p.soft,
-  hex: p.accent,
-  deep: p.deep,
-}));
 
 function getStatusBarColor(status: string): string {
   switch (status) {
@@ -205,29 +202,39 @@ export function BakerWorkspace({
     initialData.tenant.pixKey || ""
   );
   const [savingQuickSetup, setSavingQuickSetup] = useState(false);
+  const [tenantPatch, setTenantPatch] = useState<Partial<TenantDTO>>({});
 
   const tenant: TenantDTO = useMemo(() => {
+    const base = {
+      ...initialData.tenant,
+      ...tenantPatch,
+      whatsapp:
+        savedWhatsapp ||
+        tenantPatch.whatsapp ||
+        initialData.tenant.whatsapp,
+      pixKey:
+        savedPixKey || tenantPatch.pixKey || initialData.tenant.pixKey,
+    };
     if (!isDemoMode || !sandbox.hydrated) {
-      return {
-        ...initialData.tenant,
-        whatsapp: savedWhatsapp || initialData.tenant.whatsapp,
-        pixKey: savedPixKey || initialData.tenant.pixKey,
-      };
+      return base;
     }
     return {
-      ...initialData.tenant,
+      ...base,
       name: sandbox.atelierName,
       slug: sandbox.slug,
       pixKey:
         sandbox.slug !== initialData.tenant.slug
           ? `pix@${sandbox.slug}.com.br`
-          : initialData.tenant.pixKey,
+          : base.pixKey,
       primaryColor: sandbox.activePalette.accent,
       dailyOrderLimit: sandbox.dailyLimit,
     };
   }, [
     isDemoMode,
     initialData.tenant,
+    tenantPatch,
+    savedWhatsapp,
+    savedPixKey,
     sandbox.hydrated,
     sandbox.atelierName,
     sandbox.slug,
@@ -235,6 +242,7 @@ export function BakerWorkspace({
     sandbox.dailyLimit,
   ]);
 
+  const [addedProducts, setAddedProducts] = useState<ProductDTO[]>([]);
   const [productOverrides, setProductOverrides] = useState<
     Record<string, ProductDTO>
   >({});
@@ -243,10 +251,14 @@ export function BakerWorkspace({
   >({});
   const products: ProductDTO[] = useMemo(
     () =>
-      initialData.products
+      [...initialData.products, ...addedProducts]
         .filter((p) => !deletedProductIds[p.id])
         .map((p) => productOverrides[p.id] ?? p),
-    [initialData.products, productOverrides, deletedProductIds]
+    [initialData.products, addedProducts, productOverrides, deletedProductIds]
+  );
+  const bakerCategories = useMemo(
+    () => getTenantCategories(tenant, products),
+    [tenant, products]
   );
   const customers: CustomerDTO[] = initialData.customers;
   const [orderPatches, setOrderPatches] = useState<
@@ -358,8 +370,15 @@ export function BakerWorkspace({
   );
   const [reserveModalOpen, setReserveModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductDTO | null>(null);
-  const [storeAvatarUrl, setStoreAvatarUrl] = useState(tenant.avatarUrl || "/images/marina-avatar.jpg");
-  const [storeCoverUrl, setStoreCoverUrl] = useState(tenant.coverUrl || "/images/hero-atelie.jpg");
+  const [newProductInitialCategory, setNewProductInitialCategory] = useState<
+    string | undefined
+  >(undefined);
+  const [duplicatingProductId, setDuplicatingProductId] = useState<
+    string | null
+  >(null);
+  const [togglingProductId, setTogglingProductId] = useState<string | null>(
+    null
+  );
   const [claimOwnerName, setClaimOwnerName] = useState("");
   const [claimAtelierName, setClaimAtelierName] = useState("");
   const [claimSlug, setClaimSlug] = useState("");
@@ -672,7 +691,8 @@ export function BakerWorkspace({
     setActiveOrderId(initialOrderId || null);
   }, [initialOrderId]);
   useEffect(() => {
-    setActiveModal(initialModal);
+    setActiveModal(initialModal === "upgrade" ? null : initialModal);
+    setUpgradeModalOpen(initialModal === "upgrade");
   }, [initialModal]);
   useEffect(() => {
     setNotice(initialNotice);
@@ -1131,11 +1151,20 @@ export function BakerWorkspace({
 
           <div className="surface-card rounded-2xl p-3.5 space-y-3">
             <div className="flex items-center gap-2.5">
-              <img
-                src={tenant.avatarUrl || "/images/marina-avatar.jpg"}
-                alt={tenant.name}
-                className="w-9 h-9 rounded-full object-cover bg-[#EFE7DC] border border-[var(--border-warm)] shrink-0"
-              />
+              {hasCustomAvatar(tenant.avatarUrl, isDemoMode) ? (
+                <img
+                  src={tenant.avatarUrl}
+                  alt={tenant.name}
+                  className="w-9 h-9 rounded-full object-cover bg-[#EFE7DC] border border-[var(--border-warm)] shrink-0"
+                />
+              ) : (
+                <div
+                  style={{ backgroundColor: tenant.primaryColor }}
+                  className="w-9 h-9 rounded-full shrink-0 flex items-center justify-center font-display text-xs font-bold text-white"
+                >
+                  {getStoreInitials(tenant.name)}
+                </div>
+              )}
               <div className="min-w-0">
                 <div className="text-xs font-bold truncate">{tenant.name}</div>
                 <div className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)] truncate">
@@ -3775,7 +3804,11 @@ export function BakerWorkspace({
                 </div>
                 <Link
                   href={newProductHref}
-                  onClick={() => setActiveModal("new-product")}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setNewProductInitialCategory(bakerCategories[0]);
+                    setActiveModal("new-product");
+                  }}
                   className="btn-brand px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -3783,111 +3816,225 @@ export function BakerWorkspace({
                 </Link>
               </div>
 
-              <div className="divide-y divide-[var(--border-warm)]">
-                {products.map((p) => {
-                  const optionPrices =
-                    p.sizes.length > 0
-                      ? p.sizes.map((s) => Math.max(1, p.basePrice + s.delta))
-                      : [p.basePrice];
-                  const minOptionPrice = Math.min(...optionPrices);
-                  const maxOptionPrice = Math.max(...optionPrices);
+              <CategoryManagerBar
+                categories={bakerCategories}
+                products={products}
+                isDemoMode={isDemoMode}
+                onUpdated={(updatedTenant, categoryRename) => {
+                  setTenantPatch((prev) => ({
+                    ...prev,
+                    categories: updatedTenant.categories,
+                  }));
+                  if (categoryRename) {
+                    setProductOverrides((prev) => {
+                      const next = { ...prev };
+                      for (const p of products) {
+                        if (p.category === categoryRename.from) {
+                          next[p.id] = { ...p, category: categoryRename.to };
+                        }
+                      }
+                      return next;
+                    });
+                  }
+                }}
+                onNotice={(msg) => setNotice(msg)}
+                onRequireAuth={() => {
+                  setNotice("Crie sua conta grátis para organizar suas categorias.");
+                  setReserveModalOpen(true);
+                }}
+              />
+
+              <div className="space-y-5">
+                {bakerCategories.map((cat) => {
+                  const catProducts = products.filter((p) => p.category === cat);
                   return (
-                  <div
-                    key={p.id}
-                    className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    {/* Linha 1 (mobile): foto + nome + categoria + status */}
-                    <div className="flex items-start justify-between gap-3 min-w-0 flex-1">
-                      <div className="flex items-start gap-3 min-w-0 flex-1">
-                        <img
-                          src={p.imageUrl}
-                          alt={p.name}
-                          className="w-14 h-14 rounded-xl object-cover ring-1 ring-black/5 shrink-0"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <h3 className="text-sm font-bold leading-snug text-[var(--ink)]">
-                            {p.name}
+                    <div key={cat} className="space-y-2">
+                      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border-warm)]">
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-display text-sm sm:text-base font-bold text-[var(--ink)]">
+                            {cat}
                           </h3>
-                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--bg-page)] border border-[var(--border-warm)] text-[var(--ink-soft)] whitespace-nowrap">
-                            {p.category}
+                          <span className="text-[11px] font-semibold text-[var(--ink-muted)] tabular-nums">
+                            ({catProducts.length})
                           </span>
-                          <p className="text-xs text-[var(--ink-muted)] line-clamp-2 mt-1">
-                            {p.description}
-                          </p>
                         </div>
-                      </div>
-
-                      <form method="POST" action="/api/actions" className="sm:hidden shrink-0">
-                        <input
-                          type="hidden"
-                          name="intent"
-                          value="toggle_product"
-                        />
-                        <input type="hidden" name="productId" value={p.id} />
-                        <input
-                          type="hidden"
-                          name="returnTo"
-                          value="/painel?tab=menu"
-                        />
-                        <button
-                          type="submit"
-                          className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-full text-xs font-bold cursor-pointer ${
-                            p.active ? "badge-pronto" : "badge-entregue"
-                          }`}
-                        >
-                          <span className="tag-dot" />
-                          {p.active ? "Ativo · Pausar" : "Pausado · Ativar"}
-                        </button>
-                      </form>
-                    </div>
-
-                    {/* Linha 2 (mobile) / direita (desktop): preço limpo + editar + status */}
-                    <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[var(--border-warm)] shrink-0">
-                      <span className="font-display text-base font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
-                        {minOptionPrice < maxOptionPrice
-                          ? `A partir de ${formatBRL(minOptionPrice)}`
-                          : formatBRL(p.basePrice)}
-                      </span>
-                      <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => setEditingProduct(p)}
-                          className="btn-ghost px-3.5 min-h-[42px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                          onClick={() => {
+                            setNewProductInitialCategory(cat);
+                            setActiveModal("new-product");
+                          }}
+                          className="text-xs font-bold text-[var(--brand)] inline-flex items-center gap-1 cursor-pointer hover:underline"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
-                          <span>Editar</span>
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Adicionar em {cat}</span>
                         </button>
-                        <form method="POST" action="/api/actions" className="hidden sm:block">
-                          <input
-                            type="hidden"
-                            name="intent"
-                            value="toggle_product"
-                          />
-                          <input type="hidden" name="productId" value={p.id} />
-                          <input
-                            type="hidden"
-                            name="returnTo"
-                            value="/painel?tab=menu"
-                          />
-                          <button
-                            type="submit"
-                            className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-full text-xs font-bold cursor-pointer ${
-                              p.active ? "badge-pronto" : "badge-entregue"
-                            }`}
-                          >
-                            <span className="tag-dot" />
-                            {p.active ? "Ativo · Pausar" : "Pausado · Ativar"}
-                          </button>
-                        </form>
                       </div>
+
+                      {catProducts.length === 0 ? (
+                        <p className="text-xs text-[var(--ink-muted)] py-2">
+                          Nenhum produto nesta categoria ainda — ela só aparece na sua loja quando tiver pelo menos 1 item ativo.
+                        </p>
+                      ) : (
+                        <div className="divide-y divide-[var(--border-warm)]">
+                          {catProducts.map((p) => {
+                            const optionPrices =
+                              p.sizes.length > 0
+                                ? p.sizes.map((s) => Math.max(1, p.basePrice + s.delta))
+                                : [p.basePrice];
+                            const minOptionPrice = Math.min(...optionPrices);
+                            const maxOptionPrice = Math.max(...optionPrices);
+                            const isToggling = togglingProductId === p.id;
+                            const isDuplicating = duplicatingProductId === p.id;
+
+                            async function toggleActive() {
+                              if (isDemoMode) {
+                                setNotice("Crie sua conta grátis para pausar ou ativar produtos.");
+                                setReserveModalOpen(true);
+                                return;
+                              }
+                              setTogglingProductId(p.id);
+                              try {
+                                const res = await fetch(`/api/products/${p.id}`, {
+                                  method: "PATCH",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ active: !p.active }),
+                                });
+                                const data = (await res.json()) as { product?: ProductDTO };
+                                if (res.ok && data.product) {
+                                  setProductOverrides((prev) => ({
+                                    ...prev,
+                                    [p.id]: data.product!,
+                                  }));
+                                  setNotice(
+                                    `"${data.product.name}" ${
+                                      data.product.active ? "ativado" : "pausado"
+                                    } no cardápio.`
+                                  );
+                                }
+                              } finally {
+                                setTogglingProductId(null);
+                              }
+                            }
+
+                            async function duplicateProduct() {
+                              if (isDemoMode) {
+                                setNotice("Crie sua conta grátis para duplicar produtos.");
+                                setReserveModalOpen(true);
+                                return;
+                              }
+                              setDuplicatingProductId(p.id);
+                              try {
+                                const res = await fetch("/api/products", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({
+                                    name: `${p.name} (Cópia)`.slice(0, 80),
+                                    category: p.category,
+                                    description: p.description,
+                                    imageUrl: p.imageUrl,
+                                    basePrice: p.basePrice,
+                                    customizable: p.customizable,
+                                    sizes: p.sizes,
+                                  }),
+                                });
+                                const data = (await res.json()) as { product?: ProductDTO };
+                                if (res.ok && data.product) {
+                                  setAddedProducts((prev) => [...prev, data.product!]);
+                                  setNotice(`"${p.name}" duplicado! Agora é só editar.`);
+                                }
+                              } finally {
+                                setDuplicatingProductId(null);
+                              }
+                            }
+
+                            return (
+                              <div
+                                key={p.id}
+                                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                              >
+                                <div className="flex items-start justify-between gap-3 min-w-0 flex-1">
+                                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                                    <img
+                                      src={p.imageUrl}
+                                      alt={p.name}
+                                      className="w-14 h-14 rounded-xl object-cover ring-1 ring-black/5 shrink-0"
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                      <h4 className="text-sm font-bold leading-snug text-[var(--ink)]">
+                                        {p.name}
+                                      </h4>
+                                      <p className="text-xs text-[var(--ink-muted)] line-clamp-2 mt-0.5">
+                                        {p.description || "Sem descrição"}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <button
+                                    type="button"
+                                    disabled={isToggling}
+                                    onClick={toggleActive}
+                                    className={`sm:hidden shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-full text-xs font-bold cursor-pointer ${
+                                      p.active ? "badge-pronto" : "badge-entregue"
+                                    }`}
+                                  >
+                                    <span className="tag-dot" />
+                                    {p.active ? "Ativo · Pausar" : "Pausado · Ativar"}
+                                  </button>
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--border-warm)] shrink-0">
+                                  <span className="font-display text-base font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
+                                    {minOptionPrice < maxOptionPrice
+                                      ? `A partir de ${formatBRL(minOptionPrice)}`
+                                      : formatBRL(p.basePrice)}
+                                  </span>
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      disabled={isDuplicating}
+                                      onClick={duplicateProduct}
+                                      title="Duplicar produto"
+                                      className="btn-ghost px-2.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1"
+                                    >
+                                      <Copy className="w-3.5 h-3.5" />
+                                      <span className="hidden sm:inline">
+                                        {isDuplicating ? "..." : "Duplicar"}
+                                      </span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingProduct(p)}
+                                      className="btn-ghost px-3 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                      <span>Editar</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isToggling}
+                                      onClick={toggleActive}
+                                      className={`hidden sm:inline-flex whitespace-nowrap items-center gap-1.5 px-3 min-h-[38px] rounded-full text-xs font-bold cursor-pointer ${
+                                        p.active ? "badge-pronto" : "badge-entregue"
+                                      }`}
+                                    >
+                                      <span className="tag-dot" />
+                                      {p.active ? "Ativo · Pausar" : "Pausado · Ativar"}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                );
+                  );
                 })}
               </div>
             </section>
 
-            {/* Tenant Settings — Native POST form */}
+            {/* Tenant Settings — Visual, Entrega/Pagamento e Sabores */}
             <section
               className={`lg:col-span-5 surface-card rounded-2xl p-5 space-y-4 ${
                 menuSubTab === "settings" ? "block" : "hidden lg:block"
@@ -3895,216 +4042,30 @@ export function BakerWorkspace({
             >
               <div>
                 <h2 className="font-display text-lg font-bold">
-                  Identidade e regras da confeitaria
+                  Configurar minha loja
                 </h2>
                 <p className="text-xs text-[var(--ink-muted)]">
-                  Personalize as cores, o link e as regras do seu cardápio.
+                  Personalize o visual, entregas, pagamento e sabores que aparecem no seu cardápio.
                 </p>
               </div>
 
-              <form
-                method="POST"
-                action="/api/actions"
-                onSubmit={(e) => {
-                  if (isDemoMode) {
-                    e.preventDefault();
-                    setNotice("Crie sua conta grátis para salvar as regras da sua loja!");
-                    setReserveModalOpen(true);
-                  }
+              <StoreSettingsPanel
+                tenant={tenant}
+                isDemoMode={isDemoMode}
+                storefrontHref={storefrontHref}
+                onTenantUpdated={(updated) => {
+                  setTenantPatch(updated);
+                  setSavedWhatsapp(updated.whatsapp || "");
+                  setSavedPixKey(updated.pixKey || "");
+                  setQuickWhatsapp(updated.whatsapp || "");
+                  setQuickPixKey(updated.pixKey || "");
                 }}
-                className="space-y-3.5"
-              >
-                <input type="hidden" name="intent" value="update_tenant" />
-                <input
-                  type="hidden"
-                  name="returnTo"
-                  value="/painel?tab=menu"
-                />
-
-                <div>
-                  <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-                    Nome da confeitaria
-                  </label>
-                  <input
-                    type="text"
-                    name="name"
-                    required
-                    defaultValue={tenant.name}
-                    className="input-field w-full px-3 min-h-[42px] rounded-xl text-xs sm:text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-                    Endereço do seu cardápio
-                  </label>
-                  <div className="flex items-center input-field rounded-xl overflow-hidden min-h-[42px]">
-                    <span className="px-3 text-xs font-bold text-[var(--ink-muted)] bg-[var(--surface-subtle)] py-2.5 border-r border-[var(--border-warm)] shrink-0">
-                      {APP_DOMAIN}/
-                    </span>
-                    <input
-                      type="text"
-                      name="slug"
-                      required
-                      defaultValue={tenant.slug}
-                      className="bg-transparent px-3 py-2 min-h-[44px] text-xs sm:text-sm w-full focus:outline-none font-medium"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1.5">
-                    Cor principal do seu cardápio
-                  </label>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {(() => {
-                      const activePaletteId = paletteFromHex(tenant.primaryColor);
-                      return PRESET_COLORS.map((c) => {
-                        const checked = activePaletteId === c.id;
-                        return (
-                          <label
-                            key={c.hex}
-                            className="px-2.5 min-h-[44px] sm:min-h-[38px] py-1.5 rounded-[10px] text-xs font-medium cursor-pointer flex items-center gap-2 border border-[var(--border-warm)] bg-[var(--surface)] has-[:checked]:border-[var(--ink)] has-[:checked]:bg-[var(--surface-subtle)] has-[:checked]:font-semibold transition-colors duration-150"
-                          >
-                            <input
-                              type="radio"
-                              name="primaryColor"
-                              value={c.hex}
-                              defaultChecked={checked}
-                              className="sr-only"
-                            />
-                            <span className="flex w-7 h-3.5 rounded overflow-hidden ring-1 ring-black/10 shrink-0">
-                              <span className="flex-1" style={{ backgroundColor: c.soft }} />
-                              <span className="flex-1" style={{ backgroundColor: c.hex }} />
-                              <span className="flex-1" style={{ backgroundColor: c.deep }} />
-                            </span>
-                            <span>{c.name}</span>
-                          </label>
-                        );
-                      });
-                    })()}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                      Limite diário
-                    </label>
-                    <input
-                      type="number"
-                      name="dailyOrderLimit"
-                      min="1"
-                      max="100"
-                      defaultValue={tenant.dailyOrderLimit}
-                      className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                      Antecedência (h)
-                    </label>
-                    <input
-                      type="number"
-                      name="minLeadHours"
-                      min="1"
-                      max="336"
-                      defaultValue={tenant.minLeadHours}
-                      className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                      Taxa entrega (R$)
-                    </label>
-                    <input
-                      type="number"
-                      name="deliveryFee"
-                      min="0"
-                      defaultValue={tenant.deliveryFee}
-                      className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm tabular-nums"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                    WhatsApp para receber pedidos
-                  </label>
-                  <input
-                    type="text"
-                    name="whatsapp"
-                    required
-                    defaultValue={tenant.whatsapp}
-                    className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                    Chave Pix (usada na mensagem de sinal)
-                  </label>
-                  <input
-                    type="text"
-                    name="pixKey"
-                    required
-                    defaultValue={tenant.pixKey}
-                    className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                    Descrição da sua confeitaria
-                  </label>
-                  <textarea
-                    name="bio"
-                    rows={2}
-                    defaultValue={tenant.bio}
-                    className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 pt-1">
-                  <ImageUploadField
-                    label="Sua foto ou logo"
-                    value={storeAvatarUrl}
-                    onChange={setStoreAvatarUrl}
-                    isDemoMode={isDemoMode}
-                    onRequireAuth={() => {
-                      setNotice("Crie sua conta grátis para personalizar a foto da sua confeitaria.");
-                      setReserveModalOpen(true);
-                    }}
-                    aspect="square"
-                    maxDimension={600}
-                    inputName="avatarUrl"
-                    requiresFormSave
-                    helperText="Aparece no topo do cardápio e no painel."
-                  />
-                  <ImageUploadField
-                    label="Foto de capa do cardápio"
-                    value={storeCoverUrl}
-                    onChange={setStoreCoverUrl}
-                    isDemoMode={isDemoMode}
-                    onRequireAuth={() => {
-                      setNotice("Crie sua conta grátis para personalizar a capa do cardápio.");
-                      setReserveModalOpen(true);
-                    }}
-                    aspect="wide"
-                    maxDimension={1200}
-                    inputName="coverUrl"
-                    requiresFormSave
-                    helperText="Usada no banner da loja e ao compartilhar no WhatsApp."
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="btn-brand w-full min-h-[44px] rounded-[10px] text-xs sm:text-sm font-bold cursor-pointer"
-                >
-                  Salvar configurações
-                </button>
-              </form>
+                onNotice={(msg) => setNotice(msg)}
+                onRequireAuth={(reason) => {
+                  if (reason) setNotice(reason);
+                  setReserveModalOpen(true);
+                }}
+              />
 
               {!isDemoMode && (
                 <div className="lg:hidden rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 space-y-2.5">
@@ -4493,6 +4454,7 @@ export function BakerWorkspace({
       {editingProduct && (
         <EditProductModal
           product={editingProduct}
+          categories={bakerCategories}
           isDemoMode={isDemoMode}
           onClose={() => setEditingProduct(null)}
           onSaved={(updated) => {
@@ -4592,6 +4554,8 @@ export function BakerWorkspace({
         <NewOrderModal
           customers={customers}
           products={products}
+          batters={tenant.batters}
+          fillings={tenant.fillings}
           initialToday={tISO}
           preselectedCustomerId={
             activeTab === "customers" ? selectedCustomer?.id || null : null
@@ -4612,6 +4576,12 @@ export function BakerWorkspace({
         <NewProductModal
           closeHref={buildPainelHref({ tab: "menu" })}
           onClose={() => setActiveModal(null)}
+          categories={bakerCategories}
+          initialCategory={newProductInitialCategory}
+          onCreated={(created) => {
+            setAddedProducts((prev) => [...prev, created]);
+            setNotice(`Produto "${created.name}" adicionado ao cardápio!`);
+          }}
           isDemoMode={isDemoMode}
           onRequireAuth={() => {
             setNotice("Crie sua conta grátis para adicionar produtos.");

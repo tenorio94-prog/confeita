@@ -134,7 +134,10 @@ export function UpgradePlanModal({
             <div className="font-display text-lg font-bold text-[var(--ink)]">
               Plano Anual
             </div>
-            <div className="mt-1 flex items-baseline gap-1.5">
+            <p className="text-[11px] text-[var(--ink-muted)] line-through tabular-nums mt-0.5">
+              De R$ 49,90/mês
+            </p>
+            <div className="mt-0.5 flex items-baseline gap-1.5">
               <span className="font-display text-2xl font-bold tabular-nums text-[var(--ink)]">
                 R$ 19,90
               </span>
@@ -144,7 +147,7 @@ export function UpgradePlanModal({
               12x de R$ 19,90 (R$ 238,80/ano)
             </p>
             <p className="text-[11px] font-semibold text-[var(--success)] mt-1.5">
-              Menos de R$ 0,70/dia — mais barato que 1 brigadeiro
+              Economize R$ 360/ano — menos de R$ 0,70/dia
             </p>
           </button>
 

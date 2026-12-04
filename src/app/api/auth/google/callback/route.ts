@@ -167,7 +167,7 @@ export async function GET(request: Request) {
     const avatarUrl =
       profile.picture && profile.picture.startsWith("https://")
         ? profile.picture
-        : "/images/marina-avatar.jpg";
+        : "";
 
     const tenant = await prisma.tenant.create({
       data: {

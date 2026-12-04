@@ -411,11 +411,27 @@ export async function POST(request: Request) {
       const dailyOrderLimit = Math.max(1, Math.min(100, Math.round(getNum(fd, "dailyOrderLimit", tenant.dailyOrderLimit))));
       const minLeadHours = Math.max(1, Math.min(336, Math.round(getNum(fd, "minLeadHours", tenant.minLeadHours))));
       const deliveryFee = Math.max(0, getNum(fd, "deliveryFee", tenant.deliveryFee));
+      const offersDeliveryRaw = fd.get("offersDelivery");
+      const offersDelivery =
+        offersDeliveryRaw === null
+          ? tenant.offersDelivery
+          : offersDeliveryRaw === "true" || offersDeliveryRaw === "1" || offersDeliveryRaw === "on";
+      const pickupNeighborhood = fd.has("pickupNeighborhood")
+        ? getStr(fd, "pickupNeighborhood", "")
+        : tenant.pickupNeighborhood;
+      const depositPercentRaw = Math.round(
+        getNum(fd, "depositPercent", tenant.depositPercent)
+      );
+      const depositPercent = [0, 30, 50, 100].includes(depositPercentRaw)
+        ? depositPercentRaw
+        : tenant.depositPercent;
       const rawAvatarUrl = getStr(fd, "avatarUrl", "");
       const rawCoverUrl = getStr(fd, "coverUrl", "");
       const avatarUrl =
-        rawAvatarUrl &&
-        (rawAvatarUrl.startsWith("/") || rawAvatarUrl.startsWith("https://"))
+        fd.has("avatarUrl") &&
+        (rawAvatarUrl === "" ||
+          rawAvatarUrl.startsWith("/") ||
+          rawAvatarUrl.startsWith("https://"))
           ? rawAvatarUrl
           : tenant.avatarUrl;
       const coverUrl =
@@ -438,6 +454,9 @@ export async function POST(request: Request) {
           dailyOrderLimit,
           minLeadHours,
           deliveryFee,
+          offersDelivery,
+          pickupNeighborhood,
+          depositPercent,
           avatarUrl,
           coverUrl,
         },

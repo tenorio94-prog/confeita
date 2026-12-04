@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { CATEGORIES } from "@/lib/format";
+import { DEFAULT_CATEGORIES } from "@/lib/tenant-config";
 import type { ProductDTO, ProductSizeOption } from "@/lib/types";
 import { ImageUploadField } from "./ImageUploadField";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
@@ -19,6 +19,7 @@ const PHOTO_OPTIONS = [
 
 interface EditProductModalProps {
   product: ProductDTO;
+  categories?: string[];
   isDemoMode: boolean;
   onClose: () => void;
   onSaved: (updated: ProductDTO) => void;
@@ -33,13 +34,18 @@ interface SizePriceRow {
 
 export function EditProductModal({
   product,
+  categories,
   isDemoMode,
   onClose,
   onSaved,
   onDeleted,
   onRequireAuth,
 }: EditProductModalProps) {
-  const productCategories = CATEGORIES.filter((c) => c !== "Todos");
+  const baseCats =
+    categories && categories.length > 0 ? categories : DEFAULT_CATEGORIES;
+  const productCategories = baseCats.includes(product.category)
+    ? baseCats
+    : [...baseCats, product.category];
   const [name, setName] = useState(product.name);
   const [category, setCategory] = useState(product.category);
   const [basePrice, setBasePrice] = useState(String(product.basePrice));

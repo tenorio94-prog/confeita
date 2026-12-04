@@ -25,6 +25,12 @@ model Tenant {
   nextOrderSeq    Int        @default(1049)
   avatarUrl             String     @default("/images/marina-avatar.jpg")
   coverUrl              String     @default("/images/hero-atelie.jpg")
+  categoriesJson        String     @default("[]")
+  battersJson           String     @default("[]")
+  fillingsJson          String     @default("[]")
+  offersDelivery        Boolean    @default(true)
+  pickupNeighborhood    String     @default("")
+  depositPercent        Int        @default(50)
   isDemo                Boolean    @default(false)
   plan                  String     @default("free") // free | founding | pro
   planStatus            String     @default("active") // active | trialing | past_due | canceled

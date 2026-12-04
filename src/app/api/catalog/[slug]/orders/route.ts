@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { buildCatalogCheckoutMessage, cleanPhone } from "@/lib/format";
+import { buildCatalogCheckoutMessage, cleanPhone, formatDateBR, todayISO } from "@/lib/format";
 import { serializeOrder, serializeTenant } from "@/lib/tenant";
+import { getMinDeliveryDateISO } from "@/lib/tenant-config";
 
 const publicCheckoutSchema = z.object({
   customerName: z.string().min(2),
@@ -55,8 +56,20 @@ export async function POST(
     }
 
     const d = parsed.data;
+    const effectiveDeliveryType = tenant.offersDelivery ? d.deliveryType : "retirada";
+
+    const minDeliveryDate = getMinDeliveryDateISO(todayISO(), tenant.minLeadHours);
+    if (!tenant.isDemo && d.deliveryDate < minDeliveryDate) {
+      return NextResponse.json(
+        {
+          error: `Esta confeitaria precisa de ${tenant.minLeadHours}h de antecedência. Escolha a partir de ${formatDateBR(minDeliveryDate)}.`,
+        },
+        { status: 400 }
+      );
+    }
+
     const subtotal = d.items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
-    const total = subtotal + (d.deliveryType === "entrega" ? tenant.deliveryFee : 0);
+    const total = subtotal + (effectiveDeliveryType === "entrega" ? tenant.deliveryFee : 0);
 
     const normalizedIncomingPhone = cleanPhone(d.phone);
     const existingCustomers = await prisma.customer.findMany({
@@ -74,7 +87,7 @@ export async function POST(
           tenantId: tenant.id,
           name: d.customerName.trim(),
           phone: d.phone.trim(),
-          address: d.deliveryType === "entrega" ? d.address.trim() : "",
+          address: effectiveDeliveryType === "entrega" ? d.address.trim() : "",
           tagsJson: JSON.stringify(["Via Catálogo"]),
           notes: "Cadastrado automaticamente pelo Catálogo Online.",
         },
@@ -95,10 +108,12 @@ export async function POST(
         status: "orcamento",
         deliveryDate: d.deliveryDate,
         deliveryTime: d.deliveryTime,
-        deliveryType: d.deliveryType,
+        deliveryType: effectiveDeliveryType,
         address:
-          d.deliveryType === "entrega"
+          effectiveDeliveryType === "entrega"
             ? d.address.trim() || "Endereço a combinar"
+            : tenant.pickupNeighborhood
+            ? `Retirada (${tenant.pickupNeighborhood})`
             : "Retirada no local",
         totalAmount: total,
         depositPaid: 0,
@@ -170,7 +185,7 @@ export async function POST(
       phone: d.phone.trim(),
       deliveryDate: d.deliveryDate,
       deliveryTime: d.deliveryTime,
-      deliveryType: d.deliveryType,
+      deliveryType: effectiveDeliveryType,
       address: d.address.trim(),
       notes: d.notes.trim(),
       items: d.items,

@@ -239,14 +239,28 @@ export function buildOrderUpdateMessage(
     .join("\n");
 
   if (order.status === "orcamento") {
-    const deposit = getHalfDeposit(order.totalAmount);
+    const pct =
+      typeof tenant.depositPercent === "number" && Number.isFinite(tenant.depositPercent)
+        ? tenant.depositPercent
+        : 50;
+    const deposit =
+      pct <= 0
+        ? 0
+        : pct >= 100
+        ? order.totalAmount
+        : fromCents(Math.round((toCents(order.totalAmount) * pct) / 100));
+    const paymentLine =
+      pct <= 0
+        ? `O pagamento combinamos aqui pelo WhatsApp.`
+        : pct >= 100
+        ? `Para confirmar sua vaga na agenda, o valor via Pix é de *${formatBRL(deposit)}*.\nChave Pix: ${tenant.pixKey || "(informar)"}`
+        : `Para garantir a sua vaga na agenda, o sinal de ${pct}% é de *${formatBRL(deposit)}*.\nChave Pix: ${tenant.pixKey || "(informar)"}`;
     return (
       `Olá ${firstName}! Recebi seu pedido ${order.code} aqui na *${tenant.name}* 🎂\n\n` +
       `${itemsText}\n` +
       `📅 Data: ${formatDateBR(order.deliveryDate)} às ${order.deliveryTime}\n` +
       `💰 Total: ${formatBRL(order.totalAmount)}\n\n` +
-      `Para garantir a sua vaga na agenda, o sinal de 50% é de *${formatBRL(deposit)}*.\n` +
-      `Chave Pix: ${tenant.pixKey}\n\n` +
+      `${paymentLine}\n\n` +
       `Assim que enviar o comprovante já deixo confirmadinho!`
     );
   }
@@ -342,7 +356,26 @@ export function buildCatalogCheckoutMessage(params: {
   const deliveryLine =
     deliveryType === "entrega"
       ? `🛵 Entrega (+ ${formatBRL(tenant.deliveryFee)}): ${address || "A combinar"}`
-      : `🏠 Retirada no local`;
+      : `🏠 Retirada no local${
+          tenant.pickupNeighborhood ? ` (${tenant.pickupNeighborhood})` : ""
+        }`;
+
+  const pct =
+    typeof tenant.depositPercent === "number" && Number.isFinite(tenant.depositPercent)
+      ? tenant.depositPercent
+      : 50;
+  const depositAmount =
+    pct <= 0
+      ? 0
+      : pct >= 100
+      ? total
+      : fromCents(Math.round((toCents(total) * pct) / 100));
+  const depositLine =
+    pct <= 0
+      ? `💳 *Pagamento combinado direto no WhatsApp*\n`
+      : pct >= 100
+      ? `💳 *Pagamento total via Pix: ${formatBRL(depositAmount)}*\n`
+      : `💳 *Sinal ${pct}% no Pix: ${formatBRL(depositAmount)}*\n`;
 
   return (
     `Olá *${tenant.name}*! Fiz um pedido pelo catálogo do Confeita 🎂\n` +
@@ -355,7 +388,7 @@ export function buildCatalogCheckoutMessage(params: {
     `${deliveryLine}\n\n` +
     `*Itens do pedido:*\n${lines}\n\n` +
     `💰 *Total estimado: ${formatBRL(total)}*\n` +
-    `💳 *Sinal 50% no Pix: ${formatBRL(getHalfDeposit(total))}*\n` +
+    depositLine +
     (notes ? `📝 Observações: ${notes}\n` : "") +
     `\nPode confirmar a disponibilidade na agenda?`
   );

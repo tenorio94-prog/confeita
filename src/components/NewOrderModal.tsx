@@ -7,9 +7,8 @@ import {
   addDaysISO,
   formatBRL,
   formatBrPhoneInput,
-  MASSAS,
-  RECHEIOS,
 } from "@/lib/format";
+import { DEFAULT_MASSAS, DEFAULT_RECHEIOS } from "@/lib/tenant-config";
 import type { CustomerDTO, ProductDTO } from "@/lib/types";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { CustomSelect } from "./ui/CustomSelect";
@@ -18,6 +17,8 @@ import { PtBrDateField, PtBrTimeField } from "./ui/PtBrDateTimeFields";
 interface NewOrderModalProps {
   customers: CustomerDTO[];
   products: ProductDTO[];
+  batters?: string[];
+  fillings?: string[];
   initialToday: string;
   preselectedCustomerId?: string | null;
   closeHref: string;
@@ -27,11 +28,15 @@ interface NewOrderModalProps {
 export function NewOrderModal({
   customers,
   products,
+  batters,
+  fillings,
   initialToday,
   preselectedCustomerId,
   closeHref,
   onClose,
 }: NewOrderModalProps) {
+  const effectiveBatters = batters && batters.length > 0 ? batters : DEFAULT_MASSAS;
+  const effectiveFillings = fillings && fillings.length > 0 ? fillings : DEFAULT_RECHEIOS;
   const [addingNewCustomer, setAddingNewCustomer] = useState(
     customers.length === 0
   );
@@ -204,9 +209,9 @@ export function NewOrderModal({
           </label>
           <CustomSelect
             name="massa"
-            defaultValue={MASSAS[0]}
+            defaultValue={effectiveBatters[0]}
             ariaLabel="Massa"
-            options={MASSAS.map((m) => ({ value: m, label: m }))}
+            options={effectiveBatters.map((m) => ({ value: m, label: m }))}
           />
         </div>
         <div>
@@ -215,9 +220,9 @@ export function NewOrderModal({
           </label>
           <CustomSelect
             name="recheio"
-            defaultValue={RECHEIOS[0]}
+            defaultValue={effectiveFillings[0]}
             ariaLabel="Recheio"
-            options={RECHEIOS.map((r) => ({ value: r, label: r }))}
+            options={effectiveFillings.map((r) => ({ value: r, label: r }))}
           />
         </div>
       </div>

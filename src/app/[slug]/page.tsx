@@ -8,6 +8,7 @@ import {
   type PaletteKey,
 } from "@/lib/atelier-sandbox";
 import { buildCatalogCheckoutMessage, cleanPhone, todayISO } from "@/lib/format";
+import { getSessionFromServerCookies } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getPublicCatalogDataOrDemo, serializeOrder } from "@/lib/tenant";
 
@@ -133,6 +134,9 @@ export default async function PublicCatalogPage({
   }
 
   const isRealStorefront = !data.isVirtualSlug && !data.tenant.isDemo;
+  const session = await getSessionFromServerCookies();
+  const isStoreOwner = Boolean(session && session.tenant.id === data.tenant.id);
+  const showPreviewBar = !isRealStorefront || isStoreOwner || query.teste === "1";
 
   const { urlAtelier, urlPalette, resolvedName, resolvedPrimaryColor } =
     isRealStorefront
@@ -217,6 +221,7 @@ export default async function PublicCatalogPage({
       urlAtelier={urlAtelier}
       urlPalette={urlPalette}
       isRealStorefront={isRealStorefront}
+      showPreviewBar={showPreviewBar}
     />
   );
 }

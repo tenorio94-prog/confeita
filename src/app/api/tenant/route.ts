@@ -9,17 +9,34 @@ const updateTenantSchema = z.object({
   name: z.string().trim().min(2).optional(),
   slug: z.string().trim().min(3).optional(),
   bio: z.string().optional(),
-  whatsapp: z.string().trim().min(8).optional(),
-  pixKey: z.string().trim().min(3).optional(),
+  whatsapp: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === "" || val.replace(/\D/g, "").length >= 8,
+      "Informe um WhatsApp válido com DDD."
+    )
+    .optional(),
+  pixKey: z.string().trim().optional(),
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   dailyOrderLimit: z.number().int().min(1).max(100).optional(),
   minLeadHours: z.number().int().min(1).max(336).optional(),
   deliveryFee: z.number().min(0).optional(),
+  offersDelivery: z.boolean().optional(),
+  pickupNeighborhood: z.string().trim().max(80).optional(),
+  depositPercent: z
+    .number()
+    .int()
+    .refine((v) => [0, 30, 50, 100].includes(v), "Percentual de sinal inválido.")
+    .optional(),
+  categories: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
+  batters: z.array(z.string().trim().min(1).max(50)).max(30).optional(),
+  fillings: z.array(z.string().trim().min(1).max(50)).max(30).optional(),
   avatarUrl: z
     .string()
     .trim()
     .refine(
-      (val) => val.startsWith("/") || val.startsWith("https://"),
+      (val) => val === "" || val.startsWith("/") || val.startsWith("https://"),
       "URL de avatar inválida."
     )
     .optional(),
@@ -52,8 +69,20 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const data = { ...parsed.data };
-    if (data.slug !== undefined) {
+    const { categories, batters, fillings, ...rest } = parsed.data;
+    const data: Record<string, unknown> = { ...rest };
+
+    if (categories !== undefined) {
+      data.categoriesJson = JSON.stringify(categories);
+    }
+    if (batters !== undefined) {
+      data.battersJson = JSON.stringify(batters);
+    }
+    if (fillings !== undefined) {
+      data.fillingsJson = JSON.stringify(fillings);
+    }
+
+    if (typeof data.slug === "string") {
       const slugCheck = validateSlugFormat(data.slug);
       if (!slugCheck.ok) {
         return NextResponse.json({ error: slugCheck.reason }, { status: 400 });
