@@ -1,4 +1,4 @@
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Calendar, Check } from "lucide-react";
 
 export function HeroLanding() {
   return (
@@ -35,33 +35,42 @@ export function HeroLanding() {
       </div>
 
       {/* Direita: fotografia editorial real + apenas 2 micro-cards do Confeita */}
-      <div className="lg:col-span-6 relative">
+      <div className="lg:col-span-6 relative overflow-visible my-6 lg:my-0">
         <div className="relative rounded-3xl overflow-hidden border border-[#7A2E1C]/12 shadow-[0_12px_28px_-14px_rgba(110,45,28,0.16)] bg-[#EFE7DC]">
           <img
             src="/images/hero-confeiteira.jpg"
             alt="Confeiteira artesanal finalizando bolo com frutas frescas em cozinha iluminada"
             className="w-full aspect-[4/3] lg:aspect-[4/3.8] object-cover object-center"
           />
+        </div>
 
-          {/* Micro-card 1 (topo) */}
-          <div className="absolute top-3 left-3 sm:top-4 sm:left-4 max-w-[calc(100%-24px)] bg-white/95 backdrop-blur-sm border border-[#7A2E1C]/12 shadow-[0_12px_28px_-14px_rgba(110,45,28,0.18)] rounded-2xl px-3.5 py-2.5 flex items-center gap-2">
-            <span className="w-5 h-5 rounded-full bg-[#E6F3EC] text-[#2F5D46] inline-flex items-center justify-center shrink-0">
-              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-            </span>
-            <span className="text-xs font-bold text-[#1A1816] tabular-nums truncate">
-              Sinal de 50% pago · R$ 148,00
-            </span>
+        {/* Micro-card 1 (topo esquerdo, saindo parcialmente pela borda superior) */}
+        <div className="absolute -top-5 left-3 sm:-top-6 sm:left-6 z-10 w-fit min-w-[144px] sm:min-w-[160px] bg-white border border-[#7A2E1C]/12 shadow-[0_14px_30px_-14px_rgba(110,45,28,0.22)] rounded-2xl p-3.5 sm:p-4 flex flex-col items-start gap-2">
+          <span className="w-8 h-8 rounded-full bg-[#E6F3EC] text-[#2F5D46] inline-flex items-center justify-center">
+            <Check className="w-4 h-4 stroke-[2.5]" />
+          </span>
+          <div className="space-y-0.5 leading-tight">
+            <p className="text-[11px] font-medium text-[#6E564C]">
+              Sinal de 50% pago
+            </p>
+            <p className="text-[15px] sm:text-base font-bold text-[#1A1816] tabular-nums">
+              R$ 148,00
+            </p>
           </div>
+        </div>
 
-          {/* Micro-card 2 (base) */}
-          <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 max-w-[calc(100%-24px)] bg-white/95 backdrop-blur-sm border border-[#7A2E1C]/12 shadow-[0_12px_28px_-14px_rgba(110,45,28,0.18)] rounded-2xl px-3.5 py-2.5 flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="w-2.5 h-2.5 rounded-full bg-[#991B1B] shrink-0"
-            />
-            <span className="text-xs font-bold text-[#1A1816] tabular-nums truncate">
-              Sábado: 5/5 vagas · Agenda fechada
-            </span>
+        {/* Micro-card 2 (base direita, saindo parcialmente pela borda inferior) */}
+        <div className="absolute -bottom-5 right-3 sm:-bottom-6 sm:right-6 z-10 w-fit min-w-[144px] sm:min-w-[160px] bg-white border border-[#7A2E1C]/12 shadow-[0_14px_30px_-14px_rgba(110,45,28,0.22)] rounded-2xl p-3.5 sm:p-4 flex flex-col items-start gap-2">
+          <span className="w-8 h-8 rounded-full bg-[#FBEAE8] text-[#991B1B] inline-flex items-center justify-center">
+            <Calendar className="w-4 h-4 stroke-[2.2]" />
+          </span>
+          <div className="space-y-0.5 leading-tight">
+            <p className="text-[11px] font-medium text-[#6E564C] tabular-nums">
+              Sábado · 5/5 vagas
+            </p>
+            <p className="text-[15px] sm:text-base font-bold text-[#1A1816]">
+              Agenda fechada
+            </p>
           </div>
         </div>
       </div>
