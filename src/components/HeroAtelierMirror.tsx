@@ -25,13 +25,13 @@ const PREVIEW_ITEMS = [
   {
     name: "Cento de Docinhos Gourmet",
     desc: "Brigadeiro belga · Pistache · Ninho",
-    price: 120,
+    price: 140,
     image: "/images/brigadeiros-gourmet.jpg",
   },
   {
     name: "Bento Cake Personalizado",
     desc: "Frase personalizada · Caixa presente",
-    price: 85,
+    price: 68,
     image: "/images/bento-cake.jpg",
   },
 ] as const;
@@ -196,10 +196,10 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
             href={testHref}
             className="group/cta btn-brand w-full sm:w-auto px-6 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center justify-center gap-2"
           >
-            <span>Testar 1 pedido na minha confeitaria</span>
+            <span>Testar com o nome da minha confeitaria</span>
             <ArrowRight className="w-4 h-4 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
           </Link>
-          <p className="text-xs text-[#5C554E]">
+          <p className="text-xs font-medium text-[var(--ink-soft)]">
             Sem cadastro agora · Já vem com cardápio de exemplo · Sua cliente não
             precisa baixar nada
           </p>

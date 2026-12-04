@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { addDaysISO, formatBRL, MASSAS, RECHEIOS } from "@/lib/format";
+import { Plus, Users } from "lucide-react";
+import {
+  addDaysISO,
+  formatBRL,
+  formatBrPhoneInput,
+  MASSAS,
+  RECHEIOS,
+} from "@/lib/format";
 import type { CustomerDTO, ProductDTO } from "@/lib/types";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { CustomSelect } from "./ui/CustomSelect";
@@ -25,6 +32,11 @@ export function NewOrderModal({
   closeHref,
   onClose,
 }: NewOrderModalProps) {
+  const [addingNewCustomer, setAddingNewCustomer] = useState(
+    customers.length === 0
+  );
+  const [newCustomerName, setNewCustomerName] = useState("");
+  const [newCustomerPhone, setNewCustomerPhone] = useState("");
   const defaultProduct = products[0];
   const [productId, setProductId] = useState(defaultProduct?.id || "");
   const [sizeIdx, setSizeIdx] = useState(0);
@@ -70,6 +82,7 @@ export function NewOrderModal({
           intent: "create_order",
           returnTo: closeHref,
           sizeLabel: activeSizeLabel,
+          customerMode: addingNewCustomer ? "new" : "existing",
         },
       }}
       footer={
@@ -92,18 +105,63 @@ export function NewOrderModal({
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-            Cliente
-          </label>
-          <CustomSelect
-            name="customerId"
-            defaultValue={preselectedCustomerId || customers[0]?.id || ""}
-            ariaLabel="Cliente"
-            options={customers.map((c) => ({
-              value: c.id,
-              label: `${c.name} · ${c.phone}`,
-            }))}
-          />
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <label className="block text-xs font-bold text-[var(--ink-soft)]">
+              Cliente
+            </label>
+            {customers.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setAddingNewCustomer((v) => !v)}
+                className="text-[11px] font-bold text-[var(--brand)] hover:underline cursor-pointer inline-flex items-center gap-1"
+              >
+                {addingNewCustomer ? (
+                  <>
+                    <Users className="w-3 h-3" />
+                    <span>Escolher cadastrada</span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-3 h-3" />
+                    <span>Nova cliente</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+          {addingNewCustomer ? (
+            <div className="space-y-2">
+              <input
+                type="text"
+                name="newCustomerName"
+                required
+                value={newCustomerName}
+                onChange={(e) => setNewCustomerName(e.target.value)}
+                placeholder="Nome da cliente"
+                className="input-field w-full px-3 min-h-[42px] rounded-xl text-xs sm:text-sm"
+              />
+              <input
+                type="tel"
+                inputMode="tel"
+                name="newCustomerPhone"
+                required
+                value={newCustomerPhone}
+                onChange={(e) => setNewCustomerPhone(formatBrPhoneInput(e.target.value))}
+                placeholder="WhatsApp (11) 99999-9999"
+                className="input-field w-full px-3 min-h-[42px] rounded-xl text-xs sm:text-sm"
+              />
+            </div>
+          ) : (
+            <CustomSelect
+              name="customerId"
+              defaultValue={preselectedCustomerId || customers[0]?.id || ""}
+              ariaLabel="Cliente"
+              options={customers.map((c) => ({
+                value: c.id,
+                label: `${c.name} · ${c.phone}`,
+              }))}
+            />
+          )}
         </div>
         <div>
           <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
@@ -167,7 +225,7 @@ export function NewOrderModal({
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
         <div className="sm:col-span-5">
           <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-            Data (DD/MM/AAAA)
+            Dia da entrega
           </label>
           <PtBrDateField
             name="deliveryDate"
@@ -179,7 +237,7 @@ export function NewOrderModal({
         </div>
         <div className="sm:col-span-3">
           <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-            Horário (24h)
+            Horário
           </label>
           <PtBrTimeField name="deliveryTime" defaultValue="15:00" />
         </div>

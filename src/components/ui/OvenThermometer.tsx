@@ -5,6 +5,7 @@ interface OvenThermometerProps {
   limit: number;
   dateLabel?: string;
   compact?: boolean;
+  customerFriendly?: boolean;
 }
 
 /**
@@ -17,6 +18,7 @@ export function OvenThermometer({
   limit,
   dateLabel = "Hoje",
   compact = false,
+  customerFriendly = false,
 }: OvenThermometerProps) {
   const safeLimit = Math.max(1, limit);
   const clampedUsed = Math.max(0, used);
@@ -56,7 +58,7 @@ export function OvenThermometer({
           }`}
         />
         <span className="text-xs font-bold whitespace-nowrap">
-          Vagas · {dateLabel}
+          {customerFriendly ? `Agenda · ${dateLabel}` : `Vagas · ${dateLabel}`}
         </span>
         <span
           aria-label={`${clampedUsed} de ${safeLimit} vagas ocupadas`}
@@ -80,9 +82,11 @@ export function OvenThermometer({
       </div>
 
       <div className="flex items-center gap-2 text-xs tabular-nums">
-        <span className="font-bold whitespace-nowrap">
-          {clampedUsed}/{safeLimit}
-        </span>
+        {!customerFriendly && (
+          <span className="font-bold whitespace-nowrap">
+            {clampedUsed}/{safeLimit}
+          </span>
+        )}
         <span
           className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${
             isFull

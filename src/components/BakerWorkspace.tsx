@@ -71,7 +71,6 @@ import {
   getHalfDeposit,
   getNextStatus,
   getOrderBalance,
-  getStatusMeta,
   getWeekdayShort,
   pluralize,
   relativeDayLabel,
@@ -159,7 +158,7 @@ export function BakerWorkspace({
   initialData,
   initialToday,
   initialTab = "agenda",
-  initialOrdersView = "kanban",
+  initialOrdersView,
   initialStatusFilter = "all",
   initialAgendaFilter = "all",
   initialAgendaDate = null,
@@ -193,8 +192,18 @@ export function BakerWorkspace({
     [billing.lockedOrderIds]
   );
 
+  const [savedWhatsapp, setSavedWhatsapp] = useState(
+    initialData.tenant.whatsapp || ""
+  );
+  const [quickWhatsapp, setQuickWhatsapp] = useState("");
+  const [savingQuickWhatsapp, setSavingQuickWhatsapp] = useState(false);
+
   const tenant: TenantDTO = useMemo(() => {
-    if (!isDemoMode || !sandbox.hydrated) return initialData.tenant;
+    if (!isDemoMode || !sandbox.hydrated) {
+      return savedWhatsapp && !initialData.tenant.whatsapp
+        ? { ...initialData.tenant, whatsapp: savedWhatsapp }
+        : initialData.tenant;
+    }
     return {
       ...initialData.tenant,
       name: sandbox.atelierName,
@@ -281,8 +290,18 @@ export function BakerWorkspace({
     initialAgendaDate
   );
   const [ordersView, setOrdersView] = useState<"kanban" | "list">(
-    initialOrdersView
+    initialOrdersView ?? "list"
   );
+  useEffect(() => {
+    if (initialOrdersView) return;
+    if (typeof window === "undefined") return;
+    const timer = window.setTimeout(() => {
+      if (window.innerWidth >= 1024) {
+        setOrdersView("kanban");
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [initialOrdersView]);
   const [ordersStatusFilter, setOrdersStatusFilter] =
     useState<string>(initialStatusFilter);
   const [ordersSearch, setOrdersSearch] = useState(
@@ -323,8 +342,6 @@ export function BakerWorkspace({
   }
   const [copiedSlug, setCopiedSlug] = useState(false);
   const [advancingId, setAdvancingId] = useState<string | null>(null);
-  const [savingPriceId, setSavingPriceId] = useState<string | null>(null);
-  const [savedPriceId, setSavedPriceId] = useState<string | null>(null);
   const [celebrationCode, setCelebrationCode] = useState<string | null>(
     initialSimulatedCode
   );
@@ -516,41 +533,28 @@ export function BakerWorkspace({
     setNotice(`Entrega de ${order.code} finalizada!`);
   }
 
-  async function handleSaveProductPrice(
-    e: React.FormEvent<HTMLFormElement>,
-    productId: string
-  ) {
+  async function handleSaveQuickWhatsapp(e: React.FormEvent) {
     e.preventDefault();
-    if (isDemoMode) {
-      setNotice("Crie sua conta grátis para personalizar seu cardápio.");
-      setReserveModalOpen(true);
+    const digits = quickWhatsapp.replace(/\D/g, "");
+    if (digits.length < 10) {
+      setNotice("Informe um WhatsApp válido com DDD.");
       return;
     }
-    const formData = new FormData(e.currentTarget);
-    const raw = Number(formData.get("basePrice"));
-    if (!Number.isFinite(raw) || raw <= 0) return;
-    setSavingPriceId(productId);
+    setSavingQuickWhatsapp(true);
     try {
-      const res = await fetch(`/api/products/${productId}`, {
+      const res = await fetch("/api/tenant", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ basePrice: raw }),
+        body: JSON.stringify({ whatsapp: quickWhatsapp.trim() }),
       });
       if (res.ok) {
-        const data = (await res.json()) as { product?: ProductDTO };
-        if (data.product) {
-          setProductOverrides((prev) => ({
-            ...prev,
-            [productId]: data.product!,
-          }));
-        }
-        setSavedPriceId(productId);
-        window.setTimeout(() => {
-          setSavedPriceId((cur) => (cur === productId ? null : cur));
-        }, 1500);
+        setSavedWhatsapp(quickWhatsapp.trim());
+        setNotice("WhatsApp salvo! Seu cardápio já está pronto para receber pedidos.");
+      } else {
+        setNotice("Não foi possível salvar o WhatsApp agora.");
       }
     } finally {
-      setSavingPriceId((cur) => (cur === productId ? null : cur));
+      setSavingQuickWhatsapp(false);
     }
   }
 
@@ -628,7 +632,7 @@ export function BakerWorkspace({
     setActiveTab(initialTab);
   }, [initialTab]);
   useEffect(() => {
-    setOrdersView(initialOrdersView);
+    if (initialOrdersView) setOrdersView(initialOrdersView);
   }, [initialOrdersView]);
   useEffect(() => {
     setOrdersStatusFilter(initialStatusFilter);
@@ -1177,18 +1181,36 @@ export function BakerWorkspace({
       <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-5 sm:py-8 safe-pb-main">
         <InstallAppBanner />
         {!isDemoMode && !tenant.whatsapp.trim() && (
-          <div className="mb-4 rounded-2xl bg-[var(--tint-butter)] border border-[var(--border-warm)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-[var(--ink)]">
-              <strong>Falta só 1 passo:</strong> informe seu WhatsApp nas configurações para receber os pedidos do seu cardápio.
-            </span>
-            <button
-              type="button"
-              onClick={() => setActiveTab("menu")}
-              className="btn-brand px-3 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer shrink-0"
-            >
-              Completar agora
-            </button>
-          </div>
+          <form
+            onSubmit={handleSaveQuickWhatsapp}
+            className="mb-4 rounded-2xl bg-[var(--tint-butter)] border border-[var(--border-warm)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+          >
+            <div className="min-w-0 flex-1">
+              <strong className="text-[var(--ink)]">Falta só 1 passo:</strong>{" "}
+              <span className="text-[var(--ink-soft)]">
+                informe seu WhatsApp para receber os pedidos do seu cardápio.
+              </span>
+            </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <input
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                value={quickWhatsapp}
+                onChange={(e) => setQuickWhatsapp(formatBrPhoneInput(e.target.value))}
+                placeholder="(11) 99999-9999"
+                className="input-field px-3 min-h-[38px] rounded-xl text-xs w-full sm:w-44 bg-white"
+              />
+              <button
+                type="submit"
+                disabled={savingQuickWhatsapp}
+                className="btn-brand px-3.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer shrink-0 disabled:opacity-60"
+              >
+                {savingQuickWhatsapp ? "Salvando..." : "Salvar WhatsApp"}
+              </button>
+            </div>
+          </form>
         )}
         {!isDemoMode && !billing.isUnlimited && (billing.isAtLimit || billing.isNearLimit) && (
           <div
@@ -2317,7 +2339,7 @@ export function BakerWorkspace({
                                 {order.deliveryDate < tISO &&
                                   order.status !== "entregue" && (
                                     <span className="px-2 py-0.5 rounded-md border border-[#FCD34D] bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold uppercase tracking-[0.1em] whitespace-nowrap">
-                                      Pendente
+                                      Atrasado
                                     </span>
                                   )}
                                 {isFullyPaid ? (
@@ -2425,58 +2447,6 @@ export function BakerWorkspace({
                             >
                               Ficha
                             </Link>
-                            {nextSt && (
-                              <form
-                                method="POST"
-                                action="/api/actions"
-                                onSubmit={(e) => {
-                                  setAdvancingId(order.id);
-                                  if (order.isSimulated) {
-                                    e.preventDefault();
-                                    patchAnyOrder(order, { status: nextSt.id });
-                                  }
-                                }}
-                              >
-                                <input
-                                  type="hidden"
-                                  name="intent"
-                                  value="update_order"
-                                />
-                                <input
-                                  type="hidden"
-                                  name="orderId"
-                                  value={order.id}
-                                />
-                                <input
-                                  type="hidden"
-                                  name="status"
-                                  value={nextSt.id}
-                                />
-                                <input
-                                  type="hidden"
-                                  name="returnTo"
-                                  value={currentBaseHref}
-                                />
-                                <button
-                                  type="submit"
-                                  title={`Avançar para ${nextSt.label}`}
-                                  aria-label={`Avançar ${cust.name} para ${nextSt.label}`}
-                                  className="group/advance btn-tonal px-4 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap active:scale-[0.95]"
-                                >
-                                  {advancingId === order.id ? (
-                                    <>
-                                      <Check className="w-3.5 h-3.5 badge-pulse" />
-                                      <span>{nextSt.shortLabel}</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <span>{nextSt.shortLabel}</span>
-                                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/advance:translate-x-0.5" />
-                                    </>
-                                  )}
-                                </button>
-                              </form>
-                            )}
                           </div>
                           </div>
                         </div>
@@ -2495,7 +2465,7 @@ export function BakerWorkspace({
                 <section className="surface-workbench rounded-3xl overflow-hidden p-5 sm:p-6 space-y-4">
                   <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
                     <span className="font-bold text-[var(--brand)]">
-                      Comanda · Próxima saída
+                      Próxima entrega
                     </span>
                     <span className="font-semibold tabular-nums">
                       {nextUpcomingOrder.code}
@@ -2646,7 +2616,7 @@ export function BakerWorkspace({
                       name="q"
                       value={ordersSearch}
                       onChange={(e) => setOrdersSearch(e.target.value)}
-                      placeholder="Buscar por código, cliente, recheio..."
+                      placeholder="Buscar cliente ou pedido..."
                       className="input-field w-full pl-9 pr-3 py-2 rounded-xl text-xs sm:text-sm"
                     />
                   </div>
@@ -2936,18 +2906,21 @@ export function BakerWorkspace({
                                           name="returnTo"
                                           value={currentBaseHref}
                                         />
-                                        <button
-                                          type="submit"
-                                          title={`Avançar para ${nextSt.label}`}
-                                          aria-label={`Avançar ${cust.name} para ${nextSt.label}`}
-                                          className="group/advance btn-tonal w-11 h-11 sm:w-9 sm:h-9 rounded-full cursor-pointer inline-flex items-center justify-center active:scale-[0.95]"
-                                        >
-                                          {advancingId === order.id ? (
-                                            <Check className="w-3.5 h-3.5 badge-pulse" />
-                                          ) : (
-                                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/advance:translate-x-0.5" />
-                                          )}
-                                        </button>
+                                          <button
+                                            type="submit"
+                                            title={`Avançar para ${nextSt.label}`}
+                                            aria-label={`Avançar ${cust.name} para ${nextSt.label}`}
+                                            className="btn-tonal px-3 min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1 whitespace-nowrap active:scale-[0.95]"
+                                          >
+                                            {advancingId === order.id ? (
+                                              <Check className="w-3.5 h-3.5 badge-pulse" />
+                                            ) : (
+                                              <>
+                                                <span>Avançar</span>
+                                                <ArrowRight className="w-3.5 h-3.5" />
+                                              </>
+                                            )}
+                                          </button>
                                       </form>
                                     )}
                                   </div>
@@ -3227,7 +3200,7 @@ export function BakerWorkspace({
                     name="q"
                     value={customerSearch}
                     onChange={(e) => setCustomerSearch(e.target.value)}
-                    placeholder="Buscar por nome, telefone ou tag..."
+                    placeholder="Buscar por nome ou WhatsApp..."
                     className="input-field w-full pl-9 pr-3 min-h-[44px] rounded-xl text-xs sm:text-sm"
                   />
                 </div>
@@ -3263,44 +3236,38 @@ export function BakerWorkspace({
                           window.scrollTo({ top: 0 });
                         }
                       }}
-                      className={`w-full text-left py-3 px-3 min-h-[64px] rounded-xl transition-colors cursor-pointer flex items-center justify-between gap-3 border-l-[3px] ${
+                      className={`w-full text-left py-3 px-3 rounded-xl transition-colors cursor-pointer flex items-start gap-3 border-l-[3px] ${
                         isSel
                           ? "bg-[var(--tint-porcelain)] border-l-[var(--brand)]"
                           : "border-l-transparent hover:bg-[var(--bg-page)]"
                       }`}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <ClientMonogram name={c.name} size="sm" />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-bold truncate text-[var(--ink)]">
-                              {c.name}
+                      <ClientMonogram name={c.name} size="sm" />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-sm font-bold text-[var(--ink)] leading-snug">
+                            {c.name}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
+                              {formatBRL(ltv)}
                             </span>
-                            {c.tags.slice(0, 1).map((tag) => (
-                              <span
-                                key={tag}
-                                className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--bg-page)] border border-[var(--border-warm)] text-[var(--ink-soft)] whitespace-nowrap"
-                              >
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-                          <p className="text-xs text-[var(--ink-muted)] mt-0.5 tabular-nums">
-                            {c.phone} ·{" "}
-                            {pluralize(custOrders.length, "pedido", "pedidos")}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div className="text-right">
-                          <div className="text-xs font-bold tabular-nums whitespace-nowrap">
-                            {formatBRL(ltv)}
-                          </div>
-                          <div className="text-[11px] text-[var(--ink-muted)]">
-                            total gasto
+                            <ChevronRight className="w-4 h-4 text-[var(--ink-muted)] lg:hidden" />
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-[var(--ink-muted)] lg:hidden" />
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ink-muted)] tabular-nums">
+                          <span>
+                            {c.phone} · {pluralize(custOrders.length, "pedido", "pedidos")}
+                          </span>
+                          {c.tags.slice(0, 1).map((tag) => (
+                            <span
+                              key={tag}
+                              className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--bg-page)] border border-[var(--border-warm)] text-[var(--ink-soft)] whitespace-nowrap"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     </Link>
                   );
@@ -3652,89 +3619,43 @@ export function BakerWorkspace({
                       </form>
                     </div>
 
-                    {/* Linha 2 (mobile) / direita (desktop): preço + salvar + status (desktop) */}
-                    <div className="flex items-center justify-between sm:justify-end gap-2 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[var(--border-warm)] shrink-0">
-                      <form
-                        method="POST"
-                        action="/api/actions"
-                        onSubmit={(e) => handleSaveProductPrice(e, p.id)}
-                        className="flex items-center gap-2"
-                      >
-                        <input
-                          type="hidden"
-                          name="intent"
-                          value="update_product_price"
-                        />
-                        <input type="hidden" name="productId" value={p.id} />
-                        <input
-                          type="hidden"
-                          name="returnTo"
-                          value="/painel?tab=menu"
-                        />
-                        <label className="text-xs font-semibold text-[var(--ink-muted)]">
-                          R$
-                        </label>
-                        <input
-                          type="number"
-                          name="basePrice"
-                          min="1"
-                          step="1"
-                          defaultValue={p.basePrice}
-                          aria-label={`Preço base de ${p.name}`}
-                          className="input-field w-24 px-3 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs sm:text-sm font-bold tabular-nums"
-                        />
+                    {/* Linha 2 (mobile) / direita (desktop): preço limpo + editar + status */}
+                    <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[var(--border-warm)] shrink-0">
+                      <span className="font-display text-base font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
+                        {formatBRL(p.basePrice)}
+                      </span>
+                      <div className="flex items-center gap-2">
                         <button
-                          type="submit"
-                          disabled={savingPriceId === p.id}
-                          aria-busy={savingPriceId === p.id || undefined}
-                          className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors duration-150 ease-out ${
-                            savedPriceId === p.id
-                              ? "bg-[var(--success-soft)] text-[var(--success)] border-[1.5px] border-[var(--success)]/35 badge-pulse"
-                              : "btn-ghost"
-                          }`}
+                          type="button"
+                          onClick={() => setEditingProduct(p)}
+                          className="btn-ghost px-3.5 min-h-[42px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                         >
-                          {savedPriceId === p.id ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Salvo</span>
-                            </>
-                          ) : savingPriceId === p.id ? (
-                            <span>Salvando...</span>
-                          ) : (
-                            <span>Salvar</span>
-                          )}
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Editar</span>
                         </button>
-                      </form>
-                      <button
-                        type="button"
-                        onClick={() => setEditingProduct(p)}
-                        className="btn-ghost px-3 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                        <span>Editar</span>
-                      </button>
-                      <form method="POST" action="/api/actions" className="hidden sm:block">
-                        <input
-                          type="hidden"
-                          name="intent"
-                          value="toggle_product"
-                        />
-                        <input type="hidden" name="productId" value={p.id} />
-                        <input
-                          type="hidden"
-                          name="returnTo"
-                          value="/painel?tab=menu"
-                        />
-                        <button
-                          type="submit"
-                          className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-full text-xs font-bold cursor-pointer ${
-                            p.active ? "badge-pronto" : "badge-entregue"
-                          }`}
-                        >
-                          <span className="tag-dot" />
-                          {p.active ? "Ativo" : "Pausado"}
-                        </button>
-                      </form>
+                        <form method="POST" action="/api/actions" className="hidden sm:block">
+                          <input
+                            type="hidden"
+                            name="intent"
+                            value="toggle_product"
+                          />
+                          <input type="hidden" name="productId" value={p.id} />
+                          <input
+                            type="hidden"
+                            name="returnTo"
+                            value="/painel?tab=menu"
+                          />
+                          <button
+                            type="submit"
+                            className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-full text-xs font-bold cursor-pointer ${
+                              p.active ? "badge-pronto" : "badge-entregue"
+                            }`}
+                          >
+                            <span className="tag-dot" />
+                            {p.active ? "Ativo" : "Pausado"}
+                          </button>
+                        </form>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -3790,8 +3711,8 @@ export function BakerWorkspace({
                     Endereço do seu cardápio
                   </label>
                   <div className="flex items-center input-field rounded-xl overflow-hidden min-h-[42px]">
-                    <span className="px-3 text-xs font-bold text-[var(--ink-muted)] bg-[var(--surface-subtle)] py-2.5 border-r border-[var(--border-warm)]">
-                      /
+                    <span className="px-3 text-xs font-bold text-[var(--ink-muted)] bg-[var(--surface-subtle)] py-2.5 border-r border-[var(--border-warm)] shrink-0">
+                      {APP_DOMAIN}/
                     </span>
                     <input
                       type="text"
@@ -3905,7 +3826,7 @@ export function BakerWorkspace({
 
                 <div>
                   <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1">
-                    Bio do Catálogo
+                    Descrição da sua confeitaria
                   </label>
                   <textarea
                     name="bio"

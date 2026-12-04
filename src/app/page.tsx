@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarCheck2, MessageCircle } from "lucide-react";
 import { ConfeitaLogo } from "@/components/BrandMark";
 import { HeroAtelierMirror } from "@/components/HeroAtelierMirror";
-import { SandboxStorefrontLink } from "@/components/SandboxStorefrontLink";
+import { LandingPricingSection } from "@/components/LandingPricingSection";
 import { EditorialStorySection } from "@/components/ui/EditorialStorySection";
 import { OvenSpectrumBand } from "@/components/ui/OvenSpectrumBand";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
@@ -42,40 +42,37 @@ export default async function LandingPage() {
               Como funciona
             </a>
             <a
-              href="#por-dentro"
+              href="#planos"
               className="hover:text-[var(--ink)] transition-colors"
             >
-              Por dentro
+              Planos
             </a>
-            <SandboxStorefrontLink
-              defaultSlug={tenant.slug}
-              className="hover:text-[var(--ink)] transition-colors"
-            >
-              Catálogo exemplo
-            </SandboxStorefrontLink>
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {!session && (
+            {session ? (
               <Link
-                href="/entrar?mode=login"
-                className="btn-ghost px-2.5 sm:px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
+                href="/painel"
+                className="btn-brand px-3.5 sm:px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
               >
-                Entrar
+                Meu painel
               </Link>
+            ) : (
+              <>
+                <Link
+                  href="/entrar?mode=login"
+                  className="btn-ghost px-2.5 sm:px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
+                >
+                  Entrar
+                </Link>
+                <Link
+                  href="/entrar?mode=register"
+                  className="btn-brand px-3.5 sm:px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
+                >
+                  Criar grátis
+                </Link>
+              </>
             )}
-            <SandboxStorefrontLink
-              defaultSlug={tenant.slug}
-              className="hidden sm:inline-flex btn-ghost px-4 min-h-[40px] rounded-[10px] text-xs font-bold items-center"
-            >
-              Ver cardápio
-            </SandboxStorefrontLink>
-            <Link
-              href="/painel"
-              className="btn-brand px-3 sm:px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
-            >
-              {session ? "Meu painel" : "Abrir painel"}
-            </Link>
           </div>
         </div>
       </header>
@@ -178,7 +175,7 @@ export default async function LandingPage() {
                 href="/painel"
                 className="btn-tonal px-5 min-h-[44px] rounded-[10px] text-xs font-bold inline-flex items-center"
               >
-                Abrir painel ao vivo
+                Ver painel de exemplo
               </Link>
             </div>
           </RevealOnScroll>
@@ -325,7 +322,7 @@ export default async function LandingPage() {
                     href={`/${tenant.slug}?teste=1`}
                     className="btn-tonal px-5 min-h-[44px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
                   >
-                    <span>Testar pedido guiado</span>
+                    <span>Testar com o nome da minha confeitaria</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -367,82 +364,7 @@ export default async function LandingPage() {
         </section>
 
         {/* ==================== 04 / PLANOS SIMPLES E TRANSPARENTES ==================== */}
-        <section id="planos" className="max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-20 space-y-8">
-          <RevealOnScroll className="space-y-3">
-            <div className="flex items-center gap-3">
-              <span className="editorial-index text-[var(--brand)]">
-                04 / Planos sem pegadinha
-              </span>
-              <span className="h-px flex-1 bg-[var(--border-warm)]" />
-            </div>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] leading-[1.06] max-w-2xl">
-              Comece grátis — e só pague quando sua cozinha estiver lotada.
-            </h2>
-            <p className="text-sm text-[var(--ink-soft)] max-w-xl">
-              Sem taxa escondida e sem fidelidade. Teste o Profissional por 7 dias grátis com Pix Recorrente ou cartão.
-            </p>
-          </RevealOnScroll>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="surface-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
-              <div className="space-y-3">
-                <span className="inline-flex px-3 py-1 rounded-full text-xs font-bold bg-[var(--surface-subtle)] text-[var(--ink-soft)]">
-                  Para começar
-                </span>
-                <h3 className="font-display text-2xl font-bold text-[var(--ink)]">
-                  Plano Grátis
-                </h3>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="font-display text-4xl font-bold tabular-nums text-[var(--ink)]">
-                    R$ 0
-                  </span>
-                  <span className="text-xs text-[var(--ink-muted)]">/mês para sempre</span>
-                </div>
-                <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
-                  Até <strong>10 encomendas por mês</strong>, seu link próprio, agenda com limite diário e cobrança de sinal 50% no WhatsApp.
-                </p>
-              </div>
-              <Link
-                href="/entrar?mode=register"
-                className="btn-ghost w-full min-h-[46px] rounded-[10px] text-sm font-bold inline-flex items-center justify-center"
-              >
-                Criar meu cardápio grátis
-              </Link>
-            </div>
-
-            <div className="surface-editorial rounded-3xl p-6 sm:p-8 border-2 border-[var(--brand)] flex flex-col justify-between gap-6 relative">
-              <div className="space-y-3">
-                <span className="inline-flex px-3 py-1 rounded-full text-xs font-bold bg-[var(--brand)] text-white">
-                  7 dias grátis · Mais vantajoso (60% OFF no anual)
-                </span>
-                <h3 className="font-display text-2xl font-bold text-[var(--ink)]">
-                  Plano Profissional
-                </h3>
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span className="font-display text-4xl font-bold tabular-nums text-[var(--ink)]">
-                    R$ 19,90
-                  </span>
-                  <span className="text-xs text-[var(--ink-muted)]">
-                    /mês no anual (12x) · ou R$ 49,90/mês
-                  </span>
-                </div>
-                <p className="text-sm font-semibold text-[var(--success)]">
-                  Menos de R$ 0,70 por dia — mais barato que 1 brigadeiro.
-                </p>
-                <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
-                  Pedidos ilimitados, fotos próprias no cardápio, alertas de alergia e histórico completo de clientes. Cadastre o Pix Recorrente ou cartão e só pague daqui a 7 dias.
-                </p>
-              </div>
-              <Link
-                href="/entrar?mode=register"
-                className="btn-brand w-full min-h-[46px] rounded-[10px] text-sm font-bold inline-flex items-center justify-center gap-2"
-              >
-                <span>Começar grátis agora</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-        </section>
+        <LandingPricingSection />
 
         {/* ==================== 05 / CLÍMAX DE CONTRASTE ESCURO ==================== */}
         <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-20">
@@ -478,14 +400,14 @@ export default async function LandingPage() {
                   href={`/${tenant.slug}?teste=1`}
                   className="group/cta bg-[var(--ink-on-espresso)] text-[var(--surface-espresso)] hover:bg-white px-7 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center gap-2 transition-colors duration-150 active:scale-[0.985]"
                 >
-                  <span>Receber um pedido de teste</span>
+                  <span>Testar com o nome da minha confeitaria</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
                 </Link>
                 <Link
                   href="/painel"
                   className="border border-[#FAF6F0]/30 text-[var(--ink-on-espresso)] hover:bg-[#FAF6F0]/10 px-6 min-h-[48px] rounded-[10px] text-sm font-bold inline-flex items-center transition-colors duration-150 active:scale-[0.985]"
                 >
-                  Explorar o painel
+                  Ver painel de exemplo
                 </Link>
               </div>
             </div>

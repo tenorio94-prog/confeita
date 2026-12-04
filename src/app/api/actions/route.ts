@@ -142,7 +142,10 @@ export async function POST(request: Request) {
           "Você atingiu 10 pedidos grátis este mês. Ative 7 dias grátis!"
         );
       }
+      const customerMode = getStr(fd, "customerMode", "existing");
       const customerId = getStr(fd, "customerId");
+      const newCustomerName = getStr(fd, "newCustomerName");
+      const newCustomerPhone = getStr(fd, "newCustomerPhone");
       const productId = getStr(fd, "productId");
       const sizeLabel = getStr(fd, "sizeLabel", "Padrão");
       const massa = getStr(fd, "massa");
@@ -154,13 +157,44 @@ export async function POST(request: Request) {
       const depositPaid = Math.max(0, Math.min(totalAmount, getNum(fd, "depositPaid", 0)));
       const notes = getStr(fd, "notes");
 
-      const [customer, product] = await Promise.all([
-        prisma.customer.findFirst({ where: { id: customerId, tenantId: tenant.id } }),
-        prisma.product.findFirst({ where: { id: productId, tenantId: tenant.id } }),
-      ]);
+      const product = await prisma.product.findFirst({
+        where: { id: productId, tenantId: tenant.id },
+      });
+
+      let customer =
+        customerMode !== "new" && customerId
+          ? await prisma.customer.findFirst({
+              where: { id: customerId, tenantId: tenant.id },
+            })
+          : null;
+
+      if (!customer && newCustomerName && newCustomerPhone) {
+        const normalizedPhone = cleanPhone(newCustomerPhone);
+        const existingCustomers = await prisma.customer.findMany({
+          where: { tenantId: tenant.id },
+        });
+        customer =
+          existingCustomers.find(
+            (c) =>
+              (normalizedPhone && cleanPhone(c.phone) === normalizedPhone) ||
+              c.name.toLowerCase() === newCustomerName.toLowerCase()
+          ) || null;
+
+        if (!customer) {
+          customer = await prisma.customer.create({
+            data: {
+              tenantId: tenant.id,
+              name: newCustomerName,
+              phone: newCustomerPhone,
+              tagsJson: JSON.stringify([]),
+              notes: "",
+            },
+          });
+        }
+      }
 
       if (!customer || !product) {
-        return safeRelativeRedirect(returnTo, "/painel", "Selecione cliente e produto válidos.");
+        return safeRelativeRedirect(returnTo, "/painel", "Selecione ou cadastre cliente e produto válidos.");
       }
 
       const updatedTenant = await prisma.tenant.update({

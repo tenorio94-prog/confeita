@@ -646,7 +646,7 @@ export function PublicCatalog({
       <div className="bg-[var(--surface-subtle)] border-b border-[var(--border-warm)]">
         <div className="max-w-4xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
           <span className="text-xs font-medium text-[var(--ink-muted)]">
-            Prévia do seu cardápio
+            Assim sua cliente vê seu cardápio
           </span>
           <Link
             href="/painel"
@@ -661,7 +661,7 @@ export function PublicCatalog({
       {/* Main Storefront */}
       <main
         className={`flex-1 max-w-4xl w-full mx-auto px-4 pt-5 space-y-7 overflow-x-clip ${
-          cart.length > 0 ? "pb-28" : "pb-14"
+          cart.length > 0 ? "pb-36" : "pb-20"
         }`}
       >
         {initialNotice && (
@@ -836,7 +836,7 @@ export function PublicCatalog({
                       }}
                       className="group/cta btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                     >
-                      <span>{p.customizable ? "Montar pedido" : "Adicionar"}</span>
+                      <span>{p.customizable || p.sizes.length > 1 ? "Montar pedido" : "Adicionar"}</span>
                       <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
                     </Link>
                   </div>
@@ -963,7 +963,7 @@ export function PublicCatalog({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-                  Massa
+                  2. Escolha a massa
                 </label>
                 <CustomSelect
                   name="massa"
@@ -975,7 +975,7 @@ export function PublicCatalog({
               </div>
               <div>
                 <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-                  Recheio
+                  3. Escolha o recheio
                 </label>
                 <CustomSelect
                   name="recheio"
@@ -991,8 +991,8 @@ export function PublicCatalog({
           <div>
             <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
               {activeProduct.customizable
-                ? "Tema, frase no bolo ou alergias deste item"
-                : "Sabores preferidos ou observações deste item"}
+                ? "4. Tema, frase no bolo ou alergias"
+                : "2. Sabores preferidos ou observações"}
             </label>
             <input
               type="text"
@@ -1069,10 +1069,19 @@ export function PublicCatalog({
                   {submittingOrder
                     ? "Enviando pedido..."
                     : testGuided
-                    ? `Confirmar pedido de teste · ${formatBRL(cartTotal)}`
-                    : `Enviar pedido · ${formatBRL(cartTotal)}`}
+                    ? "Confirmar pedido de teste"
+                    : "Enviar pedido no WhatsApp"}
                 </span>
               </button>
+              {!testGuided && (
+                <p className="text-[11px] text-center text-[var(--ink-soft)] font-medium">
+                  Você não paga agora · Só paga o sinal de{" "}
+                  <strong className="text-[var(--ink)]">
+                    {formatBRL(getHalfDeposit(cartTotal))}
+                  </strong>{" "}
+                  depois que a confeitaria confirmar.
+                </p>
+              )}
             </div>
           }
         >
@@ -1105,57 +1114,62 @@ export function PublicCatalog({
                 return (
                   <div
                     key={item.cartId}
-                    className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-page)] p-3 flex items-center gap-3"
+                    className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-page)] p-3 space-y-2.5"
                   >
-                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#EFE7DC] shrink-0 ring-1 ring-black/5">
-                      <img
-                        src={item.imageUrl || "/images/bolo-artesanal.jpg"}
-                        alt={item.itemName}
-                        width={48}
-                        height={48}
-                        loading="eager"
-                        decoding="sync"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs sm:text-sm font-bold text-[var(--ink)] truncate">
-                        {item.itemName}
-                      </p>
-                      <p className="text-[11px] text-[var(--ink-soft)] line-clamp-2">
-                        {details}
-                      </p>
-                      <p className="text-xs font-bold tabular-nums text-[var(--ink)] mt-0.5">
+                    <div className="flex items-start gap-3">
+                      <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#EFE7DC] shrink-0 ring-1 ring-black/5">
+                        <img
+                          src={item.imageUrl || "/images/bolo-artesanal.jpg"}
+                          alt={item.itemName}
+                          width={48}
+                          height={48}
+                          loading="eager"
+                          decoding="sync"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs sm:text-sm font-bold text-[var(--ink)] leading-snug">
+                          {item.itemName}
+                        </p>
+                        <p className="text-[11px] text-[var(--ink-soft)] line-clamp-2 mt-0.5">
+                          {details}
+                        </p>
+                      </div>
+                      <p className="text-xs sm:text-sm font-bold tabular-nums text-[var(--ink)] shrink-0">
                         {formatBRL(item.unitPrice * item.quantity)}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => updateCartItemQty(item.cartId, -1)}
-                        aria-label={`Diminuir ${item.itemName}`}
-                        className="btn-ghost w-9 h-9 rounded-full inline-flex items-center justify-center cursor-pointer"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="w-6 text-center text-xs font-bold tabular-nums">
-                        {item.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => updateCartItemQty(item.cartId, 1)}
-                        aria-label={`Aumentar ${item.itemName}`}
-                        className="btn-ghost w-9 h-9 rounded-full inline-flex items-center justify-center cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
+                    <div className="pt-2 border-t border-[var(--border-warm)]/70 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => updateCartItemQty(item.cartId, -1)}
+                          aria-label={`Diminuir ${item.itemName}`}
+                          className="btn-ghost w-10 h-10 rounded-full inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="w-7 text-center text-xs font-bold tabular-nums">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateCartItemQty(item.cartId, 1)}
+                          aria-label={`Aumentar ${item.itemName}`}
+                          className="btn-ghost w-10 h-10 rounded-full inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                       <button
                         type="button"
                         onClick={() => removeCartItem(item.cartId)}
                         aria-label={`Remover ${item.itemName}`}
-                        className="w-9 h-9 rounded-full text-[var(--ink-muted)] hover:text-[#991B1B] hover:bg-[#FEE2E2] inline-flex items-center justify-center cursor-pointer transition-colors"
+                        className="px-2.5 min-h-[38px] rounded-lg text-xs font-semibold text-[var(--ink-muted)] hover:text-[#991B1B] hover:bg-[#FEE2E2] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remover</span>
                       </button>
                     </div>
                   </div>
@@ -1206,7 +1220,7 @@ export function PublicCatalog({
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
               <div className="sm:col-span-4">
                 <label className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">
-                  Data (DD/MM/AAAA)
+                  Dia da entrega
                 </label>
                 <PtBrDateField
                   name="deliveryDate"
@@ -1217,7 +1231,7 @@ export function PublicCatalog({
               </div>
               <div className="sm:col-span-3">
                 <label className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1">
-                  Horário (24h)
+                  Horário
                 </label>
                 <PtBrTimeField
                   name="deliveryTime"
@@ -1256,6 +1270,7 @@ export function PublicCatalog({
                   : deliveryDate.split("-").reverse().slice(0, 2).join("/")
               }
               compact
+              customerFriendly
             />
             {isDateFull && !testGuided && (
               <div className="rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] p-3 text-xs font-bold">

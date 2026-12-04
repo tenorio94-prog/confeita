@@ -2,10 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Loader2, Mail, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, Eye, EyeOff, Loader2, Mail, Sparkles } from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
 import { useAtelierSandbox } from "@/hooks/useAtelierSandbox";
-import { ATELIER_PALETTES, PALETTE_LIST } from "@/lib/atelier-sandbox";
+import {
+  ATELIER_PALETTES,
+  DEFAULT_ATELIER_NAME,
+  PALETTE_LIST,
+} from "@/lib/atelier-sandbox";
 import { formatBrPhoneInput } from "@/lib/format";
 import { APP_DOMAIN } from "@/lib/site";
 import { normalizeSlug } from "@/lib/slugs";
@@ -49,6 +53,9 @@ export function AuthScreen({
   const [error, setError] = useState<string | null>(initialError);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [registerStep, setRegisterStep] = useState<1 | 2>(1);
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
 
   // Register fields
   const [ownerName, setOwnerName] = useState("");
@@ -74,13 +81,16 @@ export function AuthScreen({
   const [showMagicLink, setShowMagicLink] = useState(false);
   const [magicSending, setMagicSending] = useState(false);
 
-  // Pre-fill from sandbox once hydrated
+  // Pre-fill from sandbox once hydrated (ONLY if user customized away from default example)
   useEffect(() => {
     if (!sandbox.hydrated) return;
     const timer = window.setTimeout(() => {
-      setAtelierName((prev) => prev || sandbox.atelierName || "");
-      if (!slugTouched) {
-        setSlug((prev) => prev || sandbox.slug || "");
+      const customName = sandbox.atelierName?.trim() || "";
+      if (customName && customName !== DEFAULT_ATELIER_NAME) {
+        setAtelierName((prev) => prev || customName);
+        if (!slugTouched) {
+          setSlug((prev) => prev || sandbox.slug || "");
+        }
       }
       if (sandbox.palette && ATELIER_PALETTES[sandbox.palette]) {
         setPrimaryColor(ATELIER_PALETTES[sandbox.palette].accent);
@@ -346,175 +356,255 @@ export function AuthScreen({
 
           {mode === "register" ? (
             <form onSubmit={handleRegister} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-                  Nome da sua confeitaria ou doceria
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={atelierName}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    setAtelierName(v);
-                    if (!slugTouched) setSlug(normalizeSlug(v));
-                  }}
-                  placeholder="Ex.: Doces da Marina"
-                  className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="block text-xs font-bold text-[var(--ink-soft)]">
-                    Link do seu cardápio
-                  </label>
-                  {slugStatus.checking ? (
-                    <span className="text-[11px] text-[var(--ink-muted)] inline-flex items-center gap-1">
-                      <Loader2 className="w-3 h-3 animate-spin" />
-                      Conferindo...
-                    </span>
-                  ) : slugStatus.available ? (
-                    <span className="text-[11px] font-bold text-[#1F5B40] inline-flex items-center gap-1">
-                      <Check className="w-3 h-3" />
-                      Disponível
-                    </span>
-                  ) : null}
-                </div>
-                <div className="flex items-center input-field rounded-xl overflow-hidden min-h-[44px]">
-                  <span className="px-3 text-xs font-bold text-[var(--ink-muted)] bg-[var(--surface-subtle)] py-3 border-r border-[var(--border-warm)] shrink-0">
-                    {APP_DOMAIN}/
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={slug}
-                    onChange={(e) => {
-                      setSlugTouched(true);
-                      setSlug(normalizeSlug(e.target.value));
-                    }}
-                    placeholder="doces-da-marina"
-                    className="bg-transparent px-3 py-2 min-h-[44px] text-sm w-full focus:outline-none font-medium"
+              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--ink-muted)] pb-1">
+                <span>
+                  {registerStep === 1
+                    ? "Passo 1 de 2 · Sua confeitaria"
+                    : "Passo 2 de 2 · Seu acesso"}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`h-1.5 w-6 rounded-full ${
+                      registerStep === 1 ? "bg-[var(--brand)]" : "bg-[#B6DEC9]"
+                    }`}
+                  />
+                  <span
+                    className={`h-1.5 w-6 rounded-full ${
+                      registerStep === 2 ? "bg-[var(--brand)]" : "bg-[var(--border-warm)]"
+                    }`}
                   />
                 </div>
-                {(shortSlugError || (slugStatus.reason && !slugStatus.available)) && (
-                  <p className="text-[11px] text-[var(--danger)] mt-1">
-                    {shortSlugError || slugStatus.reason}{" "}
-                    {!shortSlugError && slugStatus.suggestion && (
-                      <button
-                        type="button"
-                        onClick={() => {
+              </div>
+
+              {registerStep === 1 ? (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                      Nome da sua confeitaria ou doceria
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={atelierName}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setAtelierName(v);
+                        if (!slugTouched) setSlug(normalizeSlug(v));
+                      }}
+                      placeholder="Ex.: Doces da Marina"
+                      className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                        Seu nome
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={ownerName}
+                        onChange={(e) => setOwnerName(e.target.value)}
+                        placeholder="Ex.: Marina Oliveira"
+                        className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                        Seu WhatsApp
+                      </label>
+                      <input
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        required
+                        value={whatsapp}
+                        onChange={(e) => setWhatsapp(formatBrPhoneInput(e.target.value))}
+                        placeholder="(11) 99999-9999"
+                        className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <label className="block text-xs font-bold text-[var(--ink-soft)]">
+                        Link do seu cardápio
+                      </label>
+                      {slugStatus.checking ? (
+                        <span className="text-[11px] text-[var(--ink-muted)] inline-flex items-center gap-1">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          Conferindo...
+                        </span>
+                      ) : slugStatus.available ? (
+                        <span className="text-[11px] font-bold text-[#1F5B40] inline-flex items-center gap-1">
+                          <Check className="w-3 h-3" />
+                          Disponível
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="flex items-center input-field rounded-xl overflow-hidden min-h-[44px]">
+                      <span className="px-3 text-xs font-bold text-[var(--ink-muted)] bg-[var(--surface-subtle)] py-3 border-r border-[var(--border-warm)] shrink-0">
+                        {APP_DOMAIN}/
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        value={slug}
+                        onChange={(e) => {
                           setSlugTouched(true);
-                          setSlug(slugStatus.suggestion!);
+                          setSlug(normalizeSlug(e.target.value));
                         }}
-                        className="underline font-bold cursor-pointer text-[var(--brand)]"
-                      >
-                        Usar {slugStatus.suggestion}
-                      </button>
+                        placeholder="doces-da-marina"
+                        className="bg-transparent px-3 py-2 min-h-[44px] text-sm w-full focus:outline-none font-medium"
+                      />
+                    </div>
+                    {(shortSlugError || (slugStatus.reason && !slugStatus.available)) && (
+                      <p className="text-[11px] text-[var(--danger)] mt-1">
+                        {shortSlugError || slugStatus.reason}{" "}
+                        {!shortSlugError && slugStatus.suggestion && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSlugTouched(true);
+                              setSlug(slugStatus.suggestion!);
+                            }}
+                            className="underline font-bold cursor-pointer text-[var(--brand)]"
+                          >
+                            Usar {slugStatus.suggestion}
+                          </button>
+                        )}
+                      </p>
                     )}
-                  </p>
-                )}
-              </div>
+                  </div>
 
-              <div>
-                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1.5">
-                  Cor da vitrine
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {PALETTE_LIST.map((p) => {
-                    const active =
-                      primaryColor.toUpperCase() === p.accent.toUpperCase();
-                    return (
+                  <div>
+                    <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1.5">
+                      Cor do seu cardápio
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PALETTE_LIST.map((p) => {
+                        const active =
+                          primaryColor.toUpperCase() === p.accent.toUpperCase();
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => setPrimaryColor(p.accent)}
+                            className={`px-2.5 min-h-[34px] rounded-lg text-xs font-medium flex items-center gap-1.5 border cursor-pointer ${
+                              active
+                                ? "border-[var(--ink)] bg-[var(--surface-subtle)] font-bold"
+                                : "border-[var(--border-warm)] bg-[var(--surface)]"
+                            }`}
+                          >
+                            <span
+                              className="w-3 h-3 rounded-full shrink-0"
+                              style={{ backgroundColor: p.accent }}
+                            />
+                            <span>{p.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={slugStatus.available === false}
+                    onClick={() => {
+                      if (atelierName.trim().length < 2) {
+                        setError("Informe o nome da sua confeitaria.");
+                        return;
+                      }
+                      if (ownerName.trim().length < 2) {
+                        setError("Informe seu nome.");
+                        return;
+                      }
+                      if (whatsapp.replace(/\D/g, "").length < 10) {
+                        setError("Informe seu WhatsApp com DDD.");
+                        return;
+                      }
+                      if (cleanSlug.length < 3) {
+                        setError("Escolha um link com pelo menos 3 letras.");
+                        return;
+                      }
+                      setError(null);
+                      setRegisterStep(2);
+                    }}
+                    className="btn-brand w-full min-h-[48px] rounded-[10px] text-sm font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    Continuar →
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                      Seu e-mail
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={regEmail}
+                      onChange={(e) => setRegEmail(e.target.value)}
+                      placeholder="seuemail@gmail.com"
+                      className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                      Crie uma senha (mínimo 6 caracteres)
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showRegPassword ? "text" : "password"}
+                        required
+                        minLength={6}
+                        autoComplete="new-password"
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        placeholder="••••••"
+                        className="input-field w-full pl-3.5 pr-11 min-h-[44px] rounded-xl text-sm"
+                      />
                       <button
-                        key={p.id}
                         type="button"
-                        onClick={() => setPrimaryColor(p.accent)}
-                        className={`px-2.5 min-h-[34px] rounded-lg text-xs font-medium flex items-center gap-1.5 border cursor-pointer ${
-                          active
-                            ? "border-[var(--ink)] bg-[var(--surface-subtle)] font-bold"
-                            : "border-[var(--border-warm)] bg-[var(--surface)]"
-                        }`}
+                        onClick={() => setShowRegPassword((v) => !v)}
+                        aria-label={showRegPassword ? "Esconder senha" : "Mostrar senha"}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
                       >
-                        <span
-                          className="w-3 h-3 rounded-full shrink-0"
-                          style={{ backgroundColor: p.accent }}
-                        />
-                        <span>{p.name}</span>
+                        {showRegPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-                    Seu nome
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={ownerName}
-                    onChange={(e) => setOwnerName(e.target.value)}
-                    placeholder="Ex.: Marina Oliveira"
-                    className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-                    Seu WhatsApp
-                  </label>
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    required
-                    value={whatsapp}
-                    onChange={(e) => setWhatsapp(formatBrPhoneInput(e.target.value))}
-                    placeholder="(11) 99999-9999"
-                    className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-                  Seu e-mail
-                </label>
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={regEmail}
-                  onChange={(e) => setRegEmail(e.target.value)}
-                  placeholder="seuemail@gmail.com"
-                  className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-                  Crie uma senha (mínimo 6 caracteres)
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  placeholder="••••••"
-                  className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={submitting || slugStatus.available === false}
-                className="btn-brand w-full min-h-[48px] rounded-[10px] text-sm font-bold cursor-pointer disabled:opacity-60"
-              >
-                {submitting ? "Criando seu painel..." : "Garantir meu link grátis"}
-              </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError(null);
+                        setRegisterStep(1);
+                      }}
+                      className="btn-ghost px-4 min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer shrink-0"
+                    >
+                      ← Voltar
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="btn-brand flex-1 min-h-[48px] rounded-[10px] text-sm font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      {submitting ? "Criando seu painel..." : "Criar minha conta grátis"}
+                    </button>
+                  </div>
+                </>
+              )}
             </form>
           ) : (
             <form onSubmit={handleLogin} className="space-y-4">
@@ -534,18 +624,41 @@ export function AuthScreen({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
-                  Sua senha
-                </label>
-                <input
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="••••••"
-                  className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-sm"
-                />
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-bold text-[var(--ink-soft)]">
+                    Sua senha
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowMagicLink(true)}
+                    className="text-xs font-semibold text-[var(--brand)] hover:underline cursor-pointer"
+                  >
+                    Esqueci minha senha
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showLoginPassword ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="••••••"
+                    className="input-field w-full pl-3.5 pr-11 min-h-[44px] rounded-xl text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword((v) => !v)}
+                    aria-label={showLoginPassword ? "Esconder senha" : "Mostrar senha"}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+                  >
+                    {showLoginPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <button
@@ -563,7 +676,7 @@ export function AuthScreen({
                     onClick={() => setShowMagicLink(true)}
                     className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] underline cursor-pointer"
                   >
-                    Preferir entrar sem senha (receber link por e-mail)
+                    Esqueci minha senha (entrar por e-mail)
                   </button>
                 ) : (
                   <button

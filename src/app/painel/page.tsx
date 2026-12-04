@@ -41,7 +41,12 @@ export default async function PainelPage({
   const initialTab: BakerTab =
     rawTab && VALID_TABS.includes(rawTab) ? rawTab : "agenda";
 
-  const initialOrdersView = params.view === "list" ? "list" : "kanban";
+  const initialOrdersView =
+    params.view === "kanban"
+      ? "kanban"
+      : params.view === "list"
+      ? "list"
+      : undefined;
   const initialStatusFilter = params.status || "all";
   const rawFilter = params.filter as AgendaFilter | undefined;
   const initialAgendaFilter: AgendaFilter =
