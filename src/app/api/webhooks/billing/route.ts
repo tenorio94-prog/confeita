@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyBillingWebhookToken } from "@/lib/billing";
+import { TRIAL_DAYS } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import type { BillingCycle } from "@/lib/types";
 
@@ -131,13 +132,13 @@ export async function POST(request: Request) {
       eventType === "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED" ||
       eventType === "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CREATED";
 
-    if (isPaymentConfirmed || isAuthActivated) {
+    if (isPaymentConfirmed) {
       const periodDays = cycle === "yearly" ? 365 : 30;
       await prisma.tenant.update({
         where: { id: tenant.id },
         data: {
           plan: "pro",
-          planStatus: isPaymentConfirmed ? "active" : "trialing",
+          planStatus: "active",
           billingCycle: cycle,
           monthlyOrderLimit: null,
           billingProvider: "asaas",
@@ -146,7 +147,24 @@ export async function POST(request: Request) {
           currentPeriodEnd: new Date(Date.now() + periodDays * 86400 * 1000),
         },
       });
+    } else if (isAuthActivated) {
+      await prisma.tenant.update({
+        where: { id: tenant.id },
+        data: {
+          plan: "pro",
+          planStatus: "trialing",
+          billingCycle: cycle,
+          monthlyOrderLimit: null,
+          billingProvider: "asaas",
+          ...(custId ? { billingCustomerId: custId } : {}),
+          ...(subId ? { billingSubscriptionId: subId } : {}),
+          trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 86400 * 1000),
+          currentPeriodEnd: null,
+        },
+      });
+    }
 
+    if (isPaymentConfirmed || isAuthActivated) {
       try {
         await prisma.analyticsEvent.create({
           data: {

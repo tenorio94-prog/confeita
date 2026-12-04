@@ -169,30 +169,36 @@ export async function GET(request: Request) {
         ? profile.picture
         : "";
 
-    const tenant = await prisma.tenant.create({
-      data: {
-        name: bakeryName,
-        slug: uniqueSlug,
-        bio: "Doces e bolos artesanais feitos sob encomenda com carinho.",
-        whatsapp: "",
-        pixKey: "",
-        primaryColor: savedState.color || "#8E2A45",
-        dailyOrderLimit: savedState.dailyLimit || 5,
-        avatarUrl,
-        isDemo: false,
-      },
-    });
+    const tenantId = `ten_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
+    const userId = `usr_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
 
-    const user = await prisma.user.create({
-      data: {
-        tenantId: tenant.id,
-        name: ownerName,
-        email,
-        passwordHash: null,
-        emailVerified: new Date(),
-        role: "OWNER",
-      },
-    });
+    const [tenant, user] = await prisma.$transaction([
+      prisma.tenant.create({
+        data: {
+          id: tenantId,
+          name: bakeryName,
+          slug: uniqueSlug,
+          bio: "Doces e bolos artesanais feitos sob encomenda com carinho.",
+          whatsapp: "",
+          pixKey: "",
+          primaryColor: savedState.color || "#8E2A45",
+          dailyOrderLimit: savedState.dailyLimit || 5,
+          avatarUrl,
+          isDemo: false,
+        },
+      }),
+      prisma.user.create({
+        data: {
+          id: userId,
+          tenantId,
+          name: ownerName,
+          email,
+          passwordHash: null,
+          emailVerified: new Date(),
+          role: "OWNER",
+        },
+      }),
+    ]);
 
     await createStarterMenuForTenant(tenant.id);
 

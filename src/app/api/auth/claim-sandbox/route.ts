@@ -7,6 +7,7 @@ import {
   isRequestSecure,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { validateSlugFormat } from "@/lib/slugs";
 import { createStarterMenuForTenant } from "@/lib/starter-menu";
 import { serializeTenant } from "@/lib/tenant";
@@ -30,6 +31,18 @@ const claimSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const rl = await checkRateLimit(request, {
+      scope: "auth_signup",
+      limit: 5,
+      windowSec: 3600,
+    });
+    if (!rl.allowed) {
+      return rateLimitResponse(
+        rl.retryAfterSec,
+        "Muitos cadastros realizados recentemente. Aguarde um pouco e tente novamente."
+      );
+    }
+
     const body = await request.json();
     const parsed = claimSchema.safeParse(body);
     if (!parsed.success) {
@@ -80,32 +93,37 @@ export async function POST(request: Request) {
     }
 
     const passwordHash = await hashPassword(d.password);
+    const tenantId = `ten_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
+    const userId = `usr_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
 
-    const tenant = await prisma.tenant.create({
-      data: {
-        name: d.atelierName,
-        slug: slugCheck.slug,
-        bio: "Doces e bolos artesanais feitos sob encomenda com carinho.",
-        whatsapp: d.whatsapp,
-        pixKey: d.pixKey && d.pixKey.length >= 3 ? d.pixKey : email,
-        primaryColor: d.primaryColor,
-        dailyOrderLimit: d.dailyOrderLimit,
-        minLeadHours: 48,
-        deliveryFee: 18,
-        nextOrderSeq: 1001,
-        isDemo: false,
-      },
-    });
-
-    const user = await prisma.user.create({
-      data: {
-        tenantId: tenant.id,
-        name: d.ownerName,
-        email,
-        passwordHash,
-        role: "OWNER",
-      },
-    });
+    const [tenant, user] = await prisma.$transaction([
+      prisma.tenant.create({
+        data: {
+          id: tenantId,
+          name: d.atelierName,
+          slug: slugCheck.slug,
+          bio: "Doces e bolos artesanais feitos sob encomenda com carinho.",
+          whatsapp: d.whatsapp,
+          pixKey: d.pixKey && d.pixKey.length >= 3 ? d.pixKey : email,
+          primaryColor: d.primaryColor,
+          dailyOrderLimit: d.dailyOrderLimit,
+          minLeadHours: 48,
+          deliveryFee: 18,
+          nextOrderSeq: 1001,
+          isDemo: false,
+        },
+      }),
+      prisma.user.create({
+        data: {
+          id: userId,
+          tenantId,
+          name: d.ownerName,
+          email,
+          passwordHash,
+          role: "OWNER",
+        },
+      }),
+    ]);
 
     if (d.includeStarterMenu) {
       await createStarterMenuForTenant(tenant.id);

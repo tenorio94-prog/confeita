@@ -109,42 +109,43 @@ export async function POST(request: Request) {
       data: { nextOrderSeq: { increment: 1 } },
     });
     const code = `#CF-${updatedTenant.nextOrderSeq - 1}`;
+    const orderId = `ord_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
 
-    const createdBase = await prisma.order.create({
-      data: {
-        tenantId: tenant.id,
-        customerId: customer.id,
-        code,
-        status: data.depositPaid > 0 ? "confirmado" : "orcamento",
-        deliveryDate: data.deliveryDate,
-        deliveryTime: data.deliveryTime,
-        deliveryType: data.deliveryType,
-        address:
-          data.deliveryType === "entrega"
-            ? data.address || customer.address || "Endereço a confirmar"
-            : "Retirada no local",
-        totalAmount: data.totalAmount,
-        depositPaid: Math.min(data.totalAmount, data.depositPaid),
-        notes: data.notes,
-        source: data.source,
-      },
-    });
-
-    const createdItems = [];
-    for (const it of data.items) {
-      const item = await prisma.orderItem.create({
+    const [createdBase, ...createdItems] = await prisma.$transaction([
+      prisma.order.create({
         data: {
-          orderId: createdBase.id,
-          productId: it.productId ?? null,
-          itemName: it.itemName,
-          sizeLabel: it.sizeLabel,
-          quantity: it.quantity,
-          unitPrice: it.unitPrice,
-          customizationJson: JSON.stringify(it.customization ?? {}),
+          id: orderId,
+          tenantId: tenant.id,
+          customerId: customer.id,
+          code,
+          status: data.depositPaid > 0 ? "confirmado" : "orcamento",
+          deliveryDate: data.deliveryDate,
+          deliveryTime: data.deliveryTime,
+          deliveryType: data.deliveryType,
+          address:
+            data.deliveryType === "entrega"
+              ? data.address || customer.address || "Endereço a confirmar"
+              : "Retirada no local",
+          totalAmount: data.totalAmount,
+          depositPaid: Math.min(data.totalAmount, data.depositPaid),
+          notes: data.notes,
+          source: data.source,
         },
-      });
-      createdItems.push(item);
-    }
+      }),
+      ...data.items.map((it) =>
+        prisma.orderItem.create({
+          data: {
+            orderId,
+            productId: it.productId ?? null,
+            itemName: it.itemName,
+            sizeLabel: it.sizeLabel,
+            quantity: it.quantity,
+            unitPrice: it.unitPrice,
+            customizationJson: JSON.stringify(it.customization ?? {}),
+          },
+        })
+      ),
+    ]);
 
     const created = { ...createdBase, items: createdItems };
 

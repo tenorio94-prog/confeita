@@ -24,6 +24,15 @@ export function isEmailConfigured(): boolean {
   return Boolean(getEmailConfig().apiKey);
 }
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export async function sendMagicLinkEmail(params: {
   to: string;
   magicUrl: string;
@@ -34,7 +43,8 @@ export async function sendMagicLinkEmail(params: {
     return { ok: false, error: "RESEND_API_KEY não configurada." };
   }
 
-  const atelier = params.atelierName?.trim() || "sua confeitaria";
+  const atelier = escapeHtml(params.atelierName?.trim() || "sua confeitaria");
+  const safeUrl = escapeHtml(params.magicUrl);
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#FAF6F0; padding:32px 16px; color:#1A1816;">
       <div style="max-width:480px; margin:0 auto; background:#FFFFFF; border:1px solid #E8E0D5; border-radius:16px; padding:28px;">
@@ -43,11 +53,11 @@ export async function sendMagicLinkEmail(params: {
         <p style="font-size:14px; line-height:1.55; color:#5C554E; margin:0 0 20px;">
           Clique no botão abaixo para acessar sua agenda, encomendas e catálogo online com segurança. O link expira em 15 minutos.
         </p>
-        <a href="${params.magicUrl}" style="display:inline-block; background:#8C3B2B; color:#FAF6F0; text-decoration:none; font-weight:700; font-size:14px; padding:12px 22px; border-radius:10px;">
+        <a href="${safeUrl}" style="display:inline-block; background:#8C3B2B; color:#FAF6F0; text-decoration:none; font-weight:700; font-size:14px; padding:12px 22px; border-radius:10px;">
           Entrar no meu painel
         </a>
         <p style="font-size:12px; color:#8C8278; margin:20px 0 0; word-break:break-all;">
-          Se preferir, copie este link: ${params.magicUrl}
+          Se preferir, copie este link: ${safeUrl}
         </p>
       </div>
     </div>

@@ -59,6 +59,13 @@ export async function PATCH(
     }
 
     const { sizes, ...rest } = parsed.data;
+    const effectiveBasePrice = rest.basePrice ?? existing.basePrice;
+    if (sizes && sizes.some((s) => effectiveBasePrice + s.delta <= 0)) {
+      return NextResponse.json(
+        { error: "O preço final de cada tamanho deve ser maior que zero." },
+        { status: 400 }
+      );
+    }
     const updated = await prisma.product.update({
       where: { id: existing.id },
       data: {

@@ -31,6 +31,10 @@ function getR2Bucket(): R2BucketLike | null {
   return workerEnv?.MEDIA_BUCKET ?? null;
 }
 
+export function isR2Configured(): boolean {
+  return Boolean(getR2Bucket());
+}
+
 export function detectImageMimeFromBytes(
   bytes: Uint8Array
 ): { contentType: "image/webp" | "image/jpeg" | "image/png"; extension: "webp" | "jpg" | "png" } | null {

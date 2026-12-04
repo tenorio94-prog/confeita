@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const clientErrorSchema = z.object({
   message: z.string().min(1).max(1000),
@@ -26,6 +27,15 @@ function parseSentryDsn(dsn: string): { endpoint: string; key: string } | null {
 
 export async function POST(request: Request) {
   try {
+    const rl = await checkRateLimit(request, {
+      scope: "client_error",
+      limit: 20,
+      windowSec: 300,
+    });
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.retryAfterSec, "Muitos logs de erro em sequência.");
+    }
+
     const body = await request.json();
     const parsed = clientErrorSchema.safeParse(body);
     if (!parsed.success) {

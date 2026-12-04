@@ -155,9 +155,14 @@ export function computeTenantBillingSummary(
     (rawPlan === "pro" || rawPlan === "founding") &&
     (rawStatus === "active" || rawStatus === "trialing");
 
-  if (isPaidActive && rawStatus === "trialing" && trialIso && !periodIso) {
+  if (isPaidActive && rawStatus === "trialing" && trialIso) {
     const trialEndMs = new Date(trialIso).getTime();
     if (now.getTime() > trialEndMs + 24 * 60 * 60 * 1000) {
+      isPaidActive = false;
+    }
+  } else if (isPaidActive && rawStatus === "active" && periodIso) {
+    const periodEndMs = new Date(periodIso).getTime();
+    if (now.getTime() > periodEndMs + 3 * 24 * 60 * 60 * 1000) {
       isPaidActive = false;
     }
   }

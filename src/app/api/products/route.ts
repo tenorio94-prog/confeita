@@ -5,14 +5,22 @@ import { prisma } from "@/lib/prisma";
 import { serializeProduct } from "@/lib/tenant";
 
 const createProductSchema = z.object({
-  name: z.string().min(2),
-  category: z.string().min(2),
+  name: z.string().trim().min(2),
+  category: z.string().trim().min(2),
   description: z.string().optional().default(""),
-  imageUrl: z.string().optional().default("/images/bolo-artesanal.jpg"),
+  imageUrl: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val.startsWith("/") || val.startsWith("https://"),
+      "URL de imagem inválida."
+    )
+    .optional()
+    .default("/images/bolo-artesanal.jpg"),
   basePrice: z.number().positive(),
   customizable: z.boolean().optional().default(true),
   sizes: z
-    .array(z.object({ label: z.string().min(1), delta: z.number() }))
+    .array(z.object({ label: z.string().trim().min(1), delta: z.number() }))
     .optional(),
 });
 
@@ -53,6 +61,12 @@ export async function POST(request: Request) {
     }
     const tenant = session.tenant;
     const d = parsed.data;
+    if (d.sizes && d.sizes.some((s) => d.basePrice + s.delta <= 0)) {
+      return NextResponse.json(
+        { error: "O preço final de cada tamanho deve ser maior que zero." },
+        { status: 400 }
+      );
+    }
     const count = await prisma.product.count({ where: { tenantId: tenant.id } });
 
     const created = await prisma.product.create({

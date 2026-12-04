@@ -7,10 +7,9 @@ import {
   isPaletteKey,
   type PaletteKey,
 } from "@/lib/atelier-sandbox";
-import { buildCatalogCheckoutMessage, cleanPhone, todayISO } from "@/lib/format";
+import { todayISO } from "@/lib/format";
 import { getSessionFromServerCookies } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { getPublicCatalogDataOrDemo, serializeOrder } from "@/lib/tenant";
+import { getPublicCatalogDataOrDemo } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
@@ -160,51 +159,6 @@ export default async function PublicCatalogPage({
     primaryColor: resolvedPrimaryColor,
   };
 
-  let initialConfirmation: {
-    orderCode: string;
-    orderId: string;
-    whatsappMessage: string;
-    whatsappUrl: string;
-  } | null = null;
-
-  if (query.confirmed) {
-    const confirmedOrder = await prisma.order.findFirst({
-      where: { id: query.confirmed, tenantId: data.tenant.id },
-      include: { items: true, customer: true },
-    });
-    if (confirmedOrder) {
-      const dto = serializeOrder(confirmedOrder);
-      const msg = buildCatalogCheckoutMessage({
-        tenant: resolvedTenant,
-        customerName: confirmedOrder.customer.name,
-        phone: confirmedOrder.customer.phone,
-        deliveryDate: dto.deliveryDate,
-        deliveryTime: dto.deliveryTime,
-        deliveryType: dto.deliveryType,
-        address: dto.address,
-        notes: dto.notes,
-        items: dto.items.map((i) => ({
-          productId: i.productId || "",
-          itemName: i.itemName,
-          sizeLabel: i.sizeLabel,
-          quantity: i.quantity,
-          unitPrice: i.unitPrice,
-          customization: i.customization,
-        })),
-        total: dto.totalAmount,
-        orderCode: dto.code,
-      });
-      initialConfirmation = {
-        orderCode: dto.code,
-        orderId: dto.id,
-        whatsappMessage: msg,
-        whatsappUrl: `https://wa.me/${cleanPhone(
-          resolvedTenant.whatsapp
-        )}?text=${encodeURIComponent(msg)}`,
-      };
-    }
-  }
-
   return (
     <PublicCatalog
       tenant={resolvedTenant}
@@ -213,7 +167,7 @@ export default async function PublicCatalogPage({
       initialToday={todayISO()}
       initialCategory={query.cat || "Todos"}
       initialProductId={query.product || null}
-      initialConfirmation={initialConfirmation}
+      initialConfirmation={null}
       initialNotice={query.notice || null}
       initialTestMode={query.teste === "1"}
       dbTenantSlug={data.dbTenantSlug}

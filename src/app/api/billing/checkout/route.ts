@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSession } from "@/lib/auth";
 import { createBillingCheckoutSession } from "@/lib/billing";
 import { prisma } from "@/lib/prisma";
-import { APP_URL } from "@/lib/site";
+import { APP_URL, IS_PRODUCTION } from "@/lib/site";
 
 const checkoutSchema = z.object({
   cycle: z.enum(["monthly", "yearly"]).default("yearly"),
@@ -30,7 +30,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const origin = new URL(request.url).origin || APP_URL;
+    const origin = IS_PRODUCTION
+      ? APP_URL
+      : new URL(request.url).origin || APP_URL;
     const result = await createBillingCheckoutSession({
       tenant: session.tenant,
       user: session.user,

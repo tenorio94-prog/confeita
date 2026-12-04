@@ -25,7 +25,7 @@
     "react-dom": "^19.3.1",
     "tsx": "^4.23.15",
     "zod": "^4.6.7",
-    "@vinext/cloudflare": "latest"
+    "@vinext/cloudflare": "^1.5.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1",
@@ -45,7 +45,7 @@
     "vinext": "^1.4.7",
     "vite": "^8.4.0",
     "wrangler": "^4.169.0",
-    "@tailwindcss/postcss": "latest"
+    "@tailwindcss/postcss": "^4.3.5"
   },
   "allowScripts": {
     "@prisma/engines@6.19.3": true,

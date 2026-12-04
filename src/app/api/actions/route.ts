@@ -1,8 +1,9 @@
 import { requireSession } from "@/lib/auth";
 import { isBillingGatewayConfigured } from "@/lib/billing";
+import { findCustomerByPhone } from "@/lib/customer-lookup";
 import { getTenantBillingStateFromDb } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
-import { cleanPhone, formatBRL, getStatusMeta } from "@/lib/format";
+import { formatBRL, getStatusMeta } from "@/lib/format";
 import { validateSlugFormat } from "@/lib/slugs";
 import type { OrderStatus } from "@/lib/types";
 
@@ -41,13 +42,8 @@ export async function POST(request: Request) {
     const intent = getStr(fd, "intent");
     const returnTo = getStr(fd, "returnTo", "/painel");
 
-    // -----------------------------------------------------------------------
-    // 8) PUBLIC CATALOG DIRECT ORDER (Works even with JS disabled!)
-    // -----------------------------------------------------------------------
-    // Note: handled first below or via session guard for all baker intents.
-    const bakerSession =
-      intent === "catalog_direct_order" ? null : await requireSession(request);
-    if (intent !== "catalog_direct_order" && !bakerSession) {
+    const bakerSession = await requireSession(request);
+    if (!bakerSession) {
       return safeRelativeRedirect(
         returnTo,
         "/painel",
@@ -114,12 +110,23 @@ export async function POST(request: Request) {
     // 2) DELETE ORDER
     // -----------------------------------------------------------------------
     if (intent === "delete_order") {
-      const tenant = bakerSession!.tenant;
+      const tenant = bakerSession.tenant;
       const orderId = getStr(fd, "orderId");
       const existing = await prisma.order.findFirst({
         where: { id: orderId, tenantId: tenant.id },
       });
       if (existing) {
+        const billing = await getTenantBillingStateFromDb(
+          tenant,
+          isBillingGatewayConfigured()
+        );
+        if (billing.lockedOrderIds.includes(existing.id) && !tenant.isDemo) {
+          return safeRelativeRedirect(
+            "/painel?modal=upgrade",
+            "/painel?modal=upgrade",
+            "Ative 7 dias grátis para desbloquear este pedido."
+          );
+        }
         await prisma.orderItem.deleteMany({ where: { orderId: existing.id } });
         await prisma.order.delete({ where: { id: existing.id } });
       }
@@ -165,20 +172,12 @@ export async function POST(request: Request) {
         customerMode !== "new" && customerId
           ? await prisma.customer.findFirst({
               where: { id: customerId, tenantId: tenant.id },
+              select: { id: true, name: true, phone: true, address: true },
             })
           : null;
 
       if (!customer && newCustomerName && newCustomerPhone) {
-        const normalizedPhone = cleanPhone(newCustomerPhone);
-        const existingCustomers = await prisma.customer.findMany({
-          where: { tenantId: tenant.id },
-        });
-        customer =
-          existingCustomers.find(
-            (c) =>
-              (normalizedPhone && cleanPhone(c.phone) === normalizedPhone) ||
-              c.name.toLowerCase() === newCustomerName.toLowerCase()
-          ) || null;
+        customer = await findCustomerByPhone(tenant.id, newCustomerPhone);
 
         if (!customer) {
           customer = await prisma.customer.create({
@@ -189,6 +188,7 @@ export async function POST(request: Request) {
               tagsJson: JSON.stringify([]),
               notes: "",
             },
+            select: { id: true, name: true, phone: true, address: true },
           });
         }
       }
@@ -202,40 +202,43 @@ export async function POST(request: Request) {
         data: { nextOrderSeq: { increment: 1 } },
       });
       const code = `#CF-${updatedTenant.nextOrderSeq - 1}`;
+      const orderId = `ord_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
 
-      const created = await prisma.order.create({
-        data: {
-          tenantId: tenant.id,
-          customerId: customer.id,
-          code,
-          status: depositPaid > 0 ? "confirmado" : "orcamento",
-          deliveryDate,
-          deliveryTime,
-          deliveryType,
-          address:
-            deliveryType === "entrega"
-              ? customer.address || "Endereço a confirmar"
-              : "Retirada no local",
-          totalAmount,
-          depositPaid,
-          notes,
-          source: "painel",
-        },
-      });
-
-      await prisma.orderItem.create({
-        data: {
-          orderId: created.id,
-          productId: product.id,
-          itemName: product.name,
-          sizeLabel,
-          quantity: 1,
-          unitPrice: totalAmount,
-          customizationJson: JSON.stringify(
-            product.customizable ? { massa, recheio, tema: notes } : { tema: notes }
-          ),
-        },
-      });
+      const [created] = await prisma.$transaction([
+        prisma.order.create({
+          data: {
+            id: orderId,
+            tenantId: tenant.id,
+            customerId: customer.id,
+            code,
+            status: depositPaid > 0 ? "confirmado" : "orcamento",
+            deliveryDate,
+            deliveryTime,
+            deliveryType,
+            address:
+              deliveryType === "entrega"
+                ? customer.address || "Endereço a confirmar"
+                : "Retirada no local",
+            totalAmount,
+            depositPaid,
+            notes,
+            source: "painel",
+          },
+        }),
+        prisma.orderItem.create({
+          data: {
+            orderId,
+            productId: product.id,
+            itemName: product.name,
+            sizeLabel,
+            quantity: 1,
+            unitPrice: totalAmount,
+            customizationJson: JSON.stringify(
+              product.customizable ? { massa, recheio, tema: notes } : { tema: notes }
+            ),
+          },
+        }),
+      ]);
 
       return safeRelativeRedirect(
         returnTo,
@@ -340,15 +343,15 @@ export async function POST(request: Request) {
       const category = getStr(fd, "category", "Bolos Decorados");
       const description = getStr(fd, "description");
       const imageUrl = getStr(fd, "imageUrl", "/images/bolo-artesanal.jpg");
-      const basePrice = Math.max(1, getNum(fd, "basePrice", 80));
+      const basePrice = getNum(fd, "basePrice", 80);
       const sizeLabel = getStr(fd, "sizeLabel", "Padrão");
       const customizable = getStr(fd, "customizable") === "on";
 
-      if (!name) {
+      if (!name || basePrice <= 0) {
         return safeRelativeRedirect(
           "/painel?tab=menu",
           "/painel?tab=menu",
-          "Informe o nome do produto."
+          "Informe um nome e preço válido para o produto."
         );
       }
 
@@ -466,121 +469,6 @@ export async function POST(request: Request) {
         returnTo,
         "/painel?tab=menu",
         "Configurações da confeitaria salvas!"
-      );
-    }
-
-    // -----------------------------------------------------------------------
-    // 8) PUBLIC CATALOG DIRECT ORDER (Works even with JS disabled!)
-    // -----------------------------------------------------------------------
-    if (intent === "catalog_direct_order") {
-      const slug = getStr(fd, "slug");
-      const tenant = await prisma.tenant.findUnique({ where: { slug } });
-      if (!tenant) {
-        return safeRelativeRedirect("/", "/");
-      }
-
-      const productId = getStr(fd, "productId");
-      const product = await prisma.product.findFirst({
-        where: { id: productId, tenantId: tenant.id },
-      });
-      if (!product) {
-        return safeRelativeRedirect(`/${slug}`, `/${slug}`);
-      }
-
-      const sizeIdx = Math.max(0, Math.round(getNum(fd, "sizeIdx", 0)));
-      let sizes: { label: string; delta: number }[] = [{ label: "Padrão", delta: 0 }];
-      try {
-        sizes = JSON.parse(product.sizesJson);
-      } catch {}
-      const chosenSize = sizes[sizeIdx] || sizes[0] || { label: "Padrão", delta: 0 };
-
-      const qty = Math.max(1, Math.min(20, Math.round(getNum(fd, "qty", 1))));
-      const unitPrice = product.basePrice + chosenSize.delta;
-      const massa = getStr(fd, "massa");
-      const recheio = getStr(fd, "recheio");
-      const tema = getStr(fd, "tema");
-      const customerName = getStr(fd, "customerName");
-      const phone = getStr(fd, "phone");
-      const deliveryDate = getStr(fd, "deliveryDate");
-      const deliveryTime = getStr(fd, "deliveryTime", "15:00");
-      const deliveryType = getStr(fd, "deliveryType", "retirada") === "entrega" ? "entrega" : "retirada";
-      const address = getStr(fd, "address");
-
-      if (!customerName || !phone || !deliveryDate) {
-        return safeRelativeRedirect(
-          `/${slug}?product=${product.id}`,
-          `/${slug}`,
-          "Preencha nome, WhatsApp e data desejada."
-        );
-      }
-
-      const total = unitPrice * qty + (deliveryType === "entrega" ? tenant.deliveryFee : 0);
-
-      const normalizedPhone = cleanPhone(phone);
-      const existingCustomers = await prisma.customer.findMany({
-        where: { tenantId: tenant.id },
-      });
-      let customer = existingCustomers.find(
-        (c) =>
-          cleanPhone(c.phone) === normalizedPhone ||
-          c.name.toLowerCase() === customerName.toLowerCase()
-      );
-      if (!customer) {
-        customer = await prisma.customer.create({
-          data: {
-            tenantId: tenant.id,
-            name: customerName,
-            phone,
-            address: deliveryType === "entrega" ? address : "",
-            tagsJson: JSON.stringify(["Via Catálogo"]),
-            notes: "Cadastrado automaticamente pelo Catálogo Online.",
-          },
-        });
-      }
-
-      const updatedTenant = await prisma.tenant.update({
-        where: { id: tenant.id },
-        data: { nextOrderSeq: { increment: 1 } },
-      });
-      const code = `#CF-${updatedTenant.nextOrderSeq - 1}`;
-
-      const createdOrder = await prisma.order.create({
-        data: {
-          tenantId: tenant.id,
-          customerId: customer.id,
-          code,
-          status: "orcamento",
-          deliveryDate,
-          deliveryTime,
-          deliveryType,
-          address:
-            deliveryType === "entrega"
-              ? address || "Endereço a combinar"
-              : "Retirada no local",
-          totalAmount: total,
-          depositPaid: 0,
-          notes: tema || "Pedido enviado pelo Catálogo Online.",
-          source: "catalogo",
-        },
-      });
-
-      await prisma.orderItem.create({
-        data: {
-          orderId: createdOrder.id,
-          productId: product.id,
-          itemName: product.name,
-          sizeLabel: chosenSize.label,
-          quantity: qty,
-          unitPrice,
-          customizationJson: JSON.stringify(
-            product.customizable ? { massa, recheio, tema } : { tema }
-          ),
-        },
-      });
-
-      return safeRelativeRedirect(
-        `/${slug}?confirmed=${createdOrder.id}`,
-        `/${slug}`
       );
     }
 

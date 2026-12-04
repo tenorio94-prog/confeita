@@ -1,21 +1,55 @@
 import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/auth";
+import { isBillingGatewayConfigured } from "@/lib/billing";
 import {
   detectImageMimeFromBytes,
+  isR2Configured,
   MAX_D1_MEDIA_BYTES,
   saveMediaObject,
 } from "@/lib/media-storage";
+import { getTenantBillingStateFromDb } from "@/lib/plans";
+import { prisma } from "@/lib/prisma";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
 
 export async function POST(request: Request) {
   try {
+    const rl = await checkRateLimit(request, {
+      scope: "upload",
+      limit: 30,
+      windowSec: 900,
+    });
+    if (!rl.allowed) {
+      return rateLimitResponse(
+        rl.retryAfterSec,
+        "Muitos envios de foto seguidos. Aguarde alguns minutos."
+      );
+    }
+
     const session = await requireSession(request);
     if (!session) {
       return NextResponse.json(
         { error: "Crie sua conta grátis para enviar fotos.", requiresAuth: true },
         { status: 401 }
       );
+    }
+
+    if (!isR2Configured()) {
+      const billing = await getTenantBillingStateFromDb(
+        session.tenant,
+        isBillingGatewayConfigured()
+      );
+      const maxAssets = billing.isUnlimited ? 150 : 30;
+      const currentAssets = await prisma.mediaAsset.count({
+        where: { tenantId: session.tenant.id },
+      });
+      if (currentAssets >= maxAssets) {
+        return NextResponse.json(
+          { error: `Você atingiu o limite de ${maxAssets} fotos no seu plano atual.` },
+          { status: 403 }
+        );
+      }
     }
 
     const formData = await request.formData();

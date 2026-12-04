@@ -7,6 +7,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { serializeTenant } from "@/lib/tenant";
 
 const loginSchema = z.object({
@@ -16,6 +17,18 @@ const loginSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const rl = await checkRateLimit(request, {
+      scope: "auth_login",
+      limit: 10,
+      windowSec: 900,
+    });
+    if (!rl.allowed) {
+      return rateLimitResponse(
+        rl.retryAfterSec,
+        "Muitas tentativas de login. Aguarde alguns minutos antes de tentar novamente."
+      );
+    }
+
     const body = await request.json();
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {

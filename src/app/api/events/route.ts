@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 const ALLOWED_EVENTS = [
   "visitou_hero",
@@ -18,6 +19,15 @@ const eventSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const rl = await checkRateLimit(request, {
+      scope: "events",
+      limit: 60,
+      windowSec: 300,
+    });
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.retryAfterSec, "Limite de eventos atingido.");
+    }
+
     const body = await request.json().catch(() => null);
     const parsed = eventSchema.safeParse(body);
     if (!parsed.success) {
@@ -38,15 +48,6 @@ export async function POST(request: Request) {
     );
 
     try {
-      await prisma.$executeRawUnsafe(
-        `CREATE TABLE IF NOT EXISTS "AnalyticsEvent" (
-          "id" TEXT NOT NULL PRIMARY KEY,
-          "event" TEXT NOT NULL,
-          "slug" TEXT NOT NULL DEFAULT '',
-          "metaJson" TEXT NOT NULL DEFAULT '{}',
-          "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )`
-      );
       await prisma.analyticsEvent.create({
         data: {
           event,

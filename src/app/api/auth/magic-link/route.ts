@@ -3,7 +3,8 @@ import { z } from "zod";
 import { generateSecureToken, sha256Hex } from "@/lib/auth";
 import { isEmailConfigured, sendMagicLinkEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
-import { APP_URL } from "@/lib/site";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { APP_URL, IS_PRODUCTION } from "@/lib/site";
 
 const magicSchema = z.object({
   email: z.string().trim().email("Informe um e-mail válido."),
@@ -11,6 +12,18 @@ const magicSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const rl = await checkRateLimit(request, {
+      scope: "auth_magic",
+      limit: 5,
+      windowSec: 900,
+    });
+    if (!rl.allowed) {
+      return rateLimitResponse(
+        rl.retryAfterSec,
+        "Muitos pedidos de link por e-mail. Aguarde alguns minutos."
+      );
+    }
+
     const body = await request.json();
     const parsed = magicSchema.safeParse(body);
     if (!parsed.success) {
@@ -57,7 +70,9 @@ export async function POST(request: Request) {
       },
     });
 
-    const origin = new URL(request.url).origin || APP_URL;
+    const origin = IS_PRODUCTION
+      ? APP_URL
+      : new URL(request.url).origin || APP_URL;
     const magicUrl = `${origin}/api/auth/verify?token=${encodeURIComponent(rawToken)}`;
 
     const sent = await sendMagicLinkEmail({
