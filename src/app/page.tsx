@@ -52,7 +52,7 @@ export default async function LandingPage() {
             {session ? (
               <Link
                 href="/painel"
-                className="btn-brand px-3.5 sm:px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
+                className="btn-brand !shadow-none px-3.5 sm:px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
               >
                 Meu painel
               </Link>
@@ -66,7 +66,7 @@ export default async function LandingPage() {
                 </Link>
                 <Link
                   href="/entrar?mode=register"
-                  className="btn-brand px-3.5 sm:px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
+                  className="btn-brand !shadow-none px-3.5 sm:px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
                 >
                   Criar grátis
                 </Link>

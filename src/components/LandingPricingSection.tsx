@@ -117,42 +117,42 @@ export function LandingPricingSection() {
           </Link>
         </div>
 
-        {/* 3. Plano Profissional Anual (Protagonista) */}
-        <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-[#7A2E1C]/45 shadow-[0_16px_36px_-16px_rgba(110,45,28,0.2)] flex flex-col justify-between gap-6 relative">
+        {/* 3. Plano Profissional Anual (Protagonista em cacau profundo) */}
+        <div className="bg-[#241B18] text-[#FAF6F0] rounded-3xl p-6 sm:p-7 border border-[#7A2E1C]/30 shadow-[0_18px_40px_-16px_rgba(36,27,24,0.38)] flex flex-col justify-between gap-6 relative">
           <div className="space-y-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#2F5D46] text-white">
               <Sparkles className="w-3.5 h-3.5" />
               Mais vantajoso · Economize 60%
             </span>
-            <h3 className="font-display text-2xl font-bold text-[var(--ink)]">
+            <h3 className="font-display text-2xl font-bold text-white">
               Profissional Anual
             </h3>
             <div className="space-y-1">
-              <p className="text-xs text-[#6E564C] line-through tabular-nums">
+              <p className="text-xs text-[#D7C9BE] line-through tabular-nums">
                 De R$ 49,90/mês
               </p>
               <div className="flex items-baseline gap-1.5">
-                <span className="font-display text-4xl font-bold tabular-nums text-[var(--ink)]">
+                <span className="font-display text-4xl font-bold tabular-nums text-white">
                   R$ 19,90
                 </span>
-                <span className="text-sm font-semibold text-[#4A3B35]">
+                <span className="text-sm font-semibold text-[#E7DDD3]">
                   /mês
                 </span>
               </div>
-              <p className="text-xs font-semibold text-[#4A3B35] tabular-nums">
+              <p className="text-xs font-semibold text-[#D7C9BE] tabular-nums">
                 Cobrado anualmente: 12x de R$ 19,90 (R$ 238,80/ano)
               </p>
             </div>
 
-            <p className="text-sm font-semibold text-[#2F5D46]">
+            <p className="text-sm font-semibold text-[#9AE0BC]">
               Economize R$ 360 por ano — menos de R$ 0,70/dia.
             </p>
-            <p className="text-sm text-[#4A3B35] leading-relaxed">
+            <p className="text-sm text-[#E7DDD3] leading-relaxed">
               Pedidos ilimitados, fotos próprias no cardápio, alertas de alergia
               e histórico completo de clientes.
             </p>
-            <div className="rounded-xl bg-[#FBF3E0] border border-[#7A2E1C]/15 px-3.5 py-2.5 text-xs font-semibold text-[#2A1D19] flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#2F5D46] shrink-0 mt-0.5" />
+            <div className="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs font-semibold text-[#FAF6F0] flex items-start gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#9AE0BC] shrink-0 mt-0.5" />
               <span>
                 Você não paga nada hoje · 7 dias grátis com Pix Recorrente ou
                 cartão · Cancele em 1 mensagem no WhatsApp antes dos 7 dias.
