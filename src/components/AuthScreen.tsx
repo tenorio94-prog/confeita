@@ -251,7 +251,7 @@ export function AuthScreen({
           </Link>
           <Link
             href="/painel"
-            className="btn-ghost px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
+            className="btn-ghost px-3.5 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Voltar para a demonstração</span>
@@ -492,7 +492,7 @@ export function AuthScreen({
                             key={p.id}
                             type="button"
                             onClick={() => setPrimaryColor(p.accent)}
-                            className={`px-2.5 min-h-[34px] rounded-lg text-xs font-medium flex items-center gap-1.5 border cursor-pointer ${
+                            className={`px-2.5 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-medium flex items-center gap-1.5 border cursor-pointer ${
                               active
                                 ? "border-[var(--ink)] bg-[var(--surface-subtle)] font-bold"
                                 : "border-[var(--border-warm)] bg-[var(--surface)]"
@@ -532,7 +532,7 @@ export function AuthScreen({
                       setError(null);
                       setRegisterStep(2);
                     }}
-                    className="btn-brand w-full min-h-[48px] rounded-[10px] text-sm font-bold cursor-pointer disabled:opacity-60"
+                    className="btn-brand w-full min-h-[48px] rounded-xl text-sm font-bold cursor-pointer disabled:opacity-60"
                   >
                     Continuar →
                   </button>
@@ -567,13 +567,13 @@ export function AuthScreen({
                         value={regPassword}
                         onChange={(e) => setRegPassword(e.target.value)}
                         placeholder="••••••"
-                        className="input-field w-full pl-3.5 pr-11 min-h-[44px] rounded-xl text-sm"
+                        className="input-field w-full pl-3.5 pr-12 min-h-[44px] rounded-xl text-sm"
                       />
                       <button
                         type="button"
                         onClick={() => setShowRegPassword((v) => !v)}
                         aria-label={showRegPassword ? "Esconder senha" : "Mostrar senha"}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
                       >
                         {showRegPassword ? (
                           <EyeOff className="w-4 h-4" />
@@ -591,14 +591,14 @@ export function AuthScreen({
                         setError(null);
                         setRegisterStep(1);
                       }}
-                      className="btn-ghost px-4 min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer shrink-0"
+                      className="btn-ghost px-4 min-h-[48px] rounded-xl text-xs font-bold cursor-pointer shrink-0"
                     >
                       ← Voltar
                     </button>
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="btn-brand flex-1 min-h-[48px] rounded-[10px] text-sm font-bold cursor-pointer disabled:opacity-60"
+                      className="btn-brand flex-1 min-h-[48px] rounded-xl text-sm font-bold cursor-pointer disabled:opacity-60"
                     >
                       {submitting ? "Criando seu painel..." : "Criar minha conta grátis"}
                     </button>
@@ -644,13 +644,13 @@ export function AuthScreen({
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     placeholder="••••••"
-                    className="input-field w-full pl-3.5 pr-11 min-h-[44px] rounded-xl text-sm"
+                    className="input-field w-full pl-3.5 pr-12 min-h-[44px] rounded-xl text-sm"
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPassword((v) => !v)}
                     aria-label={showLoginPassword ? "Esconder senha" : "Mostrar senha"}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
                   >
                     {showLoginPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -664,26 +664,18 @@ export function AuthScreen({
               <button
                 type="submit"
                 disabled={submitting}
-                className="btn-brand w-full min-h-[48px] rounded-[10px] text-sm font-bold cursor-pointer disabled:opacity-60"
+                className="btn-brand w-full min-h-[48px] rounded-xl text-sm font-bold cursor-pointer disabled:opacity-60"
               >
                 {submitting ? "Entrando..." : "Entrar no meu painel"}
               </button>
 
-              <div className="pt-2 border-t border-[var(--border-warm)] text-center">
-                {!showMagicLink ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowMagicLink(true)}
-                    className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] underline cursor-pointer"
-                  >
-                    Esqueci minha senha (entrar por e-mail)
-                  </button>
-                ) : (
+              {showMagicLink && (
+                <div className="pt-2 border-t border-[var(--border-warm)] text-center">
                   <button
                     type="button"
                     disabled={magicSending}
                     onClick={handleMagicLink}
-                    className="btn-ghost w-full min-h-[42px] rounded-[10px] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="btn-ghost w-full min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Mail className="w-3.5 h-3.5" />
                     <span>
@@ -692,8 +684,8 @@ export function AuthScreen({
                         : "Enviar link de acesso por e-mail"}
                     </span>
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </form>
           )}
         </div>

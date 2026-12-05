@@ -5,7 +5,7 @@ export function HeroLanding() {
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
       {/* Esquerda: mensagem direta + CTA único que rola até o simulador */}
       <div className="lg:col-span-6 space-y-5">
-        <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#6E564C]">
+        <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[var(--ink-muted)]">
           Para quem vende bolos e doces pelo WhatsApp
         </p>
 
@@ -13,7 +13,7 @@ export function HeroLanding() {
           Chega de anotar encomenda no caderninho e se perder no WhatsApp.
         </h1>
 
-        <p className="text-base sm:text-lg text-[#4A3B35] leading-relaxed max-w-lg">
+        <p className="text-base sm:text-lg text-[var(--ink-soft)] leading-relaxed max-w-lg">
           Crie seu cardápio online grátis, receba pedidos completos com sabor e
           data e cobre os 50% do Pix em 1 toque.
         </p>
@@ -21,13 +21,13 @@ export function HeroLanding() {
         <div className="space-y-3 pt-1">
           <a
             href="#simulador"
-            className="group/cta btn-brand w-full sm:w-auto px-7 min-h-[48px] rounded-[12px] text-sm font-bold inline-flex items-center justify-center gap-2"
+            className="group/cta btn-brand w-full sm:w-auto px-5 sm:px-7 min-h-[48px] rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2"
           >
-            <span>Testar com o nome da minha confeitaria</span>
-            <ArrowRight className="w-4 h-4 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
+            <span>Testar com minha confeitaria</span>
+            <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
           </a>
 
-          <p className="text-xs font-medium text-[#4A3B35]">
+          <p className="text-xs font-medium text-[var(--ink-soft)]">
             Sem cadastro agora · Pronto em 30 segundos · Sua cliente não baixa
             nada
           </p>
@@ -45,30 +45,30 @@ export function HeroLanding() {
         </div>
 
         {/* Micro-card 1 (topo esquerdo, saindo parcialmente pela borda superior) */}
-        <div className="absolute -top-5 left-3 sm:-top-6 sm:left-6 z-10 max-w-[calc(100%-24px)] bg-white border border-[#7A2E1C]/12 shadow-[0_14px_30px_-14px_rgba(110,45,28,0.22)] rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5">
-          <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#E6F3EC] text-[#2F5D46] inline-flex items-center justify-center shrink-0">
-            <Check className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />
+        <div className="absolute -top-4 left-2.5 sm:-top-6 sm:left-6 z-10 max-w-[calc(100%-20px)] bg-white border border-[#7A2E1C]/12 shadow-[0_14px_30px_-14px_rgba(110,45,28,0.22)] rounded-2xl px-3 py-2 sm:px-5 sm:py-3.5 flex items-center gap-2.5 sm:gap-3.5">
+          <span className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-[#E6F3EC] text-[#2F5D46] inline-flex items-center justify-center shrink-0">
+            <Check className="w-4 h-4 sm:w-6 sm:h-6 stroke-[2.5]" />
           </span>
           <div className="space-y-0.5 leading-tight">
-            <p className="text-[13px] sm:text-sm font-bold text-[#1A1816]">
+            <p className="text-xs sm:text-sm font-bold text-[#1A1816]">
               Sinal de 50% pago
             </p>
-            <p className="text-xs sm:text-[13px] font-semibold text-[#2F5D46] tabular-nums">
+            <p className="text-[11px] sm:text-[13px] font-semibold text-[#2F5D46] tabular-nums">
               R$ 148,00 no Pix
             </p>
           </div>
         </div>
 
         {/* Micro-card 2 (base direita, saindo parcialmente pela borda inferior) */}
-        <div className="absolute -bottom-5 right-3 sm:-bottom-6 sm:right-6 z-10 max-w-[calc(100%-24px)] bg-white border border-[#7A2E1C]/12 shadow-[0_14px_30px_-14px_rgba(110,45,28,0.22)] rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5">
-          <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#FBEAE8] text-[#991B1B] inline-flex items-center justify-center shrink-0">
-            <Calendar className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
+        <div className="absolute -bottom-4 right-2.5 sm:-bottom-6 sm:right-6 z-10 max-w-[calc(100%-20px)] bg-white border border-[#7A2E1C]/12 shadow-[0_14px_30px_-14px_rgba(110,45,28,0.22)] rounded-2xl px-3 py-2 sm:px-5 sm:py-3.5 flex items-center gap-2.5 sm:gap-3.5">
+          <span className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-[#FBEAE8] text-[#991B1B] inline-flex items-center justify-center shrink-0">
+            <Calendar className="w-4 h-4 sm:w-6 sm:h-6 stroke-[2.2]" />
           </span>
           <div className="space-y-0.5 leading-tight">
-            <p className="text-[13px] sm:text-sm font-bold text-[#1A1816]">
+            <p className="text-xs sm:text-sm font-bold text-[#1A1816]">
               Agenda fechada
             </p>
-            <p className="text-xs sm:text-[13px] font-medium text-[#6E564C] tabular-nums">
+            <p className="text-[11px] sm:text-[13px] font-medium text-[var(--ink-muted)] tabular-nums">
               Sábado · 5/5 vagas
             </p>
           </div>

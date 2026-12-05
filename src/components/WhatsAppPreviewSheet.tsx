@@ -168,7 +168,7 @@ export function WhatsAppPreviewSheet({
           <button
             type="button"
             onClick={handleCopy}
-            className={`px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors duration-150 ${
+            className={`px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors duration-150 ${
               copied
                 ? "bg-[#E6F3EC] text-[#1F5B40] border border-[#B6DEC9]"
                 : "btn-ghost"
@@ -176,7 +176,7 @@ export function WhatsAppPreviewSheet({
           >
             {copied ? (
               <>
-                <Check className="w-3.5 h-3.5" />
+                <Check className="w-3.5 h-3.5 icon-pop" />
                 <span>Copiada</span>
               </>
             ) : (
@@ -191,7 +191,7 @@ export function WhatsAppPreviewSheet({
             href={waHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-zap flex-1 sm:flex-initial px-5 min-h-[44px] rounded-[10px] text-xs font-bold inline-flex items-center justify-center gap-1.5"
+            className="btn-zap flex-1 sm:flex-initial px-5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5"
           >
             <MessageCircle className="w-4 h-4" />
             <span>Abrir no WhatsApp</span>
@@ -202,10 +202,10 @@ export function WhatsAppPreviewSheet({
     >
       {/* Toggle de tom */}
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-bold text-[#5C554E]">
+        <span className="text-xs font-bold text-[var(--ink-soft)]">
           Tom da mensagem
         </span>
-        <div className="inline-grid grid-cols-2 p-1 rounded-xl bg-[#F3ECE2] border border-[#E8E0D5]">
+        <div className="inline-grid grid-cols-2 p-1 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-warm)]">
           {(
             [
               { id: "carinhoso", label: "Carinhoso" },
@@ -218,8 +218,8 @@ export function WhatsAppPreviewSheet({
               onClick={() => handleToneChange(item.id)}
               className={`px-3.5 min-h-[44px] sm:min-h-[34px] rounded-lg text-xs font-bold cursor-pointer transition-all duration-150 ${
                 tone === item.id
-                  ? "bg-white text-[#1A1816] shadow-xs"
-                  : "text-[#5C554E] hover:text-[#1A1816]"
+                  ? "bg-white text-[var(--ink)] shadow-xs"
+                  : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
               }`}
             >
               {item.label}
@@ -244,18 +244,18 @@ export function WhatsAppPreviewSheet({
           onChange={(e) => setMessage(e.target.value)}
           rows={7}
           aria-label="Mensagem para WhatsApp"
-          className="w-full rounded-xl bg-white border border-[#B6DEC9] p-3 text-xs sm:text-sm text-[#1A1816] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#1F5B40]/30"
+          className="w-full rounded-xl bg-white border border-[#B6DEC9] p-3 text-xs sm:text-sm text-[var(--ink)] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#1F5B40]/30"
         />
       </div>
 
       {/* Ação de carimbo tátil */}
       {mode === "charge_deposit" && (
-        <div className="rounded-2xl bg-[#FAF6F0] border border-[#E8E0D5] p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-bold text-[#1A1816]">
+            <p className="text-xs font-bold text-[var(--ink)]">
               Já recebeu o Pix de {formatBRL(halfAmount)}?
             </p>
-            <p className="text-[11px] text-[#5C554E]">
+            <p className="text-[11px] text-[var(--ink-soft)]">
               Carimbe o sinal e confirme a vaga na agenda.
             </p>
           </div>
@@ -277,7 +277,7 @@ export function WhatsAppPreviewSheet({
                 }
                 onMarkDepositPaid(halfAmount);
               }}
-              className="btn-brand px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer whitespace-nowrap"
+              className="btn-brand px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap"
             >
               Confirmar sinal pago
             </button>
@@ -286,19 +286,19 @@ export function WhatsAppPreviewSheet({
       )}
 
       {mode === "notify_ready" && order.status !== "pronto" && onMarkReady && (
-        <div className="rounded-2xl bg-[#FAF6F0] border border-[#E8E0D5] p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-bold text-[#1A1816]">
+            <p className="text-xs font-bold text-[var(--ink)]">
               Atualizar status para Pronto
             </p>
-            <p className="text-[11px] text-[#5C554E]">
+            <p className="text-[11px] text-[var(--ink-soft)]">
               Move a comanda para Pronto antes de avisar a cliente.
             </p>
           </div>
           <button
             type="button"
             onClick={onMarkReady}
-            className="btn-tonal px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer whitespace-nowrap"
+            className="btn-tonal px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap"
           >
             Marcar como pronto
           </button>

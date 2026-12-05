@@ -53,7 +53,9 @@ export function StoreSettingsPanel({
   const [slug, setSlug] = useState(tenant.slug);
   const [primaryColor, setPrimaryColor] = useState(tenant.primaryColor);
   const [bio, setBio] = useState(tenant.bio);
-  const [avatarUrl, setAvatarUrl] = useState(tenant.avatarUrl || "");
+  const [avatarUrl, setAvatarUrl] = useState(() =>
+    hasCustomAvatar(tenant.avatarUrl, isDemoMode) ? tenant.avatarUrl || "" : ""
+  );
   const [coverUrl, setCoverUrl] = useState(tenant.coverUrl || "/images/hero-atelie.jpg");
 
   const [pickupNeighborhood, setPickupNeighborhood] = useState(
@@ -163,9 +165,9 @@ export function StoreSettingsPanel({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      {/* Prévia ao vivo do topo da loja */}
-      <div className="space-y-2">
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Prévia ao vivo do topo da loja (sticky à direita no desktop) */}
+      <div className="order-1 lg:order-2 lg:col-span-5 lg:sticky lg:top-6 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] uppercase tracking-[0.12em] font-bold text-[var(--ink-muted)]">
             Prévia ao vivo da sua loja
@@ -241,8 +243,10 @@ export function StoreSettingsPanel({
         </div>
       </div>
 
+      {/* Coluna esquerda do formulário */}
+      <div className="order-2 lg:order-1 lg:col-span-7 space-y-5">
       {/* Bloco 1: Visual da sua loja */}
-      <div className="space-y-3 pt-1 border-t border-[var(--border-warm)]">
+      <div className="space-y-3">
         <h3 className="font-display text-base font-bold text-[var(--ink)]">
           1. Visual da sua loja
         </h3>
@@ -290,7 +294,7 @@ export function StoreSettingsPanel({
                   key={c.id}
                   type="button"
                   onClick={() => setPrimaryColor(c.accent)}
-                  className={`px-2.5 min-h-[40px] rounded-[10px] text-xs cursor-pointer flex items-center gap-2 border transition-colors ${
+                  className={`px-2.5 min-h-[40px] rounded-xl text-xs cursor-pointer flex items-center gap-2 border transition-colors ${
                     selected
                       ? "border-[var(--ink)] bg-[var(--surface-subtle)] font-semibold"
                       : "border-[var(--border-warm)] bg-[var(--surface)] font-medium"
@@ -648,7 +652,7 @@ export function StoreSettingsPanel({
       <button
         type="submit"
         disabled={saving}
-        className="btn-brand w-full min-h-[46px] rounded-[10px] text-xs sm:text-sm font-bold cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-60"
+        className="btn-brand w-full min-h-[46px] rounded-xl text-xs sm:text-sm font-bold cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-60"
       >
         {saving ? (
           <>
@@ -659,6 +663,7 @@ export function StoreSettingsPanel({
           <span>Salvar configurações da loja</span>
         )}
       </button>
+      </div>
     </form>
   );
 }

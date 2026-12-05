@@ -96,7 +96,7 @@ export function CustomSelect({
         <ul
           id={listboxId}
           role="listbox"
-          className="absolute z-[70] left-0 right-0 mt-1.5 max-h-60 overflow-y-auto overscroll-contain rounded-2xl modal-surface bg-white p-1.5 space-y-0.5"
+          className="popover-enter absolute z-[70] left-0 right-0 mt-1.5 max-h-60 overflow-y-auto overscroll-contain rounded-2xl modal-surface bg-white p-1.5 space-y-0.5"
         >
           {options.map((opt) => {
             const isSel = opt.value === currentValue;
@@ -113,7 +113,7 @@ export function CustomSelect({
                 >
                   <span className="truncate">{opt.label}</span>
                   {isSel && (
-                    <Check className="w-4 h-4 text-[var(--brand)] shrink-0" />
+                    <Check className="w-4 h-4 text-[var(--brand)] shrink-0 icon-pop" />
                   )}
                 </button>
               </li>

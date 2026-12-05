@@ -165,7 +165,7 @@ export function NewProductModal({
           <Link
             href={closeHref}
             onClick={onClose}
-            className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
+            className="btn-ghost px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center"
           >
             Cancelar
           </Link>
@@ -173,7 +173,7 @@ export function NewProductModal({
             type="submit"
             form="new-product-form"
             disabled={submitting}
-            className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer disabled:opacity-60"
+            className="btn-brand px-5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer disabled:opacity-60"
           >
             {submitting ? "Salvando..." : "Adicionar ao cardápio"}
           </button>

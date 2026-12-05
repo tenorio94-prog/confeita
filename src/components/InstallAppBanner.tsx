@@ -151,7 +151,7 @@ export function InstallAppBanner() {
             <button
               type="button"
               onClick={handleAndroidInstall}
-              className="btn-brand w-full min-h-[44px] px-4 rounded-[10px] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="btn-brand w-full min-h-[44px] px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Instalar aplicativo</span>
@@ -160,7 +160,7 @@ export function InstallAppBanner() {
             <button
               type="button"
               onClick={() => setIosModalOpen(true)}
-              className="btn-brand w-full min-h-[44px] px-4 rounded-[10px] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="btn-brand w-full min-h-[44px] px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Share className="w-3.5 h-3.5" />
               <span>Como adicionar no iPhone</span>
@@ -179,7 +179,7 @@ export function InstallAppBanner() {
             <button
               type="button"
               onClick={() => setIosModalOpen(false)}
-              className="btn-brand w-full min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+              className="btn-brand w-full min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
             >
               Entendi
             </button>

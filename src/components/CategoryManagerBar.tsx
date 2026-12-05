@@ -188,7 +188,7 @@ export function CategoryManagerBar({
               setCreating(true);
               setError(null);
             }}
-            className="btn-ghost px-3 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+            className="btn-ghost px-3 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
           >
             <FolderPlus className="w-3.5 h-3.5 text-[var(--brand)]" />
             <span>Nova categoria</span>
@@ -216,7 +216,7 @@ export function CategoryManagerBar({
           <button
             type="submit"
             disabled={busy}
-            className="btn-brand px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1 disabled:opacity-60"
+            className="btn-brand px-3.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1 disabled:opacity-60"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Criar</span>
@@ -228,14 +228,14 @@ export function CategoryManagerBar({
               setNewName("");
               setError(null);
             }}
-            className="btn-ghost px-3 min-h-[40px] rounded-[10px] text-xs font-bold cursor-pointer"
+            className="btn-ghost px-3 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer"
           >
             Cancelar
           </button>
         </form>
       )}
 
-      <div className="space-y-1.5">
+      <div className="rounded-xl bg-[var(--surface)] border border-[var(--border-warm)] divide-y divide-[var(--border-warm)]">
         {categories.map((cat, idx) => {
           const count = countProducts(cat);
           const isEditing = editingCat === cat;
@@ -245,7 +245,7 @@ export function CategoryManagerBar({
           return (
             <div
               key={cat}
-              className="rounded-xl bg-[var(--surface)] border border-[var(--border-warm)] px-3 py-2 space-y-2"
+              className="px-3.5 py-2.5 space-y-2"
             >
               {isEditing ? (
                 <div className="flex flex-wrap items-center gap-2">

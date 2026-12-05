@@ -103,7 +103,7 @@ export function BottomSheetModal({
       <button
         type="button"
         onClick={requestClose}
-        className="btn-ghost w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 cursor-pointer"
+        className="btn-ghost btn-icon w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 cursor-pointer"
         aria-label="Fechar"
       >
         <X className="w-4 h-4" />
@@ -115,14 +115,14 @@ export function BottomSheetModal({
     <>
       <div
         style={{ backgroundColor: "#FFFFFF" }}
-        className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 space-y-4 bg-white"
+        className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-6 sm:px-6 space-y-4 bg-white"
       >
         {children}
       </div>
       {footer && (
         <div
           style={{ backgroundColor: "#FFFFFF" }}
-          className="sticky bottom-0 z-10 bg-white border-t border-[var(--border-warm)] px-5 pt-3.5 safe-pb-sheet sm:px-6 shrink-0 md:rounded-b-3xl"
+          className="sticky bottom-0 z-10 bg-white border-t border-[var(--border-warm)] shadow-[0_-8px_20px_-12px_rgba(26,24,22,0.16)] px-5 pt-3.5 safe-pb-sheet sm:px-6 shrink-0 md:rounded-b-3xl"
           aria-busy={submitting || undefined}
         >
           {footer}

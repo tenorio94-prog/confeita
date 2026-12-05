@@ -40,7 +40,7 @@ export default async function MobilePreviewPage({
           <div className="flex items-center gap-3">
             <Link
               href="/painel"
-              className="btn-ghost px-4 min-h-[44px] sm:min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
+              className="btn-ghost px-4 min-h-[44px] sm:min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Voltar ao painel</span>
@@ -50,18 +50,20 @@ export default async function MobilePreviewPage({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {screens.map((s) => (
-              <Link
-                key={s.id}
-                href={`/mobile?screen=${s.id}`}
-                className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold whitespace-nowrap inline-flex items-center transition-[background-color,border-color,color,transform] duration-150 ease-out ${
-                  active.id === s.id ? "btn-ink" : "btn-ghost"
-                }`}
-              >
-                {s.label}
-              </Link>
-            ))}
+          <div className="scroll-fade-x scroll-fade-surface max-w-full overflow-hidden">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-8">
+              {screens.map((s) => (
+                <Link
+                  key={s.id}
+                  href={`/mobile?screen=${s.id}`}
+                  className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold whitespace-nowrap inline-flex items-center transition-[background-color,border-color,color,transform] duration-150 ease-out ${
+                    active.id === s.id ? "btn-ink" : "btn-ghost"
+                  }`}
+                >
+                  {s.label}
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </header>
@@ -82,7 +84,7 @@ export default async function MobilePreviewPage({
           </div>
         </div>
 
-        <div className="relative z-10 w-full max-w-[414px] sm:w-auto rounded-[28px] sm:rounded-[44px] p-1.5 sm:p-3 bg-[#161D2B] shadow-2xl border border-[#354052]">
+        <div className="relative z-10 w-full max-w-[414px] sm:w-auto rounded-[28px] sm:rounded-[44px] p-1.5 sm:p-3 bg-[var(--surface-espresso)] shadow-2xl border border-white/15">
           <div className="w-full sm:w-[390px] h-[72dvh] sm:h-[780px] sm:max-h-[82vh] rounded-[22px] sm:rounded-[34px] overflow-hidden bg-[var(--bg-page)] relative">
             <iframe
               key={active.src}

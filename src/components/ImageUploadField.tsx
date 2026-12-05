@@ -135,7 +135,7 @@ export function ImageUploadField({
               }
               inputRef.current?.click();
             }}
-            className="btn-ghost w-full sm:w-auto px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="btn-ghost w-full sm:w-auto px-3.5 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
             {uploading ? (
               <>

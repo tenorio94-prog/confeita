@@ -164,7 +164,7 @@ export function OrderDetailModal({
                 onDeleteSimulated?.();
                 onClose();
               }}
-              className="px-4 min-h-[44px] rounded-[10px] text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger-soft)] transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-4 min-h-[44px] rounded-xl text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger-soft)] transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Excluir teste</span>
@@ -180,7 +180,7 @@ export function OrderDetailModal({
               <input type="hidden" name="returnTo" value={closeHref} />
               <button
                 type="submit"
-                className="px-4 min-h-[44px] rounded-[10px] text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger-soft)] transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 min-h-[44px] rounded-xl text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger-soft)] transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Excluir</span>
@@ -190,7 +190,7 @@ export function OrderDetailModal({
           <Link
             href={closeHref}
             onClick={onClose}
-            className="btn-ghost px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
+            className="btn-ghost px-5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center"
           >
             Fechar
           </Link>
@@ -231,7 +231,7 @@ export function OrderDetailModal({
               <button
                 type="button"
                 onClick={() => onOpenWhatsAppSheet("charge_deposit")}
-                className="btn-brand flex-1 sm:flex-initial px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
+                className="btn-brand flex-1 sm:flex-initial px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
                 <span>Cobrar sinal 50% no WhatsApp</span>
@@ -244,7 +244,7 @@ export function OrderDetailModal({
                   setAdvancingStatus("producao");
                   applyInteractivePatch({ status: "producao" });
                 }}
-                className="btn-brand flex-1 sm:flex-initial px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
+                className="btn-brand flex-1 sm:flex-initial px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
                 <ArrowRight className="w-3.5 h-3.5" />
                 <span>Iniciar produção</span>
@@ -258,7 +258,7 @@ export function OrderDetailModal({
                   applyInteractivePatch({ status: "pronto" });
                   onOpenWhatsAppSheet?.("notify_ready");
                 }}
-                className="btn-tonal flex-1 sm:flex-initial px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
+                className="btn-tonal flex-1 sm:flex-initial px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
                 <span>Marcar pronto e avisar</span>
@@ -279,7 +279,7 @@ export function OrderDetailModal({
                           true
                         )
                       }
-                      className="btn-zap flex-1 sm:flex-initial px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
+                      className="btn-zap flex-1 sm:flex-initial px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
                     >
                       <Check className="w-3.5 h-3.5" />
                       <span>Finalizar e quitar ({formatBRL(balance)})</span>
@@ -289,7 +289,7 @@ export function OrderDetailModal({
                       onClick={() =>
                         applyInteractivePatch({ status: "entregue" })
                       }
-                      className="btn-ghost px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+                      className="btn-ghost px-3.5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
                     >
                       Só entregar
                     </button>
@@ -300,7 +300,7 @@ export function OrderDetailModal({
                     onClick={() =>
                       applyInteractivePatch({ status: "entregue" })
                     }
-                    className="btn-zap flex-1 sm:flex-initial px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
+                    className="btn-zap flex-1 sm:flex-initial px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>Finalizar entrega</span>
@@ -341,7 +341,7 @@ export function OrderDetailModal({
                 <button
                   type="submit"
                   disabled={isCurrent}
-                  className={`w-full px-3 min-h-[42px] rounded-[10px] text-xs font-bold cursor-pointer transition-all inline-flex items-center justify-center gap-1.5 ${
+                  className={`w-full px-3 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer transition-all inline-flex items-center justify-center gap-1.5 ${
                     isCurrent ? "btn-ink" : "btn-ghost"
                   } ${advancingStatus === s.id ? "badge-pulse" : ""}`}
                 >
@@ -503,7 +503,7 @@ export function OrderDetailModal({
                     true
                   )
                 }
-                className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer tabular-nums whitespace-nowrap"
+                className="btn-ghost px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer tabular-nums whitespace-nowrap"
               >
                 Recebi sinal 50% ({formatBRL(halfAmount)})
               </button>
@@ -521,7 +521,7 @@ export function OrderDetailModal({
                   true
                 )
               }
-              className="btn-brand px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer whitespace-nowrap"
+              className="btn-brand px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap"
             >
               Quitar 100%
             </button>
@@ -569,7 +569,7 @@ export function OrderDetailModal({
               <button
                 type="button"
                 onClick={() => onOpenWhatsAppSheet(waSheetMode)}
-                className="btn-tonal px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+                className="btn-tonal px-3.5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
               >
                 Editar mensagem
               </button>
@@ -577,7 +577,7 @@ export function OrderDetailModal({
             <button
               type="button"
               onClick={handleCopy}
-              className={`px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-colors duration-150 ease-out ${
+              className={`px-3.5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-colors duration-150 ease-out ${
                 copied
                   ? "bg-[var(--success-soft)] text-[var(--success)] border-[1.5px] border-[var(--success)]/35"
                   : "btn-ghost"
@@ -585,7 +585,7 @@ export function OrderDetailModal({
             >
               {copied ? (
                 <>
-                  <Check className="w-3.5 h-3.5" /> Copiado
+                  <Check className="w-3.5 h-3.5 icon-pop" /> Copiado
                 </>
               ) : (
                 <>
@@ -598,7 +598,7 @@ export function OrderDetailModal({
             href={waHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-zap px-4 min-h-[44px] rounded-[10px] text-xs font-bold inline-flex items-center justify-center gap-1.5"
+            className="btn-zap px-4 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5"
           >
             <MessageCircle className="w-3.5 h-3.5" />
             <span>Abrir no WhatsApp</span>

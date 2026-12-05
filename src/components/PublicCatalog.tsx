@@ -689,7 +689,7 @@ export function PublicCatalog({
             </span>
             <Link
               href="/painel"
-              className="btn-ghost px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
+              className="btn-ghost px-3.5 min-h-[38px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Painel da confeiteira</span>
@@ -717,37 +717,37 @@ export function PublicCatalog({
             className="hero-recipe-grid pointer-events-none absolute inset-0 sm:-inset-4 rounded-3xl"
           />
           <section className="relative z-10 surface-editorial rounded-3xl overflow-hidden">
-          <div className="relative h-44 sm:h-56 w-full overflow-hidden bg-[#EFE7DC]">
+          <div className="relative h-32 sm:h-56 w-full overflow-hidden bg-[#EFE7DC]">
             <img
               src={tenant.coverUrl || "/images/hero-atelie.jpg"}
               alt={tenant.name}
               className="w-full h-full object-cover object-top ring-1 ring-black/5"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[oklch(0.22_0.02_255_/_40%)] via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[rgba(26,24,22,0.4)] via-transparent to-transparent" />
           </div>
 
-          <div className="px-5 pb-6 sm:px-8 sm:pb-7">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="flex items-end gap-4 min-w-0">
+          <div className="px-4 pb-4 sm:px-8 sm:pb-7">
+            <div className="flex flex-wrap sm:flex-nowrap items-end justify-between gap-3 sm:gap-4">
+              <div className="flex items-end gap-3 sm:gap-4 min-w-0 flex-1">
                 {hasCustomAvatar(tenant.avatarUrl, !isRealStorefront || tenant.isDemo) ? (
                   <img
                     src={tenant.avatarUrl || "/images/marina-avatar.jpg"}
                     alt={effectiveName}
-                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top bg-[#EFE7DC] border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-10 sm:-mt-12 relative z-10"
+                    className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl object-cover object-top bg-[#EFE7DC] border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-8 sm:-mt-12 relative z-10"
                   />
                 ) : (
                   <div
                     style={{ backgroundColor: activePalette.accent }}
-                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-10 sm:-mt-12 relative z-10 flex items-center justify-center font-display text-2xl sm:text-3xl font-bold text-white tracking-tight"
+                    className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-8 sm:-mt-12 relative z-10 flex items-center justify-center font-display text-xl sm:text-3xl font-bold text-white tracking-tight"
                   >
                     {getStoreInitials(effectiveName)}
                   </div>
                 )}
-                <div className="pt-2 sm:pt-3 min-w-0 flex-1">
-                  <p className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--brand)] tabular-nums truncate">
+                <div className="pt-1.5 sm:pt-3 min-w-0 flex-1">
+                  <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--brand)] tabular-nums truncate">
                     {APP_DOMAIN}/{effectiveSlug}
                   </p>
-                  <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-[-0.025em] text-[var(--ink)] leading-[1.02] mt-1">
+                  <h1 className="font-display text-2xl sm:text-5xl font-semibold tracking-[-0.025em] text-[var(--ink)] leading-[1.04] mt-0.5 sm:mt-1 truncate">
                     {effectiveName}
                   </h1>
                 </div>
@@ -760,7 +760,7 @@ export function PublicCatalog({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-ghost px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                    className="btn-ghost px-3 sm:px-3.5 min-h-[44px] sm:min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <MessageCircle className="w-3.5 h-3.5 text-[var(--brand)]" />
                     <span>Tirar dúvida</span>
@@ -774,16 +774,16 @@ export function PublicCatalog({
               </div>
             </div>
 
-            <p className="text-sm sm:text-base text-[var(--ink-soft)] mt-4 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-base text-[var(--ink-soft)] mt-3 sm:mt-4 max-w-2xl leading-relaxed line-clamp-2 sm:line-clamp-none">
               {tenant.bio}
             </p>
 
-            <div className="mt-5 pt-4 border-t border-[var(--border-warm)] flex flex-wrap items-center gap-2.5 text-xs text-[var(--ink-soft)]">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-semibold text-[var(--ink)] tabular-nums">
+            <div className="mt-3.5 sm:mt-5 pt-3 sm:pt-4 border-t border-[var(--border-warm)] flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap text-xs text-[var(--ink-soft)]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-semibold text-[var(--ink)] tabular-nums whitespace-nowrap shrink-0">
                 <Clock className="w-3.5 h-3.5 text-[var(--brand)]" />
                 {tenant.minLeadHours}h de antecedência
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-medium tabular-nums">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-medium tabular-nums whitespace-nowrap shrink-0">
                 <Truck className="w-3.5 h-3.5 text-[var(--brand)]" />
                 {tenant.offersDelivery
                   ? `Entrega (${formatBRL(tenant.deliveryFee)}) ou retirada gratuita${
@@ -793,7 +793,7 @@ export function PublicCatalog({
                       tenant.pickupNeighborhood ? ` · ${tenant.pickupNeighborhood}` : " no local"
                     }`}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-medium tabular-nums">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-medium tabular-nums whitespace-nowrap shrink-0">
                 {getDepositBadgeText(depositPercent)}
               </span>
             </div>
@@ -847,7 +847,7 @@ export function PublicCatalog({
                 key={p.id}
                 as="article"
                 delay={(idx % 4) * 60}
-                className="surface-card rounded-2xl overflow-hidden flex flex-col hover:-translate-y-0.5 hover:border-[var(--border-input)] hover:shadow-[0_14px_30px_-14px_oklch(0.22_0.02_255_/_16%)] transition-[transform,border-color,box-shadow] duration-200 ease-out group"
+                className="surface-card rounded-2xl overflow-hidden flex flex-col hover:-translate-y-0.5 hover:border-[var(--border-input)] hover:shadow-[0_14px_30px_-14px_rgba(26,24,22,0.16)] transition-[transform,border-color,box-shadow] duration-200 ease-out group"
               >
                 <div className="p-2.5 pb-0">
                   <div className="img-clip-frame relative aspect-[4/3] w-full rounded-xl overflow-hidden bg-[var(--bg-page)]">
@@ -872,7 +872,7 @@ export function PublicCatalog({
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       {p.customizable ? (
-                        <span className="font-semibold text-[var(--brand)] text-xs">
+                        <span className="editorial-index text-[var(--brand)]">
                           Personalize massa e recheio
                         </span>
                       ) : (
@@ -902,7 +902,7 @@ export function PublicCatalog({
                         e.preventDefault();
                         openProductConfigurator(p);
                       }}
-                      className="group/cta btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+                      className="group/cta btn-brand px-5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <span>{p.customizable || p.sizes.length > 1 ? "Montar pedido" : "Adicionar"}</span>
                       <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
@@ -918,10 +918,10 @@ export function PublicCatalog({
         <footer className="pt-8 border-t border-[var(--border-warm)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
             <span>{effectiveName} · Feito artesanalmente sob encomenda</span>
-            <Link href="/termos" className="hover:text-[var(--ink)] underline underline-offset-2">
+            <Link href="/termos" className="px-1.5 hover:text-[var(--ink)] underline underline-offset-2">
               Termos
             </Link>
-            <Link href="/privacidade" className="hover:text-[var(--ink)] underline underline-offset-2">
+            <Link href="/privacidade" className="px-1.5 hover:text-[var(--ink)] underline underline-offset-2">
               Privacidade
             </Link>
           </div>
@@ -976,7 +976,7 @@ export function PublicCatalog({
               <button
                 type="button"
                 onClick={handleAddToCart}
-                className="btn-brand flex-1 sm:flex-initial px-5 min-h-[44px] rounded-[10px] text-xs sm:text-sm font-bold cursor-pointer tabular-nums whitespace-nowrap"
+                className="btn-brand flex-1 sm:flex-initial px-5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold cursor-pointer tabular-nums whitespace-nowrap"
               >
                 Adicionar à sacola · {formatBRL(currentItemTotal)}
               </button>
@@ -1093,7 +1093,7 @@ export function PublicCatalog({
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="pointer-events-auto max-w-4xl mx-auto w-full min-h-[52px] rounded-[12px] btn-brand px-4 flex items-center justify-between gap-3 shadow-[0_12px_28px_-8px_rgba(26,24,22,0.35)] cursor-pointer"
+            className="pointer-events-auto max-w-4xl mx-auto w-full min-h-[52px] rounded-xl btn-brand px-4 flex items-center justify-between gap-3 shadow-[0_12px_28px_-8px_rgba(26,24,22,0.35)] cursor-pointer"
           >
             <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold">
               <ShoppingBag className="w-4 h-4 shrink-0" />
@@ -1131,14 +1131,14 @@ export function PublicCatalog({
                 type="submit"
                 form="confeita-bag-checkout-form"
                 disabled={submittingOrder || ((isDateFull || isDateTooSoon) && !testGuided)}
-                className="btn-brand w-full min-h-[48px] rounded-[10px] text-xs sm:text-sm font-bold cursor-pointer tabular-nums flex items-center justify-center gap-2 disabled:opacity-60"
+                className="btn-brand w-full min-h-[48px] rounded-xl text-xs sm:text-sm font-bold cursor-pointer tabular-nums flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <span>
                   {submittingOrder
                     ? "Enviando pedido..."
                     : testGuided
-                    ? "Confirmar pedido de teste"
-                    : "Enviar pedido no WhatsApp"}
+                    ? `Confirmar pedido de teste · ${formatBRL(cartTotal)}`
+                    : `Enviar pedido no WhatsApp · ${formatBRL(cartTotal)}`}
                 </span>
               </button>
               {!testGuided && (
@@ -1488,7 +1488,7 @@ export function PublicCatalog({
                 <button
                   type="button"
                   onClick={handleCopyConfirmation}
-                  className={`px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-colors duration-150 ease-out ${
+                  className={`px-3.5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-colors duration-150 ease-out ${
                     copied
                       ? "bg-[var(--success-soft)] text-[var(--success)] border-[1.5px] border-[var(--success)]/35"
                       : "btn-ghost"
@@ -1508,7 +1508,7 @@ export function PublicCatalog({
                   href={activeConfirmation.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-zap px-4 min-h-[42px] rounded-[10px] text-xs font-bold flex items-center gap-1.5"
+                  className="btn-zap px-4 min-h-[42px] rounded-xl text-xs font-bold flex items-center gap-1.5"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
                   <span>WhatsApp</span>
@@ -1517,7 +1517,7 @@ export function PublicCatalog({
               </div>
               <Link
                 href={`/painel?tab=orders&order=${activeConfirmation.orderId}`}
-                className="btn-brand px-4 min-h-[42px] rounded-[10px] text-xs font-bold inline-flex items-center"
+                className="btn-brand px-4 min-h-[42px] rounded-xl text-xs font-bold inline-flex items-center"
               >
                 Ver no painel
               </Link>

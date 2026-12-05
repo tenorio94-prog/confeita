@@ -29,6 +29,7 @@ import {
   Sparkles,
   Store,
   Users,
+  X,
 } from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
 import { CategoryManagerBar } from "./CategoryManagerBar";
@@ -42,6 +43,8 @@ import { StoreSettingsPanel } from "./StoreSettingsPanel";
 import { UpgradePlanModal } from "./UpgradePlanModal";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { ClientMonogram, TicketNotchDivider } from "./ui/AtelierArt";
+import { EmptyState } from "./ui/EmptyState";
+import { SectionTabs } from "./ui/SectionTabs";
 import { StatusBadge } from "./ui/StatusBadge";
 import {
   WhatsAppPreviewSheet,
@@ -953,6 +956,45 @@ export function BakerWorkspace({
     },
   ];
 
+  const showOnboardingChecklist =
+    !isDemoMode && activeTab === "agenda" && orders.length === 0;
+  const needsQuickSetup =
+    !isDemoMode && (!tenant.whatsapp.trim() || !tenant.pixKey.trim());
+
+  const quickSetupFields = (
+    <div className="flex flex-wrap items-center gap-2">
+      {!tenant.whatsapp.trim() && (
+        <input
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          required
+          value={quickWhatsapp}
+          onChange={(e) => setQuickWhatsapp(formatBrPhoneInput(e.target.value))}
+          placeholder="Seu WhatsApp (11) 99999-9999"
+          className="input-field px-3 min-h-[40px] rounded-xl text-xs flex-1 min-w-[180px] bg-white"
+        />
+      )}
+      {!tenant.pixKey.trim() && (
+        <input
+          type="text"
+          required
+          value={quickPixKey}
+          onChange={(e) => setQuickPixKey(e.target.value)}
+          placeholder="Sua Chave Pix (CPF, telefone ou e-mail)"
+          className="input-field px-3 min-h-[40px] rounded-xl text-xs flex-1 min-w-[200px] bg-white"
+        />
+      )}
+      <button
+        type="submit"
+        disabled={savingQuickSetup}
+        className="btn-ink px-4 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer shrink-0 disabled:opacity-60"
+      >
+        {savingQuickSetup ? "Salvando..." : "Salvar e liberar"}
+      </button>
+    </div>
+  );
+
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
       {/* ==================== EDITORIAL SIDEBAR (DESKTOP) ==================== */}
@@ -1026,26 +1068,8 @@ export function BakerWorkspace({
           )}
         </div>
 
-        {/* Storefront Business Card */}
-        <div className="space-y-2.5">
-          <Link
-            href="/mobile"
-            className="btn-ghost w-full min-h-[38px] px-3 rounded-[10px] text-xs font-bold flex items-center justify-center gap-1.5"
-          >
-            <Smartphone className="w-3.5 h-3.5 text-[var(--brand)]" />
-            <span>Ver no modo mobile</span>
-          </Link>
-
-          <a
-            href={buildSupportWhatsAppUrl(tenant.name)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-ghost w-full min-h-[38px] px-3 rounded-[10px] text-xs font-bold flex items-center justify-center gap-1.5"
-          >
-            <MessageCircle className="w-3.5 h-3.5 text-[#1F5B40]" />
-            <span>Suporte no WhatsApp</span>
-          </a>
-
+        {/* Storefront Business Card & Account */}
+        <div className="space-y-3">
           {!isDemoMode && (
             <div className="surface-card rounded-2xl p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
@@ -1102,50 +1126,13 @@ export function BakerWorkspace({
                   <button
                     type="button"
                     onClick={() => setUpgradeModalOpen(true)}
-                    className="btn-brand w-full min-h-[36px] px-2 rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                    className="btn-secondary-warm w-full min-h-[36px] px-2 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--brand)]" />
                     <span>Testar 7 dias grátis</span>
                   </button>
                 </>
               )}
-            </div>
-          )}
-
-          {!isDemoMode && currentUser ? (
-            <div className="rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-warm)] px-3 py-2.5 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-[var(--ink)] truncate">
-                  {currentUser.name}
-                </p>
-                <p className="text-[10px] text-[var(--ink-muted)] truncate">
-                  {currentUser.email}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                title="Sair da conta"
-                className="p-2 rounded-lg text-[var(--ink-muted)] hover:text-[var(--danger)] hover:bg-[var(--surface)] cursor-pointer shrink-0"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-1.5">
-              <Link
-                href="/entrar?mode=login"
-                className="btn-ghost min-h-[36px] px-2 rounded-[10px] text-xs font-bold flex items-center justify-center"
-              >
-                Entrar
-              </Link>
-              <button
-                type="button"
-                onClick={() => setReserveModalOpen(true)}
-                className="btn-brand min-h-[36px] px-2 rounded-[10px] text-xs font-bold cursor-pointer"
-              >
-                Criar conta
-              </button>
             </div>
           )}
 
@@ -1180,11 +1167,11 @@ export function BakerWorkspace({
               <button
                 type="button"
                 onClick={handleCopyStorefrontLink}
-                className="btn-ghost min-h-[36px] px-2 rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1"
+                className="btn-ghost min-h-[36px] px-2 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1"
               >
                 {copiedSlug ? (
                   <>
-                    <Check className="w-3 h-3" /> Copiado
+                    <Check className="w-3 h-3 text-[var(--success)] icon-pop" /> Copiado
                   </>
                 ) : (
                   <>
@@ -1194,12 +1181,69 @@ export function BakerWorkspace({
               </button>
               <Link
                 href={storefrontHref}
-                className="btn-tonal min-h-[36px] px-2 rounded-[10px] text-xs font-bold flex items-center justify-center gap-1"
+                className="btn-tonal min-h-[36px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1"
               >
                 <span>Cardápio</span>
                 <ExternalLink className="w-3 h-3" />
               </Link>
             </div>
+
+            {!isDemoMode && currentUser ? (
+              <div className="pt-2.5 border-t border-[var(--border-warm)] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-[var(--ink)] truncate">
+                    {currentUser.name}
+                  </p>
+                  <p className="text-[10px] text-[var(--ink-muted)] truncate">
+                    {currentUser.email}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title="Sair da conta"
+                  className="btn-danger-ghost px-2.5 min-h-[34px] rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sair</span>
+                </button>
+              </div>
+            ) : (
+              <div className="pt-2.5 border-t border-[var(--border-warm)] grid grid-cols-2 gap-1.5">
+                <Link
+                  href="/entrar?mode=login"
+                  className="btn-ghost min-h-[36px] px-2 rounded-xl text-xs font-bold flex items-center justify-center"
+                >
+                  Entrar
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setReserveModalOpen(true)}
+                  className="btn-brand min-h-[36px] px-2 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  Criar conta
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-2 px-1 pt-0.5 text-[11px] font-semibold text-[var(--ink-muted)]">
+            <a
+              href={buildSupportWhatsAppUrl(tenant.name)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 hover:text-[var(--ink)] transition-colors"
+            >
+              <MessageCircle className="w-3.5 h-3.5 text-[#1F5B40]" />
+              <span>Suporte</span>
+            </a>
+            <Link
+              href="/mobile"
+              className="inline-flex items-center gap-1.5 hover:text-[var(--ink)] transition-colors"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-[var(--brand)]" />
+              <span>Modo mobile</span>
+            </Link>
           </div>
         </div>
       </aside>
@@ -1212,7 +1256,7 @@ export function BakerWorkspace({
         <div className="flex items-center gap-2">
           <Link
             href={storefrontHref}
-            className="btn-ghost px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold flex items-center gap-1.5"
+            className="btn-ghost px-3.5 min-h-[44px] rounded-xl text-xs font-bold flex items-center gap-1.5"
           >
             <Store className="w-3.5 h-3.5 text-[var(--brand)]" />
             <span>Cardápio</span>
@@ -1220,7 +1264,7 @@ export function BakerWorkspace({
           <Link
             href={newOrderHref}
             onClick={(e) => openNewOrderOrUpgrade(e)}
-            className="btn-brand px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center gap-1"
+            className="btn-brand px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Encomenda</span>
@@ -1231,7 +1275,7 @@ export function BakerWorkspace({
       {/* ==================== MAIN WORKSPACE ==================== */}
       <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 sm:px-8 py-5 sm:py-8 safe-pb-main">
         <InstallAppBanner />
-        {!isDemoMode && (!tenant.whatsapp.trim() || !tenant.pixKey.trim()) && (
+        {needsQuickSetup && !showOnboardingChecklist && (
           <form
             id="quick-setup-card"
             onSubmit={handleSaveQuickSetup}
@@ -1243,37 +1287,7 @@ export function BakerWorkspace({
                 preencha abaixo para receber pedidos e cobrar o sinal de 50% no Pix.
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {!tenant.whatsapp.trim() && (
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  required
-                  value={quickWhatsapp}
-                  onChange={(e) => setQuickWhatsapp(formatBrPhoneInput(e.target.value))}
-                  placeholder="Seu WhatsApp (11) 99999-9999"
-                  className="input-field px-3 min-h-[40px] rounded-xl text-xs flex-1 min-w-[180px] bg-white"
-                />
-              )}
-              {!tenant.pixKey.trim() && (
-                <input
-                  type="text"
-                  required
-                  value={quickPixKey}
-                  onChange={(e) => setQuickPixKey(e.target.value)}
-                  placeholder="Sua Chave Pix (CPF, telefone ou e-mail)"
-                  className="input-field px-3 min-h-[40px] rounded-xl text-xs flex-1 min-w-[200px] bg-white"
-                />
-              )}
-              <button
-                type="submit"
-                disabled={savingQuickSetup}
-                className="btn-brand px-4 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer shrink-0 disabled:opacity-60"
-              >
-                {savingQuickSetup ? "Salvando..." : "Salvar e liberar"}
-              </button>
-            </div>
+            {quickSetupFields}
           </form>
         )}
         {!isDemoMode && !billing.isUnlimited && (billing.isAtLimit || billing.isNearLimit) && (
@@ -1320,7 +1334,7 @@ export function BakerWorkspace({
             <button
               type="button"
               onClick={() => setUpgradeModalOpen(true)}
-              className="btn-brand px-3.5 min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer shrink-0"
+              className="btn-brand px-3.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer shrink-0"
             >
               Ativar 7 dias grátis
             </button>
@@ -1349,7 +1363,7 @@ export function BakerWorkspace({
           </div>
         )}
         {/* Celebration Banner pós-simulação 30s — Mini-checklist interativo de 2 cliques */}
-        {celebrationCode && (
+        {celebrationCode && simulatedOrder && (
           <div className="mb-5 rounded-2xl bg-[#E6F3EC] border border-[#B6DEC9] px-4 py-3.5 space-y-3 text-xs text-[#1F5B40]">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start sm:items-center gap-2.5 min-w-0">
@@ -1364,7 +1378,7 @@ export function BakerWorkspace({
               <button
                 type="button"
                 onClick={() => setCelebrationCode(null)}
-                className="px-2.5 min-h-[36px] rounded-[10px] text-xs font-bold text-[#1F5B40] hover:bg-white/60 cursor-pointer shrink-0"
+                className="px-2.5 min-h-[36px] rounded-xl text-xs font-bold text-[#1F5B40] hover:bg-white/60 cursor-pointer shrink-0"
               >
                 Fechar
               </button>
@@ -1381,7 +1395,7 @@ export function BakerWorkspace({
                       mode: "charge_deposit",
                     });
                   }}
-                  className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
+                  className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
                     testedWhatsAppStep
                       ? "bg-white text-[#1F5B40] border border-[#B6DEC9]"
                       : "bg-white text-[#1A1816] border border-[#B6DEC9] hover:bg-[#FAF6F0]"
@@ -1421,7 +1435,7 @@ export function BakerWorkspace({
                     );
                     setStampedDepositStep(true);
                   }}
-                  className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+                  className={`px-3.5 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
                     simulatedDepositDone
                       ? "bg-white text-[#1F5B40] border border-[#B6DEC9] cursor-default"
                       : "bg-white text-[#1A1816] border border-[#B6DEC9] hover:bg-[#FAF6F0] cursor-pointer"
@@ -1439,7 +1453,7 @@ export function BakerWorkspace({
                   <button
                     type="button"
                     onClick={() => setReserveModalOpen(true)}
-                    className="btn-brand px-4 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shadow-xs"
+                    className="btn-brand px-4 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shadow-xs"
                   >
                     <span>
                       {sandbox.reservedContact
@@ -1463,24 +1477,27 @@ export function BakerWorkspace({
           </div>
         )}
 
-        {/* Feedback Notice Toast flutuante (sem layout shift e sem bloquear cliques) */}
+        {/* Feedback Notice Toast flutuante estilo Sonner (sem layout shift e sem bloquear cliques) */}
         {notice && (
           <div
             role="status"
             aria-live="polite"
             className="fixed top-4 right-4 z-[55] pointer-events-none max-w-sm w-[calc(100%-2rem)]"
           >
-            <div className="pointer-events-auto surface-card rounded-2xl px-4 py-3 border border-[var(--success)]/35 bg-white shadow-lg flex items-center justify-between gap-3 text-xs font-bold text-[var(--success)]">
-              <span className="flex items-center gap-2 min-w-0">
-                <Check className="w-4 h-4 shrink-0" />
-                <span className="truncate">{notice}</span>
+            <div className="toast-enter pointer-events-auto surface-card rounded-2xl pl-3.5 pr-2.5 py-2.5 border border-[var(--border-warm)] bg-white shadow-[0_12px_30px_-10px_rgba(26,24,22,0.18),0_2px_6px_rgba(26,24,22,0.06)] flex items-center justify-between gap-2.5 text-xs">
+              <span className="flex items-center gap-2.5 min-w-0">
+                <span className="w-6 h-6 rounded-full bg-[var(--success-soft)] text-[var(--success)] inline-flex items-center justify-center shrink-0">
+                  <Check className="w-3.5 h-3.5 icon-pop" />
+                </span>
+                <span className="truncate font-semibold text-[var(--ink)]">{notice}</span>
               </span>
               <button
                 type="button"
                 onClick={() => setNotice(null)}
-                className="text-xs underline opacity-85 hover:opacity-100 cursor-pointer shrink-0 min-h-[32px] px-1"
+                aria-label="Fechar aviso"
+                className="w-7 h-7 rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-subtle)] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
               >
-                OK
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -1488,10 +1505,23 @@ export function BakerWorkspace({
 
         {/* Contextual Workspace Header */}
         <div className="flex flex-wrap items-end justify-between gap-3 pb-3.5 mb-4 lg:pb-5 lg:mb-6 border-b border-[var(--border-warm)]">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[var(--ink-muted)]">
-              {tenant.name}
-            </p>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[var(--ink-muted)] truncate">
+                {tenant.name}
+              </p>
+              {!isDemoMode && currentUser && (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title="Sair da conta"
+                  className="lg:hidden btn-danger-ghost px-3 min-h-[36px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sair</span>
+                </button>
+              )}
+            </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] mt-0.5">
               {activeTab === "agenda" && "Hoje na cozinha"}
               {activeTab === "orders" && "Encomendas"}
@@ -1546,7 +1576,7 @@ export function BakerWorkspace({
               <Link
                 href={newCustomerHref}
                 onClick={() => setActiveModal("new-customer")}
-                className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                className="btn-brand px-5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 <span>Novo cliente</span>
@@ -1555,7 +1585,7 @@ export function BakerWorkspace({
               <Link
                 href={newOrderHref}
                 onClick={(e) => openNewOrderOrUpgrade(e)}
-                className="hidden lg:inline-flex btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer items-center gap-1.5"
+                className="hidden lg:inline-flex btn-brand px-5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 <span>Nova encomenda</span>
@@ -1569,8 +1599,8 @@ export function BakerWorkspace({
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
             {/* Left Main Column (8 cols) */}
             <div className="xl:col-span-8 space-y-4 lg:space-y-6">
-              {!isDemoMode && orders.length === 0 && (
-                <section className="surface-editorial rounded-2xl p-4 sm:p-5 space-y-3 border-[var(--brand)]/25">
+              {showOnboardingChecklist && (
+                <section className="surface-editorial rounded-2xl p-4 sm:p-5 space-y-3.5 border-[var(--brand)]/25">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <p className="editorial-index text-[var(--brand)]">
@@ -1582,13 +1612,13 @@ export function BakerWorkspace({
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                    <div className="rounded-xl p-3 bg-[var(--bg-page)] border border-[var(--border-warm)] space-y-1.5">
+                    <div className="rounded-xl p-3 bg-[var(--bg-page)] border border-[var(--border-warm)] flex flex-col justify-between gap-1.5">
                       <div className="flex items-center justify-between gap-2 font-bold text-[var(--ink)]">
                         <span>1. WhatsApp e Pix</span>
                         {tenant.whatsapp.trim() && tenant.pixKey.trim() ? (
-                          <span className="text-[#1F5B40]">✓ Pronto</span>
+                          <span className="text-[#1F5B40] whitespace-nowrap shrink-0">✓ Pronto</span>
                         ) : (
-                          <span className="text-[var(--warning)]">Falta preencher</span>
+                          <span className="text-[var(--warning)] whitespace-nowrap shrink-0">Pendente</span>
                         )}
                       </div>
                       <p className="text-[11px] text-[var(--ink-soft)] leading-snug">
@@ -1601,11 +1631,11 @@ export function BakerWorkspace({
                         setActiveTab("menu");
                         setMenuSubTab("products");
                       }}
-                      className="text-left rounded-xl p-3 bg-[var(--bg-page)] border border-[var(--border-warm)] hover:border-[var(--brand)] transition-colors space-y-1.5 cursor-pointer"
+                      className="text-left rounded-xl p-3 bg-[var(--bg-page)] border border-[var(--border-warm)] hover:border-[var(--brand)] transition-colors flex flex-col justify-between gap-1.5 cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-2 font-bold text-[var(--ink)]">
                         <span>2. Revisar cardápio</span>
-                        <span className="text-[var(--brand)]">Abrir →</span>
+                        <span className="text-[var(--brand)] whitespace-nowrap shrink-0">Abrir →</span>
                       </div>
                       <p className="text-[11px] text-[var(--ink-soft)] leading-snug">
                         Ajuste preços, fotos e descrições dos {products.length} itens.
@@ -1614,11 +1644,11 @@ export function BakerWorkspace({
                     <button
                       type="button"
                       onClick={handleCopyStorefrontLink}
-                      className="text-left rounded-xl p-3 bg-[var(--bg-page)] border border-[var(--border-warm)] hover:border-[var(--brand)] transition-colors space-y-1.5 cursor-pointer"
+                      className="text-left rounded-xl p-3 bg-[var(--bg-page)] border border-[var(--border-warm)] hover:border-[var(--brand)] transition-colors flex flex-col justify-between gap-1.5 cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-2 font-bold text-[var(--ink)]">
                         <span>3. Divulgar link</span>
-                        <span className="text-[var(--brand)]">
+                        <span className="text-[var(--brand)] whitespace-nowrap shrink-0">
                           {copiedSlug ? "Copiado ✓" : "Copiar →"}
                         </span>
                       </div>
@@ -1627,6 +1657,20 @@ export function BakerWorkspace({
                       </p>
                     </button>
                   </div>
+
+                  {needsQuickSetup && (
+                    <form
+                      id="quick-setup-card"
+                      onSubmit={handleSaveQuickSetup}
+                      className="rounded-xl bg-[var(--tint-butter)] border border-[var(--border-warm)] p-3.5 space-y-2.5 text-xs"
+                    >
+                      <p className="text-[var(--ink-soft)]">
+                        <strong className="text-[var(--ink)]">Passo 1:</strong>{" "}
+                        preencha abaixo para receber pedidos e cobrar o sinal de 50% no Pix.
+                      </p>
+                      {quickSetupFields}
+                    </form>
+                  )}
                 </section>
               )}
 
@@ -1761,7 +1805,7 @@ export function BakerWorkspace({
                         filter: agendaFilter,
                       })}
                       onClick={() => setSelectedAgendaDate(null)}
-                      className="btn-ghost px-3.5 min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
+                      className="btn-ghost px-3.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center"
                     >
                       Semana toda
                     </Link>
@@ -1919,7 +1963,7 @@ export function BakerWorkspace({
                       <button
                         type="button"
                         onClick={handleCopyStorefrontLink}
-                        className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                        className="btn-brand px-5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         <span>
@@ -1933,7 +1977,7 @@ export function BakerWorkspace({
                             setAgendaFilter("all");
                             setSelectedAgendaDate(null);
                           }}
-                          className="inline-flex items-center btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+                          className="inline-flex items-center btn-ghost px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
                         >
                           Ver semana toda
                         </Link>
@@ -2105,7 +2149,7 @@ export function BakerWorkspace({
                                           e.stopPropagation();
                                           setUpgradeModalOpen(true);
                                         }}
-                                        className="btn-brand w-full min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                                        className="btn-brand w-full min-h-[44px] rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
                                       >
                                         <Crown className="w-3.5 h-3.5" />
                                         <span>Desbloquear pedido · 7 dias grátis</span>
@@ -2242,7 +2286,7 @@ export function BakerWorkspace({
                                                 mode: "charge_deposit",
                                               });
                                             }}
-                                            className="btn-brand w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
+                                            className="btn-brand w-full min-h-[48px] rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
                                           >
                                             <MessageCircle className="w-4 h-4" />
                                             <span>Cobrar sinal 50% no WhatsApp</span>
@@ -2269,7 +2313,7 @@ export function BakerWorkspace({
                                                   true
                                                 );
                                               }}
-                                              className="btn-ghost w-full min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                                              className="btn-ghost w-full min-h-[44px] rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
                                             >
                                               <Check className="w-3.5 h-3.5 text-[#1F5B40]" />
                                               <span>
@@ -2289,7 +2333,7 @@ export function BakerWorkspace({
                                               `Produção iniciada para ${order.code}`
                                             );
                                           }}
-                                          className="btn-brand w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
+                                          className="btn-brand w-full min-h-[48px] rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
                                         >
                                           <ArrowRight className="w-4 h-4" />
                                           <span>Iniciar produção</span>
@@ -2306,7 +2350,7 @@ export function BakerWorkspace({
                                               mode: "notify_ready",
                                             });
                                           }}
-                                          className="btn-tonal w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
+                                          className="btn-tonal w-full min-h-[48px] rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
                                         >
                                           <MessageCircle className="w-4 h-4" />
                                           <span>Marcar pronto e avisar</span>
@@ -2317,7 +2361,7 @@ export function BakerWorkspace({
                                           onClick={() =>
                                             handleFinalizeDelivery(order)
                                           }
-                                          className="btn-zap w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
+                                          className="btn-zap w-full min-h-[48px] rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
                                         >
                                           <Check className="w-4 h-4" />
                                           <span>Finalizar entrega</span>
@@ -2326,7 +2370,7 @@ export function BakerWorkspace({
                                         <button
                                           type="button"
                                           onClick={() => setActiveOrderId(order.id)}
-                                          className="btn-ghost w-full min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+                                          className="btn-ghost w-full min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
                                         >
                                           Ver ficha
                                         </button>
@@ -2379,7 +2423,7 @@ export function BakerWorkspace({
                                 e.stopPropagation();
                                 setUpgradeModalOpen(true);
                               }}
-                              className="btn-brand px-4 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+                              className="btn-brand px-4 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 shrink-0"
                             >
                               <Crown className="w-3.5 h-3.5" />
                               <span>Desbloquear · 7 dias grátis</span>
@@ -2520,7 +2564,7 @@ export function BakerWorkspace({
                                     mode: "charge_deposit",
                                   });
                                 }}
-                                className="btn-brand px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+                                className="btn-brand px-3.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                               >
                                 <MessageCircle className="w-3.5 h-3.5" />
                                 <span>Cobrar 50%</span>
@@ -2534,7 +2578,7 @@ export function BakerWorkspace({
                                     `Produção iniciada para ${order.code}`
                                   );
                                 }}
-                                className="btn-brand px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+                                className="btn-brand px-3.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                               >
                                 <ArrowRight className="w-3.5 h-3.5" />
                                 <span>Iniciar produção</span>
@@ -2549,7 +2593,7 @@ export function BakerWorkspace({
                                     mode: "notify_ready",
                                   });
                                 }}
-                                className="btn-tonal px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+                                className="btn-tonal px-3.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                               >
                                 <MessageCircle className="w-3.5 h-3.5" />
                                 <span>Marcar pronto e avisar</span>
@@ -2558,7 +2602,7 @@ export function BakerWorkspace({
                               <button
                                 type="button"
                                 onClick={() => handleFinalizeDelivery(order)}
-                                className="btn-zap px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+                                className="btn-zap px-3.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                               >
                                 <Check className="w-3.5 h-3.5" />
                                 <span>Finalizar entrega</span>
@@ -2570,7 +2614,7 @@ export function BakerWorkspace({
                                 if (order.isSimulated) e.preventDefault();
                                 setActiveOrderId(order.id);
                               }}
-                              className="btn-ghost px-4 min-h-[44px] sm:min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
+                              className="btn-ghost px-4 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center"
                             >
                               Ficha
                             </Link>
@@ -2635,7 +2679,7 @@ export function BakerWorkspace({
                       order: nextUpcomingOrder.id,
                     })}
                     onClick={() => setActiveOrderId(nextUpcomingOrder.id)}
-                    className="btn-tonal flex items-center justify-center w-full min-h-[42px] rounded-[10px] text-xs font-bold cursor-pointer"
+                    className="btn-tonal flex items-center justify-center w-full min-h-[42px] rounded-xl text-xs font-bold cursor-pointer"
                   >
                     Abrir ficha e avisar no WhatsApp
                   </Link>
@@ -2727,6 +2771,7 @@ export function BakerWorkspace({
                 <form
                   method="GET"
                   action="/painel"
+                  onSubmit={(e) => e.preventDefault()}
                   className="relative flex-1 min-w-[200px] max-w-md flex items-center gap-2"
                 >
                   <input type="hidden" name="tab" value="orders" />
@@ -2741,22 +2786,26 @@ export function BakerWorkspace({
                     />
                   )}
                   <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       name="q"
                       value={ordersSearch}
                       onChange={(e) => setOrdersSearch(e.target.value)}
                       placeholder="Buscar cliente ou pedido..."
-                      className="input-field w-full pl-9 pr-3 py-2 rounded-xl text-xs sm:text-sm"
+                      className="input-field w-full pl-9 pr-9 py-2 rounded-xl text-xs sm:text-sm"
                     />
+                    {ordersSearch.trim() !== "" && (
+                      <button
+                        type="button"
+                        onClick={() => setOrdersSearch("")}
+                        aria-label="Limpar busca"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
-                  <button
-                    type="submit"
-                    className="btn-ghost px-4 min-h-[40px] rounded-[10px] text-xs font-bold cursor-pointer"
-                  >
-                    Buscar
-                  </button>
                 </form>
 
                 <div className="relative grid grid-cols-2 p-1 rounded-xl surface-subtle">
@@ -2915,7 +2964,7 @@ export function BakerWorkspace({
                                       e.stopPropagation();
                                       setUpgradeModalOpen(true);
                                     }}
-                                    className="btn-brand w-full min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer"
+                                    className="btn-brand w-full min-h-[36px] rounded-xl text-xs font-bold cursor-pointer"
                                   >
                                     Desbloquear · 7 dias grátis
                                   </button>
@@ -3007,7 +3056,7 @@ export function BakerWorkspace({
                                     <Link
                                       href={orderHref}
                                       onClick={() => setActiveOrderId(order.id)}
-                                      className="btn-ghost px-3 min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
+                                      className="btn-ghost px-3 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center"
                                     >
                                       Abrir
                                     </Link>
@@ -3041,7 +3090,7 @@ export function BakerWorkspace({
                                             type="submit"
                                             title={`Avançar para ${nextSt.label}`}
                                             aria-label={`Avançar ${cust.name} para ${nextSt.label}`}
-                                            className="btn-tonal px-3 min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1 whitespace-nowrap active:scale-[0.95]"
+                                            className="btn-tonal px-3 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1 whitespace-nowrap active:scale-[0.95]"
                                           >
                                             {advancingId === order.id ? (
                                               <Check className="w-3.5 h-3.5 badge-pulse" />
@@ -3066,37 +3115,39 @@ export function BakerWorkspace({
                 </div>
               </div>
             ) : ordersFiltered.length === 0 ? (
-              <div className="surface-card rounded-2xl py-10 px-6 text-center space-y-3">
-                <p className="editorial-index">Pedidos</p>
-                <p className="font-display text-xl font-bold text-[var(--ink)]">
-                  {orders.length === 0
+              <EmptyState
+                eyebrow="Pedidos"
+                title={
+                  orders.length === 0
                     ? "Nenhum pedido recebido ainda."
-                    : "Nenhum pedido encontrado com esse filtro."}
-                </p>
-                <p className="text-xs sm:text-sm text-[var(--ink-soft)] max-w-md mx-auto leading-relaxed">
-                  {orders.length === 0
+                    : "Nenhum pedido encontrado com esse filtro."
+                }
+                description={
+                  orders.length === 0
                     ? "Quando uma cliente montar o pedido no seu cardápio, ele aparece aqui pronto para cobrar o sinal de 50%. Você também pode lançar um pedido manual."
-                    : "Limpe a busca ou troque o filtro acima para ver todos os pedidos."}
-                </p>
-                <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openNewOrderOrUpgrade()}
-                    className="btn-brand px-4 min-h-[42px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Nova encomenda</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCopyStorefrontLink}
-                    className="btn-ghost px-4 min-h-[42px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>{copiedSlug ? "Link copiado ✓" : "Copiar link do cardápio"}</span>
-                  </button>
-                </div>
-              </div>
+                    : "Limpe a busca ou troque o filtro acima para ver todos os pedidos."
+                }
+                actions={
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleCopyStorefrontLink}
+                      className="btn-brand px-4 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{copiedSlug ? "Link copiado ✓" : "Copiar link do cardápio"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openNewOrderOrUpgrade()}
+                      className="btn-ghost px-4 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Lançar pedido manual</span>
+                    </button>
+                  </>
+                }
+              />
             ) : (
               <>
                 {/* Mobile Lista: cards responsivos sem tabela cortada */}
@@ -3127,7 +3178,7 @@ export function BakerWorkspace({
                               e.stopPropagation();
                               setUpgradeModalOpen(true);
                             }}
-                            className="btn-brand w-full min-h-[42px] rounded-[10px] text-xs font-bold cursor-pointer"
+                            className="btn-brand w-full min-h-[42px] rounded-xl text-xs font-bold cursor-pointer"
                           >
                             Desbloquear pedido · 7 dias grátis
                           </button>
@@ -3199,7 +3250,7 @@ export function BakerWorkspace({
                           <Link
                             href={orderHref}
                             onClick={() => setActiveOrderId(o.id)}
-                            className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center whitespace-nowrap"
+                            className="btn-ghost px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center whitespace-nowrap"
                           >
                             Abrir ficha
                           </Link>
@@ -3256,7 +3307,7 @@ export function BakerWorkspace({
                                     e.stopPropagation();
                                     setUpgradeModalOpen(true);
                                   }}
-                                  className="btn-brand px-3.5 min-h-[36px] rounded-[10px] text-xs font-bold cursor-pointer"
+                                  className="btn-brand px-3.5 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer"
                                 >
                                   7 dias grátis
                                 </button>
@@ -3326,7 +3377,7 @@ export function BakerWorkspace({
                               <Link
                                 href={orderHref}
                                 onClick={() => setActiveOrderId(o.id)}
-                                className="btn-ghost px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
+                                className="btn-ghost px-3.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center"
                               >
                                 Ficha
                               </Link>
@@ -3369,7 +3420,7 @@ export function BakerWorkspace({
                 </div>
                 <button
                   type="submit"
-                  className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+                  className="btn-ghost px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
                 >
                   Buscar
                 </button>
@@ -3389,7 +3440,7 @@ export function BakerWorkspace({
                     <button
                       type="button"
                       onClick={() => setActiveModal("new-customer")}
-                      className="btn-brand px-4 min-h-[40px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                      className="btn-brand px-4 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Cadastrar cliente</span>
@@ -3472,7 +3523,7 @@ export function BakerWorkspace({
                     window.scrollTo({ top: 0 });
                   }
                 }}
-                className="lg:hidden btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="lg:hidden btn-ghost px-4 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Voltar para clientes</span>
@@ -3533,7 +3584,7 @@ export function BakerWorkspace({
                               href={`https://wa.me/${cleanPhone(c.phone)}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="btn-zap px-3.5 min-h-[38px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
+                              className="btn-zap px-3.5 min-h-[38px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
                               <span>WhatsApp</span>
@@ -3545,7 +3596,7 @@ export function BakerWorkspace({
                                 modal: "new-order",
                               })}
                               onClick={() => setActiveModal("new-order")}
-                              className="btn-brand px-4 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
+                              className="btn-brand px-4 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center"
                             >
                               + Nova encomenda
                             </Link>
@@ -3642,7 +3693,7 @@ export function BakerWorkspace({
                                   modal: "new-order",
                                 })}
                                 onClick={() => setActiveModal("new-order")}
-                                className="btn-brand px-4 min-h-[44px] sm:min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
+                                className="btn-brand px-4 min-h-[44px] sm:min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
                               >
                                 <Plus className="w-3.5 h-3.5" />
                                 <span>Criar primeira encomenda</span>
@@ -3737,14 +3788,14 @@ export function BakerWorkspace({
                 <button
                   type="button"
                   onClick={handleCopyStorefrontLink}
-                  className="btn-brand px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                  className="btn-brand px-3.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                 >
                   {copiedSlug ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedSlug ? "Copiado ✓" : "Copiar link"}</span>
                 </button>
                 <Link
                   href={storefrontHref}
-                  className="btn-ghost px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1"
+                  className="btn-ghost px-3.5 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1"
                 >
                   <span>Ver cardápio</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -3752,46 +3803,19 @@ export function BakerWorkspace({
               </div>
             </div>
 
-            {/* Sub-abas no mobile (< lg) para evitar rolagem infinita */}
-            <div
-              role="tablist"
-              aria-label="Seções de Cardápio e Loja"
-              className="lg:hidden grid grid-cols-2 p-1 rounded-xl surface-subtle"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={menuSubTab === "products"}
-                onClick={() => setMenuSubTab("products")}
-                className={`min-h-[40px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                  menuSubTab === "products"
-                    ? "bg-white text-[var(--ink)] shadow-xs"
-                    : "text-[var(--ink-muted)]"
-                }`}
-              >
-                Meus produtos ({products.length})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={menuSubTab === "settings"}
-                onClick={() => setMenuSubTab("settings")}
-                className={`min-h-[40px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                  menuSubTab === "settings"
-                    ? "bg-white text-[var(--ink)] shadow-xs"
-                    : "text-[var(--ink-muted)]"
-                }`}
-              >
-                Dados da loja &amp; Plano
-              </button>
-            </div>
+            {/* Sub-abas (visível em desktop e mobile) para eliminar colunas desiguais */}
+            <SectionTabs
+              ariaLabel="Seções de Cardápio e Loja"
+              value={menuSubTab}
+              onChange={setMenuSubTab}
+              options={[
+                { id: "products", label: `Produtos e categorias (${products.length})` },
+                { id: "settings", label: "Aparência e regras da loja" },
+              ]}
+            />
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <section
-              className={`lg:col-span-7 surface-card rounded-2xl p-5 space-y-4 ${
-                menuSubTab === "products" ? "block" : "hidden lg:block"
-              }`}
-            >
+            {menuSubTab === "products" ? (
+            <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-5 max-w-4xl">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-display text-lg font-bold">
@@ -3809,7 +3833,7 @@ export function BakerWorkspace({
                     setNewProductInitialCategory(bakerCategories[0]);
                     setActiveModal("new-product");
                   }}
-                  className="btn-brand px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
+                  className="btn-brand px-4 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Novo produto</span>
@@ -3995,7 +4019,7 @@ export function BakerWorkspace({
                                       disabled={isDuplicating}
                                       onClick={duplicateProduct}
                                       title="Duplicar produto"
-                                      className="btn-ghost px-3 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                                      className="btn-ghost px-3 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                                     >
                                       <Copy className="w-3.5 h-3.5" />
                                       <span>
@@ -4005,7 +4029,7 @@ export function BakerWorkspace({
                                     <button
                                       type="button"
                                       onClick={() => setEditingProduct(p)}
-                                      className="btn-ghost px-3 min-h-[38px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                                      className="btn-ghost px-3 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                                     >
                                       <Pencil className="w-3.5 h-3.5" />
                                       <span>Editar</span>
@@ -4022,13 +4046,8 @@ export function BakerWorkspace({
                 })}
               </div>
             </section>
-
-            {/* Tenant Settings — Visual, Entrega/Pagamento e Sabores */}
-            <section
-              className={`lg:col-span-5 surface-card rounded-2xl p-5 space-y-4 ${
-                menuSubTab === "settings" ? "block" : "hidden lg:block"
-              }`}
-            >
+            ) : (
+            <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-5">
               <div>
                 <h2 className="font-display text-lg font-bold">
                   Configurar minha loja
@@ -4086,7 +4105,7 @@ export function BakerWorkspace({
                     <button
                       type="button"
                       onClick={() => setUpgradeModalOpen(true)}
-                      className="btn-brand w-full min-h-[42px] px-3 rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                      className="btn-brand w-full min-h-[42px] px-3 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <Sparkles className="w-3.5 h-3.5 shrink-0" />
                       <span>Ativar 7 dias grátis (R$ 19,90/mês)</span>
@@ -4100,7 +4119,7 @@ export function BakerWorkspace({
                   href={buildSupportWhatsAppUrl(tenant.name)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-ghost w-full min-h-[44px] px-4 rounded-[10px] text-xs font-bold flex items-center justify-center gap-2"
+                  className="btn-ghost w-full min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2"
                 >
                   <MessageCircle className="w-4 h-4 text-[#1F5B40]" />
                   <span>Precisa de ajuda? Suporte no WhatsApp</span>
@@ -4109,7 +4128,7 @@ export function BakerWorkspace({
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="btn-ghost w-full min-h-[44px] px-4 rounded-[10px] text-xs font-bold flex items-center justify-center gap-2 text-[var(--danger)] cursor-pointer"
+                    className="btn-danger-ghost w-full min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>Sair da conta ({currentUser.email})</span>
@@ -4118,14 +4137,14 @@ export function BakerWorkspace({
                   <div className="grid grid-cols-2 gap-2">
                     <Link
                       href="/entrar?mode=login"
-                      className="btn-ghost min-h-[44px] px-3 rounded-[10px] text-xs font-bold flex items-center justify-center"
+                      className="btn-ghost min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center justify-center"
                     >
                       Entrar
                     </Link>
                     <button
                       type="button"
                       onClick={() => setReserveModalOpen(true)}
-                      className="btn-brand min-h-[44px] px-3 rounded-[10px] text-xs font-bold cursor-pointer"
+                      className="btn-brand min-h-[44px] px-3 rounded-xl text-xs font-bold cursor-pointer"
                     >
                       Criar conta grátis
                     </button>
@@ -4133,13 +4152,13 @@ export function BakerWorkspace({
                 )}
               </div>
             </section>
-            </div>
+            )}
           </div>
         )}
       </main>
 
       {/* ==================== MOBILE BOTTOM NAV ==================== */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--surface)] border-t border-[var(--border-warm)] px-2 pt-1.5 safe-pb-nav grid grid-cols-4 gap-1 shadow-[0_-4px_16px_oklch(0.22_0.02_255_/_5%)]">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--surface)] border-t border-[var(--border-warm)] px-2 pt-1.5 safe-pb-nav grid grid-cols-4 gap-1 shadow-[0_-4px_16px_rgba(26,24,22,0.06)]">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -4246,7 +4265,7 @@ export function BakerWorkspace({
                   );
                   window.open(url, "_blank", "noopener,noreferrer");
                 }}
-                className="btn-ghost px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
+                className="btn-ghost px-3.5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
                 <MessageCircle className="w-3.5 h-3.5 text-[#1F5B40]" />
                 <span>Mandar prévia no WhatsApp</span>
@@ -4255,7 +4274,7 @@ export function BakerWorkspace({
                 type="submit"
                 form="claim-sandbox-form"
                 disabled={claimSubmitting || claimSlugStatus.available === false}
-                className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer disabled:opacity-60"
+                className="btn-brand px-5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer disabled:opacity-60"
               >
                 {claimSubmitting ? "Criando seu painel..." : "Garantir meu link grátis"}
               </button>
@@ -4491,7 +4510,7 @@ export function BakerWorkspace({
                     `Entrega de ${target.code} finalizada e 100% quitada!`
                   );
                 }}
-                className="btn-brand w-full min-h-[48px] rounded-[10px] text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                className="btn-brand w-full min-h-[48px] rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <Check className="w-4 h-4" />
                 <span>
@@ -4509,7 +4528,7 @@ export function BakerWorkspace({
                     `Entrega de ${target.code} finalizada (saldo em aberto).`
                   );
                 }}
-                className="btn-ghost w-full min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+                className="btn-ghost w-full min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
               >
                 Finalizar mantendo saldo em aberto
               </button>

@@ -180,7 +180,7 @@ export function EditProductModal({
             type="button"
             disabled={deleting}
             onClick={handleDelete}
-            className={`px-3.5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
+            className={`px-3.5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
               confirmDelete
                 ? "bg-[var(--danger)] text-white"
                 : "text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger-soft)]"
@@ -200,7 +200,7 @@ export function EditProductModal({
             <button
               type="button"
               onClick={onClose}
-              className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+              className="btn-ghost px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
             >
               Cancelar
             </button>
@@ -208,7 +208,7 @@ export function EditProductModal({
               type="button"
               disabled={saving}
               onClick={handleSave}
-              className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer disabled:opacity-60"
+              className="btn-brand px-5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer disabled:opacity-60"
             >
               {saving ? "Salvando..." : "Salvar alterações"}
             </button>

@@ -17,7 +17,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={() => reset()}
-            className="w-full min-h-[46px] rounded-[10px] bg-[#8C3B2B] text-[#FAF6F0] text-sm font-bold cursor-pointer"
+            className="w-full min-h-[46px] rounded-xl bg-[#8C3B2B] text-[#FAF6F0] text-sm font-bold cursor-pointer"
           >
             Recarregar página
           </button>

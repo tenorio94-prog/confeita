@@ -1,5 +1,13 @@
 import Link from "next/link";
-import { ArrowRight, CalendarCheck2, MessageCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  ChevronDown,
+  MessageCircle,
+  SlidersHorizontal,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { ConfeitaLogo } from "@/components/BrandMark";
 import { HeroAtelierMirror } from "@/components/HeroAtelierMirror";
 import { HeroLanding } from "@/components/HeroLanding";
@@ -8,6 +16,7 @@ import { EditorialStorySection } from "@/components/ui/EditorialStorySection";
 import { OvenSpectrumBand } from "@/components/ui/OvenSpectrumBand";
 import { ScrollProgressBar } from "@/components/ui/ScrollProgressBar";
 import { getSessionFromServerCookies } from "@/lib/auth";
+import { buildSupportWhatsAppUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +42,7 @@ export default async function LandingPage() {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm text-[#4A3B35] font-medium">
+          <nav className="hidden md:flex items-center gap-8 text-sm text-[var(--ink-soft)] font-medium">
             <a
               href="#como-funciona"
               className="hover:text-[var(--ink)] transition-colors"
@@ -52,7 +61,7 @@ export default async function LandingPage() {
             {session ? (
               <Link
                 href="/painel"
-                className="btn-brand !shadow-none px-3.5 sm:px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
+                className="btn-brand !shadow-none px-3.5 sm:px-4 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center"
               >
                 Meu painel
               </Link>
@@ -60,13 +69,13 @@ export default async function LandingPage() {
               <>
                 <Link
                   href="/entrar?mode=login"
-                  className="btn-secondary-warm px-2.5 sm:px-3.5 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
+                  className="btn-secondary-warm px-2.5 sm:px-3.5 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center"
                 >
                   Entrar
                 </Link>
                 <Link
                   href="/entrar?mode=register"
-                  className="btn-brand !shadow-none px-3.5 sm:px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center"
+                  className="btn-brand !shadow-none px-3.5 sm:px-4 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center"
                 >
                   Criar grátis
                 </Link>
@@ -99,7 +108,7 @@ export default async function LandingPage() {
         >
           <div className="max-w-2xl space-y-3">
             <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold tracking-[0.12em] uppercase text-[#6E564C]">
+              <span className="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--ink-muted)]">
                 01 / Como funciona na prática
               </span>
               <span className="h-px flex-1 bg-[#7A2E1C]/12" />
@@ -123,7 +132,7 @@ export default async function LandingPage() {
           <div className="max-w-6xl mx-auto px-5 sm:px-8 py-20 lg:py-28 space-y-10">
             <div className="space-y-3">
               <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold tracking-[0.12em] uppercase text-[#6E564C]">
+                <span className="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--ink-muted)]">
                   02 / Por dentro do painel
                 </span>
                 <span className="h-px flex-1 bg-[#7A2E1C]/12" />
@@ -134,7 +143,7 @@ export default async function LandingPage() {
                 </h2>
                 <Link
                   href="/painel"
-                  className="btn-secondary-warm px-5 min-h-[48px] rounded-[12px] text-xs font-bold inline-flex items-center"
+                  className="btn-secondary-warm px-5 min-h-[48px] rounded-xl text-xs font-bold inline-flex items-center"
                 >
                   Ver painel de exemplo
                 </Link>
@@ -142,172 +151,203 @@ export default async function LandingPage() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Agenda & Produção */}
+              {/* Caixa da semana (financeiro sem planilha) */}
               <div className="lg:col-span-7 bg-white rounded-3xl border border-[#7A2E1C]/12 shadow-[0_12px_28px_-14px_rgba(110,45,28,0.12)] p-6 sm:p-8 flex flex-col justify-between gap-6">
                 <div className="space-y-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6E564C]">
-                    <CalendarCheck2 className="w-4 h-4" />
-                    Agenda e produção
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink-muted)]">
+                    <Wallet className="w-4 h-4 text-[var(--brand)]" />
+                    Caixa da semana
                   </span>
                   <h3 className="font-display text-2xl font-bold text-[var(--ink)]">
-                    Saiba exatamente o que assar hoje e quanto falta receber.
+                    Saiba quanto já caiu no Pix e quanto falta receber na
+                    entrega.
                   </h3>
-                  <p className="text-sm text-[#4A3B35] leading-relaxed">
-                    Veja os próximos 7 dias com lotação diária, filtre por
-                    entrega ou retirada e avance encomendas de Orçamento até
-                    Entregue sem planilhas.
+                  <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
+                    Sem planilhas nem conta de cabeça: o painel separa sinais
+                    recebidos, saldo a cobrar na entrega e orçamentos em aberto
+                    automaticamente.
                   </p>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
-                  {[
-                    {
-                      day: "Hoje",
-                      count: "2/5",
-                      pct: 40,
-                      color: "#2F5D46",
-                      label: "Camila · Patrícia",
-                      active: true,
-                    },
-                    {
-                      day: "Amanhã",
-                      count: "4/5",
-                      pct: 80,
-                      color: "#B45309",
-                      label: "Lucas · Ana · Bruna · Rita",
-                      active: false,
-                    },
-                    {
-                      day: "Sábado",
-                      count: "5/5",
-                      pct: 100,
-                      color: "#991B1B",
-                      label: "Agenda fechada",
-                      active: false,
-                    },
-                  ].map((d) => (
-                    <div
-                      key={d.day}
-                      className={`rounded-2xl p-3.5 border ${
-                        d.active
-                          ? "border-[#7A2E1C]/30 bg-white"
-                          : "border-[#7A2E1C]/12 bg-[#FAF6F0]"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span
-                          className={`font-bold ${
-                            d.active ? "text-[#1A1816]" : "text-[#4A3B35]"
-                          }`}
-                        >
-                          {d.day}
-                        </span>
-                        <span className="tabular-nums whitespace-nowrap font-semibold text-[#6E564C]">
-                          {d.count}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#6E564C] mt-1.5 truncate">
-                        {d.label}
-                      </p>
-                      <div className="mt-2.5 h-1.5 w-full rounded-full overflow-hidden bg-[#E8E0D5]">
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${d.pct}%`,
-                            backgroundColor: d.color,
-                          }}
-                        />
-                      </div>
+                <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 sm:p-5 space-y-3">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-[var(--ink)]">
+                        Próximos 7 dias
+                      </span>
+                      <span className="font-bold text-[var(--success)] tabular-nums">
+                        62% recebido
+                      </span>
                     </div>
-                  ))}
+                    <div className="h-1.5 w-full rounded-full bg-[var(--border-warm)] overflow-hidden">
+                      <div className="h-full w-[62%] rounded-full bg-[#2F5D46]" />
+                    </div>
+                  </div>
+                  <div className="divide-y divide-[var(--border-warm)] text-xs sm:text-sm tabular-nums">
+                    <div className="py-2 flex items-center justify-between gap-2">
+                      <span className="text-[var(--ink-soft)]">
+                        Confirmado (7 dias)
+                      </span>
+                      <span className="font-display text-base font-bold text-[var(--ink)] whitespace-nowrap">
+                        R$ 1.240,00
+                      </span>
+                    </div>
+                    <div className="py-2 flex items-center justify-between gap-2">
+                      <span className="text-[var(--ink-soft)]">
+                        Sinais recebidos no Pix
+                      </span>
+                      <span className="font-bold text-[var(--success)] whitespace-nowrap">
+                        R$ 770,00
+                      </span>
+                    </div>
+                    <div className="pt-2 flex items-center justify-between gap-2">
+                      <span className="text-[var(--ink-soft)]">
+                        Saldo na entrega/retirada
+                      </span>
+                      <span className="font-bold text-[var(--warning)] whitespace-nowrap">
+                        R$ 470,00
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Mensagens prontas — Cacau profundo neutro */}
-              <div className="lg:col-span-5 rounded-3xl bg-[#241B18] text-[#FAF6F0] border border-[#7A2E1C]/20 shadow-[0_14px_30px_-14px_rgba(36,27,24,0.3)] p-6 sm:p-8 flex flex-col justify-between gap-6">
+              {/* Aviso de bolo pronto + Tom Carinhoso/Direto */}
+              <div className="lg:col-span-5 rounded-3xl bg-[var(--surface-espresso)] text-[#FAF6F0] border border-[#7A2E1C]/20 shadow-[0_14px_30px_-14px_rgba(26,24,22,0.3)] p-6 sm:p-8 flex flex-col justify-between gap-6">
                 <div className="space-y-2.5">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/12 text-[#FAF6F0]">
                     <MessageCircle className="w-3.5 h-3.5" />
-                    Mensagens prontas
+                    Aviso de bolo pronto
                   </span>
                   <h3 className="font-display text-2xl font-bold text-white leading-snug">
-                    Cobrança de sinal e aviso de bolo pronto em 1 toque.
+                    Escolha o tom da mensagem — Carinhoso ou Direto — em 1
+                    toque.
                   </h3>
                   <p className="text-sm text-[#E7DDD3] leading-relaxed">
-                    O Confeita gera a mensagem certa para cada etapa — já com
-                    sua chave Pix, valor exato do sinal de 50% e horário
-                    combinado.
+                    Quando o pedido fica pronto, o Confeita monta o aviso já com
+                    o saldo restante calculado para você só revisar e enviar no
+                    WhatsApp.
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-white/10 border border-white/15 p-4 text-xs text-[#F5EDE4] leading-relaxed space-y-1.5">
-                  <p className="font-bold text-white tabular-nums">
-                    Orçamento #CF-1045 · Fernanda Costa
-                  </p>
+                <div className="rounded-2xl bg-white/10 border border-white/15 p-4 text-xs text-[#F5EDE4] leading-relaxed space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="inline-flex items-center rounded-full bg-white/10 p-0.5">
+                      <span className="px-2.5 py-0.5 rounded-full bg-white text-[var(--ink)] text-[11px] font-bold">
+                        Carinhoso
+                      </span>
+                      <span className="px-2.5 py-0.5 text-[11px] font-medium text-[#D7C9BE]">
+                        Direto
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-bold text-[#A7D7BE] tabular-nums whitespace-nowrap">
+                      #CF-1048 · Pronto
+                    </span>
+                  </div>
                   <p>
-                    “Olá Fernanda! Para garantir sua vaga na agenda, o sinal de
-                    50% é de <strong className="text-white">R$ 148,00</strong>{" "}
-                    na chave{" "}
+                    “Oi Camila! Boas notícias: seu pedido #CF-1048 acabou de
+                    ficar pronto. Saldo restante na retirada:{" "}
+                    <strong className="text-white">R$ 145,00</strong> na chave{" "}
                     <strong className="text-white">
-                      marina@doceriamarina.com.br
+                      pix@doceriamarina.com.br
                     </strong>
                     .”
                   </p>
                 </div>
               </div>
 
-              {/* 03 / Seu cardápio online */}
-              <div className="lg:col-span-12 bg-white rounded-3xl border border-[#7A2E1C]/12 shadow-[0_12px_28px_-14px_rgba(110,45,28,0.12)] overflow-hidden grid grid-cols-1 md:grid-cols-12">
-                <div className="md:col-span-5 p-6 sm:p-8 flex flex-col justify-center space-y-3">
-                  <span className="text-xs font-semibold tracking-[0.12em] uppercase text-[#6E564C]">
-                    03 / Seu cardápio online
-                  </span>
-                  <h3 className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink)]">
-                    Seu cardápio com as suas cores, suas fotos e seu link.
-                  </h3>
-                  <p className="text-sm text-[#4A3B35] leading-relaxed">
-                    Quando sua cliente abre{" "}
-                    <span className="font-semibold text-[var(--ink)]">
-                      /{DEMO_SLUG}
+              {/* 03 / Feito para a cozinha real */}
+              <div className="lg:col-span-12 bg-white rounded-3xl border border-[#7A2E1C]/12 shadow-[0_12px_28px_-14px_rgba(110,45,28,0.12)] p-6 sm:p-8 space-y-6">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div className="space-y-2 max-w-2xl">
+                    <span className="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--ink-muted)] block">
+                      03 / Feito para a cozinha real
                     </span>
-                    , quem brilha é o seu trabalho. Pause itens esgotados ou
-                    ajuste preços no painel e o cardápio atualiza na hora.
-                  </p>
-                  <div className="pt-2">
-                    <a
-                      href="#simulador"
-                      className="btn-secondary-warm px-5 min-h-[48px] rounded-[12px] text-xs font-bold inline-flex items-center gap-1.5"
-                    >
-                      <span>Testar com o nome da minha confeitaria</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </a>
+                    <h3 className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink)]">
+                      Os detalhes que evitam prejuízo e adaptam o sistema ao seu
+                      jeito.
+                    </h3>
                   </div>
+                  <a
+                    href="#simulador"
+                    className="btn-secondary-warm px-5 min-h-[48px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <span>Testar com minha confeitaria</span>
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                  </a>
                 </div>
-                <div className="md:col-span-7 grid grid-cols-3 gap-3 p-4 sm:p-5 bg-[#FAF6F0] items-stretch">
-                  {[
-                    {
-                      src: "/images/bolo-artesanal.jpg",
-                      alt: "Bolo artesanal decorado",
-                    },
-                    {
-                      src: "/images/brigadeiros-gourmet.jpg",
-                      alt: "Caixa de brigadeiros gourmet",
-                    },
-                    {
-                      src: "/images/bento-cake.jpg",
-                      alt: "Bento cake artesanal",
-                    },
-                  ].map((img) => (
-                    <div
-                      key={img.src}
-                      className="overflow-hidden rounded-2xl border border-[#7A2E1C]/12 bg-white"
-                    >
-                      <img
-                        src={img.src}
-                        alt={img.alt}
-                        className="w-full aspect-[4/3] md:aspect-auto md:h-full md:min-h-[260px] object-cover"
-                      />
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {/* 1. Alerta automático de alergia */}
+                  <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-5 flex flex-col justify-between gap-4">
+                    <div className="space-y-2.5">
+                      <span className="w-9 h-9 rounded-full bg-[#FEE2E2] text-[#991B1B] inline-flex items-center justify-center">
+                        <AlertTriangle className="w-4 h-4" />
+                      </span>
+                      <h4 className="font-display text-lg font-bold text-[var(--ink)]">
+                        Alerta automático de alergia
+                      </h4>
+                      <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed">
+                        Se a cliente escrever “sem lactose”, “glúten” ou
+                        “amendoim”, uma fita vermelha fixa acende no topo da
+                        comanda.
+                      </p>
                     </div>
-                  ))}
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-[11px] font-bold uppercase tracking-[0.06em]">
+                        ALERTA · SEM LACTOSE
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 2. Histórico de clientes e sabores */}
+                  <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-5 flex flex-col justify-between gap-4">
+                    <div className="space-y-2.5">
+                      <span className="w-9 h-9 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] inline-flex items-center justify-center">
+                        <Users className="w-4 h-4" />
+                      </span>
+                      <h4 className="font-display text-lg font-bold text-[var(--ink)]">
+                        Histórico de clientes e sabores
+                      </h4>
+                      <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed">
+                        Cada encomenda salva telefone, pedidos anteriores e o
+                        recheio favorito da cliente — sem precisar cadastrar
+                        nada à mão.
+                      </p>
+                    </div>
+                    <div>
+                      <span className="inline-flex items-center bg-white border border-[var(--border-warm)] rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink-soft)]">
+                        Juliana · 4 pedidos · Ninho com Morango
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 3. Regras flexíveis e pedido manual */}
+                  <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-5 flex flex-col justify-between gap-4">
+                    <div className="space-y-2.5">
+                      <span className="w-9 h-9 rounded-full bg-[#E6F3EC] text-[#1F5B40] inline-flex items-center justify-center">
+                        <SlidersHorizontal className="w-4 h-4" />
+                      </span>
+                      <h4 className="font-display text-lg font-bold text-[var(--ink)]">
+                        Regras flexíveis e pedido manual
+                      </h4>
+                      <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed">
+                        Cobre 30%, 50%, 100% ou combine no Zap, pause itens
+                        esgotados em 1 toque e lance pedidos manuais de quem
+                        pediu por áudio.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <span className="px-2.5 py-1 rounded-lg bg-white border border-[var(--border-warm)] text-[11px] font-semibold text-[var(--ink-soft)] tabular-nums">
+                        30% · 50% · 100%
+                      </span>
+                      <span className="px-2.5 py-1 rounded-lg bg-white border border-[var(--border-warm)] text-[11px] font-semibold text-[var(--ink-soft)]">
+                        Pausar em 1 toque
+                      </span>
+                      <span className="px-2.5 py-1 rounded-lg bg-white border border-[var(--border-warm)] text-[11px] font-semibold text-[var(--ink-soft)]">
+                        Pedido manual
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -317,9 +357,52 @@ export default async function LandingPage() {
         {/* ==================== 04 / PLANOS ==================== */}
         <LandingPricingSection />
 
+        {/* ==================== DÚVIDAS FREQUENTES ==================== */}
+        <section className="max-w-4xl mx-auto px-5 sm:px-8 pb-16 lg:pb-24 space-y-6">
+          <div className="space-y-2 text-center">
+            <span className="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--ink-muted)]">
+              Dúvidas comuns
+            </span>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink)]">
+              Antes de começar, sem letra miúda
+            </h2>
+          </div>
+
+          <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-warm)] divide-y divide-[var(--border-warm)]">
+            {[
+              {
+                q: "Preciso de CNPJ para usar o Confeita?",
+                a: "Não. Você pode começar com seu CPF, e-mail e WhatsApp pessoal em menos de 1 minuto.",
+              },
+              {
+                q: "Como recebo o sinal de 50% no Pix?",
+                a: "O Confeita não retém seu dinheiro. Ao confirmar o pedido, você envia a mensagem pronta com a sua própria chave Pix direto no WhatsApp da cliente.",
+              },
+              {
+                q: "Minha cliente precisa baixar algum aplicativo?",
+                a: "Nada. Ela abre o link da sua confeitaria direto no navegador do celular, escolhe sabor, massa, recheio e data e envia o pedido pronto.",
+              },
+              {
+                q: "Posso ficar no plano grátis ou cancelar quando quiser?",
+                a: "Sim. O plano grátis inclui até 10 encomendas por mês para sempre. Se testar um plano pago por 7 dias e não quiser continuar, é só cancelar antes da cobrança.",
+              },
+            ].map((item) => (
+              <details key={item.q} className="group px-5 py-4">
+                <summary className="flex items-center justify-between gap-3 cursor-pointer list-none text-sm font-bold text-[var(--ink)]">
+                  <span>{item.q}</span>
+                  <ChevronDown className="w-4 h-4 text-[var(--ink-muted)] shrink-0 transition-transform duration-150 group-open:rotate-180" />
+                </summary>
+                <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed pt-2.5">
+                  {item.a}
+                </p>
+              </details>
+            ))}
+          </div>
+        </section>
+
         {/* ==================== 05 / BANNER FINAL HUMANO ==================== */}
         <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-20 lg:pb-28">
-          <div className="rounded-3xl bg-[#2B1F1B] text-[#FAF6F0] border border-[#7A2E1C]/25 shadow-[0_18px_40px_-16px_rgba(43,31,27,0.35)] overflow-hidden p-6 sm:p-10 lg:p-12">
+          <div className="rounded-3xl bg-[var(--surface-espresso)] text-[#FAF6F0] border border-[#7A2E1C]/25 shadow-[0_18px_40px_-16px_rgba(26,24,22,0.35)] overflow-hidden p-6 sm:p-10 lg:p-12">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
               <div className="lg:col-span-7 space-y-5 text-left">
                 <span className="inline-block text-xs font-semibold uppercase tracking-[0.14em] text-[#D7C9BE]">
@@ -335,17 +418,17 @@ export default async function LandingPage() {
                   veja a comanda chegar pronta para o seu WhatsApp.
                 </p>
 
-                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
+                <div className="flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center gap-3 pt-2">
                   <a
                     href="#simulador"
-                    className="group/cta btn-brand px-6 min-h-[48px] rounded-[12px] text-sm font-bold inline-flex items-center justify-center gap-2"
+                    className="group/cta btn-brand px-6 min-h-[48px] rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap"
                   >
-                    <span>Testar com o nome da minha confeitaria</span>
-                    <ArrowRight className="w-4 h-4 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
+                    <span>Testar com minha confeitaria</span>
+                    <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
                   </a>
                   <Link
                     href="/painel"
-                    className="border border-[#FAF6F0]/30 text-[#FAF6F0] hover:bg-[#FAF6F0]/10 px-6 min-h-[48px] rounded-[12px] text-sm font-bold inline-flex items-center justify-center transition-colors duration-150"
+                    className="border border-[#FAF6F0]/30 text-[#FAF6F0] hover:bg-[#FAF6F0]/10 px-5 min-h-[48px] rounded-xl text-sm font-bold inline-flex items-center justify-center whitespace-nowrap transition-colors duration-150"
                   >
                     Ver painel de exemplo
                   </Link>
@@ -378,9 +461,18 @@ export default async function LandingPage() {
       <OvenSpectrumBand />
 
       <footer className="border-t border-[#7A2E1C]/12 bg-[var(--surface)]">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[#6E564C]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--ink-muted)]">
           <ConfeitaLogo size="sm" />
           <div className="flex flex-wrap items-center gap-4">
+            <a
+              href={buildSupportWhatsAppUrl("Confeita")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[var(--ink)] inline-flex items-center gap-1.5 font-medium"
+            >
+              <MessageCircle className="w-3.5 h-3.5 text-[#1F5B40]" />
+              <span>Suporte no WhatsApp</span>
+            </a>
             <Link
               href="/termos"
               className="hover:text-[var(--ink)] underline underline-offset-2"
@@ -394,10 +486,7 @@ export default async function LandingPage() {
               Privacidade (LGPD)
             </Link>
           </div>
-          <p>
-            Confeita · gestão de encomendas e catálogo para confeiteiras
-            artesanais.
-          </p>
+          <p>© 2026 Confeita · Gestão de encomendas para confeiteiras.</p>
         </div>
       </footer>
     </div>

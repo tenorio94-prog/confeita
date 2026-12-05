@@ -46,14 +46,14 @@ export default function AppError({
           <button
             type="button"
             onClick={() => reset()}
-            className="w-full min-h-[46px] rounded-[10px] bg-[#8C3B2B] text-[#FAF6F0] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-[46px] rounded-xl bg-[#8C3B2B] text-[#FAF6F0] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Tentar novamente</span>
           </button>
           <Link
             href="/"
-            className="w-full min-h-[44px] rounded-[10px] border border-[#E8E0D5] text-xs font-bold inline-flex items-center justify-center text-[#1A1816]"
+            className="w-full min-h-[44px] rounded-xl border border-[#E8E0D5] text-xs font-bold inline-flex items-center justify-center text-[#1A1816]"
           >
             Voltar ao início
           </Link>
@@ -61,7 +61,7 @@ export default function AppError({
             href={buildSupportWhatsAppUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full min-h-[42px] rounded-[10px] text-xs font-semibold inline-flex items-center justify-center gap-1.5 text-[#1F5B40]"
+            className="w-full min-h-[42px] rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 text-[#1F5B40]"
           >
             <MessageCircle className="w-4 h-4" />
             <span>Falar com suporte no WhatsApp</span>

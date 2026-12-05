@@ -95,20 +95,20 @@ export function NewOrderModal({
           <Link
             href={closeHref}
             onClick={onClose}
-            className="btn-ghost px-4 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer inline-flex items-center"
+            className="btn-ghost px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center"
           >
             Cancelar
           </Link>
           <button
             type="submit"
-            className="btn-brand px-5 min-h-[44px] rounded-[10px] text-xs font-bold cursor-pointer"
+            className="btn-brand px-5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
           >
             Salvar encomenda
           </button>
         </div>
       }
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className={addingNewCustomer ? "space-y-3" : "grid grid-cols-1 sm:grid-cols-2 gap-3"}>
         <div>
           <div className="flex items-center justify-between gap-2 mb-1">
             <label className="block text-xs font-bold text-[var(--ink-soft)]">
@@ -135,7 +135,7 @@ export function NewOrderModal({
             )}
           </div>
           {addingNewCustomer ? (
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <input
                 type="text"
                 name="newCustomerName"
@@ -267,29 +267,39 @@ export function NewOrderModal({
           <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
             Valor total (R$)
           </label>
-          <input
-            type="number"
-            name="totalAmount"
-            min="1"
-            step="0.01"
-            value={totalAmount}
-            onChange={(e) => setTotalAmount(Number(e.target.value))}
-            required
-            className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold tabular-nums"
-          />
+          <div className="relative">
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--ink-muted)]">
+              R$
+            </span>
+            <input
+              type="number"
+              name="totalAmount"
+              min="1"
+              step="0.01"
+              value={totalAmount}
+              onChange={(e) => setTotalAmount(Number(e.target.value))}
+              required
+              className="input-field w-full pl-10 pr-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold tabular-nums"
+            />
+          </div>
         </div>
         <div>
           <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
             Sinal já pago (R$)
           </label>
-          <input
-            type="number"
-            name="depositPaid"
-            min="0"
-            step="0.01"
-            defaultValue={0}
-            className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm tabular-nums"
-          />
+          <div className="relative">
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--ink-muted)]">
+              R$
+            </span>
+            <input
+              type="number"
+              name="depositPaid"
+              min="0"
+              step="0.01"
+              defaultValue={0}
+              className="input-field w-full pl-10 pr-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm tabular-nums"
+            />
+          </div>
         </div>
       </div>
 

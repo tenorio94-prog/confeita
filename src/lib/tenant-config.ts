@@ -128,5 +128,6 @@ export function hasCustomAvatar(
   const trimmed = (avatarUrl || "").trim();
   if (!trimmed) return false;
   if (!isDemo && trimmed === "/images/marina-avatar.jpg") return false;
+  if (/^https?:\/\/lh\d+\.googleusercontent\.com\//i.test(trimmed)) return false;
   return true;
 }

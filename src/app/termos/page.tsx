@@ -20,7 +20,7 @@ export default function TermosPage() {
           </Link>
           <Link
             href="/"
-            className="btn-ghost px-4 min-h-[40px] rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5"
+            className="btn-ghost px-4 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Voltar</span>

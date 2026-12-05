@@ -80,7 +80,7 @@ export function UpgradePlanModal({
             type="button"
             disabled={submitting}
             onClick={handleStartTrial}
-            className="btn-brand w-full min-h-[48px] rounded-[10px] text-sm font-bold cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+            className="btn-brand w-full min-h-[48px] rounded-xl text-sm font-bold cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {submitting ? (
               <>

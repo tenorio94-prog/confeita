@@ -164,10 +164,7 @@ export async function GET(request: Request) {
     const uniqueSlug = await findUniqueAvailableSlug(
       savedState.slug || bakeryName
     );
-    const avatarUrl =
-      profile.picture && profile.picture.startsWith("https://")
-        ? profile.picture
-        : "";
+    const avatarUrl = "";
 
     const tenantId = `ten_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
     const userId = `usr_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;

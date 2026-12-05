@@ -45,3 +45,13 @@ Este documento trava os tokens do Design System **"A Comanda Viva"** (Fase 1: *E
 - **Carimbo Sinal Pago:** animação `scale(1.3 → 1.0) rotate(-4deg)` em `220ms` + `navigator.vibrate?.(15)` (respeitando `prefers-reduced-motion`).
 - **WhatsApp Sheet:** prévia editável com toggle **Carinhoso / Direto**, cálculo automático dos 50% do Pix e ação de carimbar sinal pago.
 - **Modais 100% opacos (`#FFFFFF`)** e alvos de toque `>= 44×44px` no mobile.
+
+---
+
+## 4. Padrão de Botões, Ícones e Superfícies (Todas as Telas)
+- **Raio único para controles:** `rounded-xl` (`12px`) em todos os botões, selects e inputs (`rounded-full` apenas em pílulas/badges/avatares circulares).
+- **7 variantes de botão (`.btn-*` em `globals.css` e `src/components/ui/Button.tsx`):**
+  - `.btn-brand` (terracota principal — máx. 1 por tela), `.btn-secondary-warm`, `.btn-ghost`, `.btn-tonal`, `.btn-ink`, `.btn-zap` e `.btn-danger-ghost` (ações de saída/exclusão com hover vermelho suave).
+  - Todos compartilham iluminação superior sutil (`inset 0 1px 0`), sombra estrutural em 2 camadas e resposta tátil no clique (`scale(0.98) translateY(0.5px)`).
+- **Ícones (`lucide-react`):** traço padrão refinado (`stroke-width: 1.75`) e `flex-shrink: 0` automático dentro de botões/links.
+- **Badges de status:** borda interna hairline (`inset 0 0 0 1px`) herdando `currentColor`.
