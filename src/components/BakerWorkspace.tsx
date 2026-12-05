@@ -32,6 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
+import { AccountSettingsModal } from "./AccountSettingsModal";
 import { CategoryManagerBar } from "./CategoryManagerBar";
 import { EditProductModal } from "./EditProductModal";
 import { InstallAppBanner } from "./InstallAppBanner";
@@ -41,6 +42,7 @@ import { NewCustomerModal } from "./NewCustomerModal";
 import { NewProductModal } from "./NewProductModal";
 import { StoreSettingsPanel } from "./StoreSettingsPanel";
 import { UpgradePlanModal } from "./UpgradePlanModal";
+import { UserAccountMenu } from "./UserAccountMenu";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 import { ClientMonogram, TicketNotchDivider } from "./ui/AtelierArt";
 import { EmptyState } from "./ui/EmptyState";
@@ -87,6 +89,7 @@ import {
   toCents,
 } from "@/lib/format";
 import type {
+  AuthUserDTO,
   BootstrapPayload,
   CustomerDTO,
   OrderDTO,
@@ -188,7 +191,9 @@ export function BakerWorkspace({
 }) {
   const sandbox = useAtelierSandbox();
   const isDemoMode = initialData.isDemoMode;
-  const currentUser = initialData.currentUser;
+  const [currentUserState, setCurrentUserState] = useState<AuthUserDTO | null>(
+    initialData.currentUser
+  );
   const billing = initialData.billing;
   const trialEndShort = formatTrialEndShortBR(billing.trialEndsAt);
   const lockedOrderSet = useMemo(
@@ -386,6 +391,7 @@ export function BakerWorkspace({
   const [togglingProductId, setTogglingProductId] = useState<string | null>(
     null
   );
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [claimOwnerName, setClaimOwnerName] = useState("");
   const [claimAtelierName, setClaimAtelierName] = useState("");
   const [claimSlug, setClaimSlug] = useState("");
@@ -670,6 +676,11 @@ export function BakerWorkspace({
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
     window.location.href = "/entrar?mode=login";
+  }
+
+  function openStoreSettings() {
+    setActiveTab("menu");
+    setMenuSubTab("settings");
   }
   const [notice, setNotice] = useState<string | null>(initialNotice);
 
@@ -1108,11 +1119,22 @@ export function BakerWorkspace({
               </div>
 
               {billing.isUnlimited ? (
-                <p className="text-[11px] text-[var(--ink-soft)] leading-snug">
-                  {billing.planStatus === "trialing" && trialEndShort
-                    ? `Pedidos ilimitados grátis até ${trialEndShort}.`
-                    : `Pedidos ilimitados ativos em ${billing.monthLabel}.`}
-                </p>
+                <div className="space-y-2">
+                  <p className="text-[11px] text-[var(--ink-soft)] leading-snug">
+                    {billing.planStatus === "trialing" && trialEndShort
+                      ? `Pedidos ilimitados grátis até ${trialEndShort}.`
+                      : `Pedidos ilimitados ativos em ${billing.monthLabel}.`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setUpgradeModalOpen(true)}
+                    className="btn-ghost w-full min-h-[34px] px-2 rounded-xl text-xs font-bold cursor-pointer"
+                  >
+                    {billing.planStatus === "trialing"
+                      ? "Assinar / Ver plano"
+                      : "Gerenciar plano"}
+                  </button>
+                </div>
               ) : (
                 <>
                   <div className="h-1.5 w-full rounded-full overflow-hidden bg-[var(--border-warm)]">
@@ -1205,43 +1227,18 @@ export function BakerWorkspace({
               </Link>
             </div>
 
-            {!isDemoMode && currentUser ? (
-              <div className="pt-2.5 border-t border-[var(--border-warm)] flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold text-[var(--ink)] truncate">
-                    {currentUser.name}
-                  </p>
-                  <p className="text-[10px] text-[var(--ink-muted)] truncate">
-                    {currentUser.email}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  title="Sair da conta"
-                  className="btn-danger-ghost px-2.5 min-h-[34px] rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sair</span>
-                </button>
-              </div>
-            ) : (
-              <div className="pt-2.5 border-t border-[var(--border-warm)] grid grid-cols-2 gap-1.5">
-                <Link
-                  href="/entrar?mode=login"
-                  className="btn-ghost min-h-[36px] px-2 rounded-xl text-xs font-bold flex items-center justify-center"
-                >
-                  Entrar
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setReserveModalOpen(true)}
-                  className="btn-brand min-h-[36px] px-2 rounded-xl text-xs font-bold cursor-pointer"
-                >
-                  Criar conta
-                </button>
-              </div>
-            )}
+            <UserAccountMenu
+              variant="sidebar"
+              user={currentUserState}
+              tenant={tenant}
+              billing={billing}
+              isDemoMode={isDemoMode}
+              onOpenPlan={() => setUpgradeModalOpen(true)}
+              onOpenAccount={() => setAccountModalOpen(true)}
+              onOpenStoreSettings={openStoreSettings}
+              onOpenAuth={() => setReserveModalOpen(true)}
+              onLogout={handleLogout}
+            />
           </div>
 
           <div className="flex items-center justify-between gap-2 px-1 pt-0.5 text-[11px] font-semibold text-[var(--ink-muted)]">
@@ -1270,10 +1267,10 @@ export function BakerWorkspace({
         <Link href="/">
           <ConfeitaLogo size="sm" />
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <Link
             href={storefrontHref}
-            className="btn-ghost px-3.5 min-h-[44px] rounded-xl text-xs font-bold flex items-center gap-1.5"
+            className="btn-ghost px-2.5 min-h-[44px] rounded-xl text-xs font-bold flex items-center gap-1.5"
           >
             <Store className="w-3.5 h-3.5 text-[var(--brand)]" />
             <span>Cardápio</span>
@@ -1281,11 +1278,23 @@ export function BakerWorkspace({
           <Link
             href={newOrderHref}
             onClick={(e) => openNewOrderOrUpgrade(e)}
-            className="btn-brand px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1"
+            className="btn-brand px-3 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Encomenda</span>
           </Link>
+          <UserAccountMenu
+            variant="mobile-avatar"
+            user={currentUserState}
+            tenant={tenant}
+            billing={billing}
+            isDemoMode={isDemoMode}
+            onOpenPlan={() => setUpgradeModalOpen(true)}
+            onOpenAccount={() => setAccountModalOpen(true)}
+            onOpenStoreSettings={openStoreSettings}
+            onOpenAuth={() => setReserveModalOpen(true)}
+            onLogout={handleLogout}
+          />
         </div>
       </header>
 
@@ -1527,17 +1536,6 @@ export function BakerWorkspace({
               <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[var(--ink-muted)] truncate">
                 {tenant.name}
               </p>
-              {!isDemoMode && currentUser && (
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  title="Sair da conta"
-                  className="lg:hidden btn-danger-ghost px-3 min-h-[36px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sair</span>
-                </button>
-              )}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] mt-0.5">
               {activeTab === "agenda" && "Hoje na cozinha"}
@@ -4122,7 +4120,20 @@ export function BakerWorkspace({
                         : "Você tem pedidos ilimitados no seu cardápio e no painel."
                       : `Você usou ${billing.monthlyOrderCount} de ${billing.monthlyOrderLimit} pedidos grátis em ${billing.monthLabel}.`}
                   </p>
-                  {!billing.isUnlimited && (
+                  {billing.isUnlimited ? (
+                    <button
+                      type="button"
+                      onClick={() => setUpgradeModalOpen(true)}
+                      className="btn-secondary-warm w-full min-h-[40px] px-3 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <Crown className="w-3.5 h-3.5 text-[var(--brand)] shrink-0" />
+                      <span>
+                        {billing.planStatus === "trialing"
+                          ? "Ver plano / Assinar"
+                          : "Gerenciar assinatura"}
+                      </span>
+                    </button>
+                  ) : (
                     <button
                       type="button"
                       onClick={() => setUpgradeModalOpen(true)}
@@ -4145,14 +4156,14 @@ export function BakerWorkspace({
                   <MessageCircle className="w-4 h-4 text-[#1F5B40]" />
                   <span>Precisa de ajuda? Suporte no WhatsApp</span>
                 </a>
-                {!isDemoMode && currentUser ? (
+                {!isDemoMode && currentUserState ? (
                   <button
                     type="button"
                     onClick={handleLogout}
                     className="btn-danger-ghost w-full min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" />
-                    <span>Sair da conta ({currentUser.email})</span>
+                    <span>Sair da conta ({currentUserState.email})</span>
                   </button>
                 ) : (
                   <div className="grid grid-cols-2 gap-2">
@@ -4658,8 +4669,20 @@ export function BakerWorkspace({
           billing={billing}
           isDemoMode={isDemoMode}
           initialCoupon={initialCoupon}
+          tenantName={tenant.name}
           onRequireAuth={() => setReserveModalOpen(true)}
           onClose={() => setUpgradeModalOpen(false)}
+        />
+      )}
+
+      {accountModalOpen && currentUserState && !isDemoMode && (
+        <AccountSettingsModal
+          user={currentUserState}
+          onUpdated={(updatedUser, message) => {
+            setCurrentUserState(updatedUser);
+            setNotice(message);
+          }}
+          onClose={() => setAccountModalOpen(false)}
         />
       )}
     </div>

@@ -222,7 +222,13 @@ async function resolveSessionByRawToken(
     where: { tokenHash },
     include: {
       user: {
-        select: { id: true, name: true, email: true, role: true },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          passwordHash: true,
+        },
       },
       tenant: true,
     },
@@ -236,7 +242,13 @@ async function resolveSessionByRawToken(
 
   return {
     sessionId: session.id,
-    user: session.user,
+    user: {
+      id: session.user.id,
+      name: session.user.name,
+      email: session.user.email,
+      role: session.user.role,
+      hasPassword: Boolean(session.user.passwordHash),
+    },
     tenant: {
       id: session.tenant.id,
       name: session.tenant.name,

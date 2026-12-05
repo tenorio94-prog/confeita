@@ -5,11 +5,14 @@ import {
   Check,
   Crown,
   Loader2,
+  MessageCircle,
   ShieldCheck,
   Sparkles,
   Ticket,
 } from "lucide-react";
 import { PLAN_PRICING } from "@/lib/plan-pricing";
+import { formatTrialEndShortBR } from "@/lib/promo-coupons";
+import { buildSupportWhatsAppUrl } from "@/lib/site";
 import type { BillingCycle, BillingSummaryDTO } from "@/lib/types";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 
@@ -17,6 +20,7 @@ interface UpgradePlanModalProps {
   billing: BillingSummaryDTO;
   isDemoMode: boolean;
   initialCoupon?: string;
+  tenantName?: string;
   onRequireAuth: () => void;
   onClose: () => void;
 }
@@ -25,6 +29,7 @@ export function UpgradePlanModal({
   billing,
   isDemoMode,
   initialCoupon = "",
+  tenantName,
   onRequireAuth,
   onClose,
 }: UpgradePlanModalProps) {
@@ -36,6 +41,13 @@ export function UpgradePlanModal({
   const [couponInput, setCouponInput] = useState(initialCoupon);
   const [redeemingCoupon, setRedeemingCoupon] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
+
+  const isPaidActive =
+    !isDemoMode && billing.isUnlimited && billing.planStatus !== "trialing";
+  const isPromoTrial =
+    !isDemoMode && billing.isUnlimited && billing.planStatus === "trialing";
+  const trialEndShort = formatTrialEndShortBR(billing.trialEndsAt);
+  const periodEndShort = formatTrialEndShortBR(billing.currentPeriodEnd);
 
   async function handleRedeemCoupon(e: React.FormEvent) {
     e.preventDefault();
@@ -103,7 +115,12 @@ export function UpgradePlanModal({
         error?: string;
       };
       if (!res.ok || !data.checkoutUrl) {
-        setError(data.error || "Não foi possível iniciar seus 7 dias grátis agora.");
+        setError(
+          data.error ||
+            (isPromoTrial
+              ? "Não foi possível iniciar sua assinatura agora."
+              : "Não foi possível iniciar seus 7 dias grátis agora.")
+        );
         return;
       }
 
@@ -120,10 +137,97 @@ export function UpgradePlanModal({
     }
   }
 
+  if (isPaidActive) {
+    return (
+      <BottomSheetModal
+        title="Meu plano e assinatura"
+        subtitle="Seu Plano Profissional está ativo com pedidos ilimitados."
+        onClose={onClose}
+        maxWidth="lg"
+        footer={
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-ink px-5 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
+            >
+              Fechar
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-[#E6F3EC] border border-[#B6DEC9] text-[#1F5B40] p-4 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold">
+                <Crown className="w-4 h-4 shrink-0" />
+                <span>
+                  Plano Profissional{" "}
+                  {billing.billingCycle === "yearly" ? "Anual" : "Mensal"}
+                </span>
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-white/80 text-[#1F5B40] text-[11px] font-bold">
+                Ativo
+              </span>
+            </div>
+            <p className="text-xs leading-relaxed">
+              {billing.billingCycle === "yearly"
+                ? "R$ 19,90/mês (plano anual)."
+                : "R$ 49,90/mês (plano mensal)."}{" "}
+              {periodEndShort
+                ? `Próxima renovação prevista em ${periodEndShort}.`
+                : `Pedidos ilimitados liberados em ${billing.monthLabel}.`}
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-warm)] p-3.5 space-y-1.5">
+            <p className="text-[11px] uppercase tracking-[0.12em] font-bold text-[var(--ink-muted)]">
+              Incluído na sua assinatura
+            </p>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[var(--ink)]">
+              <li className="flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0" />
+                <span>Pedidos ilimitados no mês</span>
+              </li>
+              <li className="flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0" />
+                <span>Cardápio com fotos e cores próprias</span>
+              </li>
+              <li className="flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0" />
+                <span>Cobrança de sinal 50% no WhatsApp</span>
+              </li>
+              <li className="flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0" />
+                <span>Histórico completo de clientes</span>
+              </li>
+            </ul>
+          </div>
+
+          <a
+            href={buildSupportWhatsAppUrl(tenantName)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-ghost w-full min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2"
+          >
+            <MessageCircle className="w-4 h-4 text-[#1F5B40]" />
+            <span>Alterar plano ou cancelar pelo suporte</span>
+          </a>
+        </div>
+      </BottomSheetModal>
+    );
+  }
+
   return (
     <BottomSheetModal
-      title="Desbloqueie pedidos ilimitados"
-      subtitle="Teste 7 dias grátis com Pix Recorrente ou Cartão — cancele antes e não pague nada."
+      title={isPromoTrial ? "Meu plano e assinatura" : "Desbloqueie pedidos ilimitados"}
+      subtitle={
+        isPromoTrial
+          ? trialEndShort
+            ? `Você está no período grátis até ${trialEndShort} — sem cobrança automática.`
+            : "Você está usando o Plano Profissional gratuitamente."
+          : "Teste 7 dias grátis com Pix Recorrente ou Cartão — cancele antes e não pague nada."
+      }
       onClose={onClose}
       maxWidth="lg"
       footer={
@@ -137,7 +241,11 @@ export function UpgradePlanModal({
             {submitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Preparando seus 7 dias grátis...</span>
+                <span>
+                  {isPromoTrial
+                    ? "Preparando sua assinatura..."
+                    : "Preparando seus 7 dias grátis..."}
+                </span>
               </>
             ) : isDemoMode ? (
               <span>Criar minha conta grátis primeiro</span>
@@ -145,8 +253,13 @@ export function UpgradePlanModal({
               <>
                 <Crown className="w-4 h-4" />
                 <span>
-                  Começar 7 dias grátis (
-                  {cycle === "yearly" ? "R$ 19,90/mês no anual" : "R$ 49,90/mês"})
+                  {isPromoTrial
+                    ? `Assinar Plano Profissional (${
+                        cycle === "yearly" ? "R$ 19,90/mês no anual" : "R$ 49,90/mês"
+                      })`
+                    : `Começar 7 dias grátis (${
+                        cycle === "yearly" ? "R$ 19,90/mês no anual" : "R$ 49,90/mês"
+                      })`}
                 </span>
               </>
             )}
@@ -158,61 +271,78 @@ export function UpgradePlanModal({
       }
     >
       <div className="space-y-4">
-        {/* Resgate de cupom promocional (sem Pix e sem cartão) */}
-        <form
-          onSubmit={handleRedeemCoupon}
-          className="rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-warm)] p-3.5 space-y-2"
-        >
-          <label
-            htmlFor="upgrade-coupon-input"
-            className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]"
-          >
-            <Ticket className="w-4 h-4 text-[var(--brand)] shrink-0" />
-            <span>Tem um cupom de 1 mês grátis (R$ 0, sem Pix)?</span>
-          </label>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              id="upgrade-coupon-input"
-              type="text"
-              value={couponInput}
-              onChange={(e) => {
-                setCouponInput(e.target.value);
-                if (couponError) setCouponError(null);
-              }}
-              placeholder="Ex.: LANCAMENTO"
-              className="input-field flex-1 px-3.5 min-h-[42px] rounded-xl text-xs sm:text-sm uppercase tracking-[0.06em] font-semibold"
-            />
-            <button
-              type="submit"
-              disabled={redeemingCoupon}
-              className="btn-ink px-4 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
+        {isPromoTrial ? (
+          <div className="rounded-2xl bg-[#E6F3EC] border border-[#B6DEC9] text-[#1F5B40] p-3.5 text-xs leading-relaxed flex items-start gap-2.5">
+            <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <strong>
+                {trialEndShort
+                  ? `Pro grátis ativo até ${trialEndShort}.`
+                  : "Período grátis ativo."}
+              </strong>{" "}
+              Se quiser continuar com pedidos ilimitados depois dessa data,
+              escolha um plano abaixo para assinar quando preferir.
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Resgate de cupom promocional (sem Pix e sem cartão) */}
+            <form
+              onSubmit={handleRedeemCoupon}
+              className="rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-warm)] p-3.5 space-y-2"
             >
-              {redeemingCoupon ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Aplicando...</span>
-                </>
-              ) : (
-                <span>Aplicar cupom</span>
+              <label
+                htmlFor="upgrade-coupon-input"
+                className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]"
+              >
+                <Ticket className="w-4 h-4 text-[var(--brand)] shrink-0" />
+                <span>Tem um cupom de 1 mês grátis (R$ 0, sem Pix)?</span>
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="upgrade-coupon-input"
+                  type="text"
+                  value={couponInput}
+                  onChange={(e) => {
+                    setCouponInput(e.target.value);
+                    if (couponError) setCouponError(null);
+                  }}
+                  placeholder="Ex.: LANCAMENTO"
+                  className="input-field flex-1 px-3.5 min-h-[42px] rounded-xl text-xs sm:text-sm uppercase tracking-[0.06em] font-semibold"
+                />
+                <button
+                  type="submit"
+                  disabled={redeemingCoupon}
+                  className="btn-ink px-4 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
+                >
+                  {redeemingCoupon ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Aplicando...</span>
+                    </>
+                  ) : (
+                    <span>Aplicar cupom</span>
+                  )}
+                </button>
+              </div>
+              {couponError && (
+                <p className="text-[11px] font-semibold text-[var(--danger)]">
+                  {couponError}
+                </p>
               )}
-            </button>
-          </div>
-          {couponError && (
-            <p className="text-[11px] font-semibold text-[var(--danger)]">
-              {couponError}
-            </p>
-          )}
-        </form>
+            </form>
 
-        {/* Explicação transparente do Trial de 7 dias com Pix Recorrente */}
-        <div className="rounded-2xl bg-[var(--tint-butter)] border border-[var(--border-warm)] p-3.5 text-xs text-[var(--ink-soft)] leading-relaxed flex items-start gap-2.5">
-          <ShieldCheck className="w-4 h-4 text-[var(--brand)] shrink-0 mt-0.5" />
-          <div>
-            <strong className="text-[var(--ink)]">Como funcionam os 7 dias grátis:</strong>{" "}
-            você autoriza seu Pix Recorrente (ou cartão) agora e <strong>não paga nada hoje</strong>.
-            A primeira cobrança só vence daqui a 7 dias — se cancelar antes, não paga nada.
-          </div>
-        </div>
+            {/* Explicação transparente do Trial de 7 dias com Pix Recorrente */}
+            <div className="rounded-2xl bg-[var(--tint-butter)] border border-[var(--border-warm)] p-3.5 text-xs text-[var(--ink-soft)] leading-relaxed flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-[var(--brand)] shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-[var(--ink)]">Como funcionam os 7 dias grátis:</strong>{" "}
+                você autoriza seu Pix Recorrente (ou cartão) agora e <strong>não paga nada hoje</strong>.
+                A primeira cobrança só vence daqui a 7 dias — se cancelar antes, não paga nada.
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Escolha entre Anual (60% OFF) e Mensal */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -271,7 +401,7 @@ export function UpgradePlanModal({
               <span className="text-xs text-[var(--ink-muted)]">/mês</span>
             </div>
             <p className="text-[11px] text-[var(--ink-soft)] mt-1">
-              Cobrança mensal após 7 dias grátis
+              {isPromoTrial ? "Cobrança mensal" : "Cobrança mensal após 7 dias grátis"}
             </p>
             <p className="text-[11px] text-[var(--ink-muted)] mt-1.5">
               Cancele a qualquer momento
@@ -282,7 +412,9 @@ export function UpgradePlanModal({
         {/* Forma de pagamento */}
         <div className="space-y-1.5">
           <label className="block text-xs font-bold text-[var(--ink-soft)]">
-            Como prefere cadastrar os 7 dias grátis?
+            {isPromoTrial
+              ? "Como prefere pagar sua assinatura?"
+              : "Como prefere cadastrar os 7 dias grátis?"}
           </label>
           <div className="grid grid-cols-2 gap-2">
             <button
