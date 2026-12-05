@@ -24,7 +24,7 @@ interface R2BucketLike {
 const SAFE_MEDIA_KEY_RE =
   /^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\.(webp|jpg|jpeg|png)$/;
 
-export const MAX_D1_MEDIA_BYTES = 900 * 1024;
+export const MAX_D1_MEDIA_BYTES = 700 * 1024;
 
 function getR2Bucket(): R2BucketLike | null {
   const workerEnv = env as unknown as { MEDIA_BUCKET?: R2BucketLike };

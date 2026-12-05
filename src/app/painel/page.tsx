@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Painel da Confeiteira — Confeita",
   description:
     "Agenda de entregas, controle de encomendas, histórico de clientes e cardápio online.",
+  robots: { index: false, follow: false },
 };
 
 const VALID_TABS = ["agenda", "orders", "customers", "menu"] as const;

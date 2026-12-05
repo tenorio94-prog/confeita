@@ -97,7 +97,13 @@ export default async function LandingPage({
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {session ? (
               <Link
-                href="/painel"
+                href={
+                  activeCoupon
+                    ? `/painel?modal=upgrade&cupom=${encodeURIComponent(
+                        activeCoupon.code
+                      )}`
+                    : "/painel"
+                }
                 className="btn-brand !shadow-none px-3.5 sm:px-4 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center"
               >
                 Meu painel
@@ -105,7 +111,7 @@ export default async function LandingPage({
             ) : (
               <>
                 <Link
-                  href="/entrar?mode=login"
+                  href={`/entrar?mode=login${couponQuery}`}
                   className="btn-secondary-warm px-2.5 sm:px-3.5 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center"
                 >
                   Entrar
@@ -134,7 +140,10 @@ export default async function LandingPage({
           className="scroll-mt-20 border-y border-[#7A2E1C]/10 bg-[#F5EFE7]"
         >
           <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20 lg:py-24">
-            <HeroAtelierMirror demoSlug={DEMO_SLUG} />
+            <HeroAtelierMirror
+              demoSlug={DEMO_SLUG}
+              couponCode={activeCoupon?.code || null}
+            />
           </div>
         </section>
 
@@ -179,7 +188,11 @@ export default async function LandingPage({
                   Pensado para a rotina real entre forno e atendimento.
                 </h2>
                 <Link
-                  href="/painel"
+                  href={
+                    activeCoupon
+                      ? `/painel?cupom=${encodeURIComponent(activeCoupon.code)}`
+                      : "/painel"
+                  }
                   className="btn-secondary-warm px-5 min-h-[48px] rounded-xl text-xs font-bold inline-flex items-center"
                 >
                   Ver painel de exemplo
@@ -392,7 +405,7 @@ export default async function LandingPage({
         </section>
 
         {/* ==================== 04 / PLANOS ==================== */}
-        <LandingPricingSection />
+        <LandingPricingSection couponCode={activeCoupon?.code || null} />
 
         {/* ==================== DÚVIDAS FREQUENTES ==================== */}
         <section className="max-w-4xl mx-auto px-5 sm:px-8 pb-16 lg:pb-24 space-y-6">
@@ -464,7 +477,11 @@ export default async function LandingPage({
                     <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
                   </a>
                   <Link
-                    href="/painel"
+                    href={
+                      activeCoupon
+                        ? `/painel?cupom=${encodeURIComponent(activeCoupon.code)}`
+                        : "/painel"
+                    }
                     className="border border-[#FAF6F0]/30 text-[#FAF6F0] hover:bg-[#FAF6F0]/10 px-5 min-h-[48px] rounded-xl text-sm font-bold inline-flex items-center justify-center whitespace-nowrap transition-colors duration-150"
                   >
                     Ver painel de exemplo

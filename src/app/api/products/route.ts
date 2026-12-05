@@ -12,7 +12,9 @@ const createProductSchema = z.object({
     .string()
     .trim()
     .refine(
-      (val) => val.startsWith("/") || val.startsWith("https://"),
+      (val) =>
+        (val.startsWith("/") && !val.startsWith("//")) ||
+        val.startsWith("https://"),
       "URL de imagem inválida."
     )
     .optional()

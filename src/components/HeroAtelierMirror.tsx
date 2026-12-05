@@ -35,7 +35,13 @@ const PREVIEW_ITEMS = [
   },
 ] as const;
 
-export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
+export function HeroAtelierMirror({
+  demoSlug,
+  couponCode,
+}: {
+  demoSlug: string;
+  couponCode?: string | null;
+}) {
   const {
     atelierName,
     slug,
@@ -57,8 +63,14 @@ export function HeroAtelierMirror({ demoSlug }: { demoSlug: string }) {
 
   const testHref = buildStorefrontHref(targetSlug, displayName, palette, {
     teste: "1",
+    ...(couponCode ? { cupom: couponCode } : {}),
   });
-  const liveHref = buildStorefrontHref(targetSlug, displayName, palette);
+  const liveHref = buildStorefrontHref(
+    targetSlug,
+    displayName,
+    palette,
+    couponCode ? { cupom: couponCode } : undefined
+  );
 
   function handleSharePreview() {
     if (typeof window === "undefined") return;

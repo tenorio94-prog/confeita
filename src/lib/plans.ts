@@ -153,7 +153,11 @@ export function computeTenantBillingSummary(
 
   let isPaidActive =
     (rawPlan === "pro" || rawPlan === "founding") &&
-    (rawStatus === "active" || rawStatus === "trialing");
+    (rawStatus === "active" ||
+      rawStatus === "trialing" ||
+      (rawStatus === "canceled" &&
+        Boolean(periodIso) &&
+        now.getTime() <= new Date(periodIso!).getTime()));
 
   if (isPaidActive && rawStatus === "trialing" && trialIso) {
     const trialEndMs = new Date(trialIso).getTime();

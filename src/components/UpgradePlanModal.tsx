@@ -372,7 +372,7 @@ export function UpgradePlanModal({
               <span className="text-xs text-[var(--ink-muted)]">/mês</span>
             </div>
             <p className="text-[11px] text-[var(--ink-soft)] mt-1 tabular-nums">
-              12x de R$ 19,90 (R$ 238,80/ano)
+              Cobrança anual de R$ 238,80 (equivale a R$ 19,90/mês)
             </p>
             <p className="text-[11px] font-semibold text-[var(--success)] mt-1.5">
               Economize R$ 360/ano — menos de R$ 0,70/dia

@@ -353,14 +353,17 @@ export function PublicCatalog({
     try {
       const raw = window.localStorage.getItem(bagStorageKey);
       if (!raw) return;
-      const restored = sanitizeCartEntries(JSON.parse(raw));
+      const liveIds = new Set(products.map((p) => p.id));
+      const restored = sanitizeCartEntries(JSON.parse(raw)).filter((item) =>
+        liveIds.has(item.productId)
+      );
       if (restored.length > 0) {
         setCart(restored);
       }
     } catch {
-      /* ignore corrupt storage */
+      setCart([]);
     }
-  }, [bagStorageKey, initialTestMode]);
+  }, [bagStorageKey, initialTestMode, products]);
 
   const effectiveName = isRealStorefront
     ? tenant.name
@@ -427,8 +430,7 @@ export function PublicCatalog({
     "--brand-soft": activePalette.soft,
   } as React.CSSProperties;
 
-  const closeProductHref =
-    category !== "Todos" ? catalogHref({ cat: category }) : catalogHref();
+  const hasStoreWhatsapp = Boolean(cleanPhone(tenant.whatsapp));
 
   const currentItemUnitPrice = activeProduct
     ? activeProduct.basePrice + (activeProduct.sizes[sizeIdx]?.delta ?? 0)
@@ -521,7 +523,7 @@ export function PublicCatalog({
       const next = prev
         .map((item) =>
           item.cartId === cartId
-            ? { ...item, quantity: item.quantity + delta }
+            ? { ...item, quantity: Math.min(50, item.quantity + delta) }
             : item
         )
         .filter((item) => item.quantity > 0);
@@ -1138,7 +1140,9 @@ export function PublicCatalog({
                     ? "Enviando pedido..."
                     : testGuided
                     ? `Confirmar pedido de teste · ${formatBRL(cartTotal)}`
-                    : `Enviar pedido no WhatsApp · ${formatBRL(cartTotal)}`}
+                    : hasStoreWhatsapp
+                    ? `Enviar pedido no WhatsApp · ${formatBRL(cartTotal)}`
+                    : `Confirmar pedido · ${formatBRL(cartTotal)}`}
                 </span>
               </button>
               {!testGuided && (
@@ -1504,26 +1508,35 @@ export function PublicCatalog({
                     </>
                   )}
                 </button>
-                <a
-                  href={activeConfirmation.whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-zap px-4 min-h-[42px] rounded-xl text-xs font-bold flex items-center gap-1.5"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                  <span>WhatsApp</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+                {activeConfirmation.whatsappUrl ? (
+                  <a
+                    href={activeConfirmation.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-zap px-4 min-h-[42px] rounded-xl text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>WhatsApp</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                ) : null}
               </div>
-              <Link
-                href={`/painel?tab=orders&order=${activeConfirmation.orderId}`}
-                className="btn-brand px-4 min-h-[42px] rounded-xl text-xs font-bold inline-flex items-center"
-              >
-                Ver no painel
-              </Link>
+              {showPreviewBar && (
+                <Link
+                  href={`/painel?tab=orders&order=${activeConfirmation.orderId}`}
+                  className="btn-brand px-4 min-h-[42px] rounded-xl text-xs font-bold inline-flex items-center"
+                >
+                  Ver no painel
+                </Link>
+              )}
             </div>
           }
         >
+          {!activeConfirmation.whatsappUrl && (
+            <div className="rounded-xl bg-[var(--tint-butter)] border border-[var(--border-warm)] px-3.5 py-2.5 text-xs text-[var(--ink-soft)]">
+              Pedido registrado! Copie a mensagem abaixo e envie para a confeitaria.
+            </div>
+          )}
           <pre className="text-xs whitespace-pre-wrap font-sans p-3.5 rounded-2xl surface-subtle max-h-60 overflow-y-auto leading-relaxed">
             {activeConfirmation.whatsappMessage}
           </pre>

@@ -105,6 +105,24 @@ export function serializeTenant(t: {
   };
 }
 
+export function serializePublicTenant(
+  t: Parameters<typeof serializeTenant>[0]
+): TenantDTO {
+  const full = serializeTenant(t);
+  return {
+    ...full,
+    pixKey: "",
+    billingCustomerId: null,
+    plan: "free",
+    planStatus: "active",
+    billingCycle: "monthly",
+    monthlyOrderLimit: null,
+    trialEndsAt: null,
+    currentPeriodEnd: null,
+    nextOrderSeq: 1001,
+  };
+}
+
 export function serializeProduct(p: {
   id: string;
   tenantId: string;
@@ -232,15 +250,9 @@ export async function getDemoTenant() {
   });
   if (marina) return marina;
 
-  const first = await prisma.tenant.findFirst({
-    orderBy: { createdAt: "asc" },
-  });
-  if (!first) {
-    throw new Error(
-      "Nenhuma confeitaria cadastrada no banco. Execute `npx tsx prisma/seed.ts`."
-    );
-  }
-  return first;
+  throw new Error(
+    "Confeitaria de demonstração não encontrada. Execute o seed do banco."
+  );
 }
 
 /**
@@ -348,7 +360,7 @@ export async function getPublicCatalogData(slug: string) {
         : buildEvergreenDemoData(tenant.id, []).products;
 
     return {
-      tenant: serializeTenant(tenant),
+      tenant: serializePublicTenant(tenant),
       products: resolvedProducts,
       occupancy: getEvergreenDemoOccupancy(),
     };
@@ -372,7 +384,7 @@ export async function getPublicCatalogData(slug: string) {
   }
 
   return {
-    tenant: serializeTenant(tenant),
+    tenant: serializePublicTenant(tenant),
     products: products.map(serializeProduct),
     occupancy,
   };

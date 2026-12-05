@@ -8,11 +8,32 @@ import { serializeOrder, serializeTenant } from "@/lib/tenant";
 import { getMinDeliveryDateISO } from "@/lib/tenant-config";
 import type { OrderDTO } from "@/lib/types";
 
+function isValidCalendarDateISO(iso: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return (
+    dt.getFullYear() === y &&
+    dt.getMonth() === m - 1 &&
+    dt.getDate() === d
+  );
+}
+
+function isValidTime24h(hhmm: string): boolean {
+  if (!/^\d{2}:\d{2}$/.test(hhmm)) return false;
+  const [h, m] = hhmm.split(":").map(Number);
+  return h >= 0 && h <= 23 && m >= 0 && m <= 59;
+}
+
 const publicCheckoutSchema = z.object({
   customerName: z.string().trim().min(2).max(80),
   phone: z.string().trim().min(8).max(30),
-  deliveryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  deliveryTime: z.string().regex(/^\d{2}:\d{2}$/),
+  deliveryDate: z
+    .string()
+    .refine(isValidCalendarDateISO, "Data de entrega inválida."),
+  deliveryTime: z
+    .string()
+    .refine(isValidTime24h, "Horário de entrega inválido."),
   deliveryType: z.enum(["retirada", "entrega"]),
   address: z.string().trim().max(250).optional().default(""),
   notes: z.string().trim().max(600).optional().default(""),
@@ -258,9 +279,10 @@ export async function POST(
         total,
         orderCode: ephemeralOrder.code,
       });
-      const whatsappUrl = `https://wa.me/${cleanPhone(tenant.whatsapp)}?text=${encodeURIComponent(
-        whatsappMessage
-      )}`;
+      const storeWa = cleanPhone(tenant.whatsapp);
+      const whatsappUrl = storeWa
+        ? `https://wa.me/${storeWa}?text=${encodeURIComponent(whatsappMessage)}`
+        : "";
 
       return NextResponse.json(
         {
@@ -377,9 +399,10 @@ export async function POST(
       total,
       orderCode: createdOrder.code,
     });
-    const whatsappUrl = `https://wa.me/${cleanPhone(tenant.whatsapp)}?text=${encodeURIComponent(
-      whatsappMessage
-    )}`;
+    const storeWa = cleanPhone(tenant.whatsapp);
+    const whatsappUrl = storeWa
+      ? `https://wa.me/${storeWa}?text=${encodeURIComponent(whatsappMessage)}`
+      : "";
 
     return NextResponse.json(
       {

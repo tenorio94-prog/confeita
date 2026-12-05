@@ -107,20 +107,6 @@ export async function POST(request: Request) {
       });
     }
 
-    await prisma.billingEvent.create({
-      data: {
-        eventId,
-        provider: "asaas",
-        eventType,
-        tenantId: tenant?.id || null,
-        payloadJson: JSON.stringify(body).slice(0, 8000),
-      },
-    });
-
-    if (!tenant) {
-      return NextResponse.json({ ok: true, ignored: "tenant_not_found" });
-    }
-
     const cycle: BillingCycle =
       parsedRef.cycle ||
       (body.subscription?.cycle === "YEARLY" ? "yearly" : null) ||
@@ -129,39 +115,115 @@ export async function POST(request: Request) {
     const isPaymentConfirmed =
       eventType === "PAYMENT_CONFIRMED" || eventType === "PAYMENT_RECEIVED";
     const isAuthActivated =
-      eventType === "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED" ||
-      eventType === "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CREATED";
+      eventType === "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED";
+    const isOverdue = eventType === "PAYMENT_OVERDUE";
+    const isCancelled =
+      eventType === "SUBSCRIPTION_DELETED" ||
+      eventType === "SUBSCRIPTION_INACTIVATED" ||
+      eventType === "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CANCELLED";
+    const isRefunded = eventType === "PAYMENT_REFUNDED";
 
-    if (isPaymentConfirmed) {
-      const periodDays = cycle === "yearly" ? 365 : 30;
-      await prisma.tenant.update({
-        where: { id: tenant.id },
-        data: {
-          plan: "pro",
-          planStatus: "active",
-          billingCycle: cycle,
-          monthlyOrderLimit: null,
-          billingProvider: "asaas",
-          ...(custId ? { billingCustomerId: custId } : {}),
-          ...(subId ? { billingSubscriptionId: subId } : {}),
-          currentPeriodEnd: new Date(Date.now() + periodDays * 86400 * 1000),
-        },
-      });
-    } else if (isAuthActivated) {
-      await prisma.tenant.update({
-        where: { id: tenant.id },
-        data: {
-          plan: "pro",
-          planStatus: "trialing",
-          billingCycle: cycle,
-          monthlyOrderLimit: null,
-          billingProvider: "asaas",
-          ...(custId ? { billingCustomerId: custId } : {}),
-          ...(subId ? { billingSubscriptionId: subId } : {}),
-          trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 86400 * 1000),
-          currentPeriodEnd: null,
-        },
-      });
+    const isStaleSubEvent = Boolean(
+      subId &&
+        tenant.billingSubscriptionId &&
+        subId !== tenant.billingSubscriptionId
+    );
+
+    const eventCreate = prisma.billingEvent.create({
+      data: {
+        eventId,
+        provider: "asaas",
+        eventType,
+        tenantId: tenant.id,
+        payloadJson: JSON.stringify(body).slice(0, 8000),
+      },
+    });
+
+    try {
+      if (isPaymentConfirmed) {
+        const periodDays = cycle === "yearly" ? 365 : 30;
+        await prisma.$transaction([
+          eventCreate,
+          prisma.tenant.update({
+            where: { id: tenant.id },
+            data: {
+              plan: "pro",
+              planStatus: "active",
+              billingCycle: cycle,
+              monthlyOrderLimit: null,
+              billingProvider: "asaas",
+              ...(custId ? { billingCustomerId: custId } : {}),
+              ...(subId ? { billingSubscriptionId: subId } : {}),
+              currentPeriodEnd: new Date(Date.now() + periodDays * 86400 * 1000),
+            },
+          }),
+        ]);
+      } else if (isAuthActivated) {
+        await prisma.$transaction([
+          eventCreate,
+          prisma.tenant.update({
+            where: { id: tenant.id },
+            data: {
+              plan: "pro",
+              planStatus: "trialing",
+              billingCycle: cycle,
+              monthlyOrderLimit: null,
+              billingProvider: "asaas",
+              ...(custId ? { billingCustomerId: custId } : {}),
+              ...(subId ? { billingSubscriptionId: subId } : {}),
+              trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 86400 * 1000),
+              currentPeriodEnd: null,
+            },
+          }),
+        ]);
+      } else if (isOverdue && !isStaleSubEvent) {
+        await prisma.$transaction([
+          eventCreate,
+          prisma.tenant.update({
+            where: { id: tenant.id },
+            data: { planStatus: "past_due" },
+          }),
+        ]);
+      } else if (isRefunded && !isStaleSubEvent) {
+        await prisma.$transaction([
+          eventCreate,
+          prisma.tenant.update({
+            where: { id: tenant.id },
+            data: {
+              plan: "free",
+              planStatus: "canceled",
+              monthlyOrderLimit: 10,
+              currentPeriodEnd: null,
+            },
+          }),
+        ]);
+      } else if (isCancelled && !isStaleSubEvent) {
+        const hasActivePaidPeriod = Boolean(
+          tenant.currentPeriodEnd &&
+            new Date(tenant.currentPeriodEnd).getTime() > Date.now()
+        );
+        await prisma.$transaction([
+          eventCreate,
+          prisma.tenant.update({
+            where: { id: tenant.id },
+            data: hasActivePaidPeriod
+              ? { planStatus: "canceled" }
+              : {
+                  plan: "free",
+                  planStatus: "canceled",
+                  monthlyOrderLimit: 10,
+                },
+          }),
+        ]);
+      } else {
+        await eventCreate;
+      }
+    } catch (txErr) {
+      const msg = txErr instanceof Error ? txErr.message : String(txErr);
+      if (msg.includes("UNIQUE constraint") || msg.includes("P2002")) {
+        return NextResponse.json({ ok: true, duplicate: true });
+      }
+      throw txErr;
     }
 
     if (isPaymentConfirmed || isAuthActivated) {
@@ -176,25 +238,6 @@ export async function POST(request: Request) {
       } catch {
         // non-fatal
       }
-    } else if (eventType === "PAYMENT_OVERDUE") {
-      await prisma.tenant.update({
-        where: { id: tenant.id },
-        data: { planStatus: "past_due" },
-      });
-    } else if (
-      eventType === "SUBSCRIPTION_DELETED" ||
-      eventType === "SUBSCRIPTION_INACTIVATED" ||
-      eventType === "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CANCELLED" ||
-      eventType === "PAYMENT_REFUNDED"
-    ) {
-      await prisma.tenant.update({
-        where: { id: tenant.id },
-        data: {
-          plan: "free",
-          planStatus: "canceled",
-          monthlyOrderLimit: 10,
-        },
-      });
     }
 
     return NextResponse.json({ ok: true, processed: true });

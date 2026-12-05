@@ -106,15 +106,19 @@ export function ImageUploadField({
 
       <div className="flex flex-wrap items-center gap-3">
         <div
-          className={`bg-[#EFE7DC] rounded-xl overflow-hidden ring-1 ring-black/5 shrink-0 ${
+          className={`bg-[#EFE7DC] rounded-xl overflow-hidden ring-1 ring-black/5 shrink-0 flex items-center justify-center ${
             aspect === "wide" ? "w-24 h-14" : "w-14 h-14"
           }`}
         >
-          <img
-            src={value}
-            alt={label}
-            className="w-full h-full object-cover"
-          />
+          {value.trim() ? (
+            <img
+              src={value}
+              alt={label}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <Camera className="w-5 h-5 text-[var(--ink-muted)]" />
+          )}
         </div>
 
         <div className="flex-1 min-w-[180px] space-y-1.5">

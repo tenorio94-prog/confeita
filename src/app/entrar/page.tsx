@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "Entrar ou Criar Conta — Confeita",
   description:
     "Crie o link exclusivo da sua confeitaria ou entre no seu painel Confeita.",
+  robots: { index: false, follow: false },
 };
 
 export default async function EntrarPage({

@@ -144,7 +144,10 @@ export async function GET(request: Request) {
       if (!existingUser.emailVerified) {
         await prisma.user.update({
           where: { id: existingUser.id },
-          data: { emailVerified: new Date() },
+          data: { emailVerified: new Date(), passwordHash: null },
+        });
+        await prisma.session.deleteMany({
+          where: { userId: existingUser.id },
         });
       }
 

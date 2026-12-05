@@ -120,7 +120,7 @@ export async function POST(request: Request) {
           slug: slugCheck.slug,
           bio: "Doces e bolos artesanais feitos sob encomenda com carinho.",
           whatsapp: d.whatsapp,
-          pixKey: d.pixKey && d.pixKey.length >= 3 ? d.pixKey : email,
+          pixKey: d.pixKey && d.pixKey.length >= 3 ? d.pixKey : "",
           primaryColor: d.primaryColor,
           dailyOrderLimit: d.dailyOrderLimit,
           minLeadHours: 48,

@@ -121,18 +121,6 @@ function getStatusBarColor(status: string): string {
   }
 }
 
-function hasAllergyWarning(text: string): boolean {
-  const lower = (text || "").toLowerCase();
-  return (
-    lower.includes("lactose") ||
-    lower.includes("alerg") ||
-    lower.includes("glúten") ||
-    lower.includes("gluten") ||
-    lower.includes("amendoim") ||
-    lower.includes("atenção")
-  );
-}
-
 function buildPainelHref(params: {
   tab: BakerTab;
   view?: "kanban" | "list";
@@ -261,13 +249,16 @@ export function BakerWorkspace({
   const [deletedProductIds, setDeletedProductIds] = useState<
     Record<string, boolean>
   >({});
-  const products: ProductDTO[] = useMemo(
-    () =>
-      [...initialData.products, ...addedProducts]
-        .filter((p) => !deletedProductIds[p.id])
-        .map((p) => productOverrides[p.id] ?? p),
-    [initialData.products, addedProducts, productOverrides, deletedProductIds]
-  );
+  const products: ProductDTO[] = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: ProductDTO[] = [];
+    for (const p of [...initialData.products, ...addedProducts]) {
+      if (deletedProductIds[p.id] || seen.has(p.id)) continue;
+      seen.add(p.id);
+      combined.push(productOverrides[p.id] ?? p);
+    }
+    return combined;
+  }, [initialData.products, addedProducts, productOverrides, deletedProductIds]);
   const bakerCategories = useMemo(
     () => getTenantCategories(tenant, products),
     [tenant, products]
@@ -1515,7 +1506,7 @@ export function BakerWorkspace({
                 <span className="w-6 h-6 rounded-full bg-[var(--success-soft)] text-[var(--success)] inline-flex items-center justify-center shrink-0">
                   <Check className="w-3.5 h-3.5 icon-pop" />
                 </span>
-                <span className="truncate font-semibold text-[var(--ink)]">{notice}</span>
+                <span className="line-clamp-2 font-semibold text-[var(--ink)]">{notice}</span>
               </span>
               <button
                 type="button"
@@ -2990,8 +2981,12 @@ export function BakerWorkspace({
                             const bal = getOrderBalance(order);
                             const nextSt = getNextStatus(order.status);
                             const first = order.items[0];
-                            const allergy = hasAllergyWarning(
-                              `${order.notes} ${cust.notes}`
+                            const allergy = Boolean(
+                              detectAllergyAlert(
+                                `${order.notes} ${cust.notes} ${order.items
+                                  .map((it) => it.customization?.tema || "")
+                                  .join(" ")}`
+                              )
                             );
                             const orderHref = buildPainelHref({
                               tab: "orders",
@@ -3558,7 +3553,9 @@ export function BakerWorkspace({
                     );
                   const ltv = custOrders.reduce((s, o) => s + o.totalAmount, 0);
                   const avg = custOrders.length ? ltv / custOrders.length : 0;
-                  const allergyAlert = hasAllergyWarning(c.notes);
+                  const allergyAlert = Boolean(
+                    detectAllergyAlert(`${c.notes} ${c.tags.join(" ")}`)
+                  );
                   return (
                     <div className="space-y-6">
                       {/* Cabeçalho branco-porcelana do fichário */}

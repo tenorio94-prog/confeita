@@ -6,15 +6,27 @@ import {
   cleanPhone,
   formatBRL,
   formatDateBR,
-  getHalfDeposit,
   getOrderBalance,
   toCents,
 } from "@/lib/format";
+import { getDepositAmount } from "@/lib/tenant-config";
 import type { CustomerDTO, OrderDTO, TenantDTO } from "@/lib/types";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 
-export type WhatsAppSheetMode = "charge_deposit" | "notify_ready";
+export type WhatsAppSheetMode =
+  | "charge_deposit"
+  | "confirm_order"
+  | "in_production"
+  | "notify_ready"
+  | "thank_delivered";
 export type MessageTone = "carinhoso" | "direto";
+
+function getDepositPct(tenant: Pick<TenantDTO, "depositPercent">): number {
+  return typeof tenant.depositPercent === "number" &&
+    Number.isFinite(tenant.depositPercent)
+    ? tenant.depositPercent
+    : 50;
+}
 
 export function composeWhatsAppMessage(
   mode: WhatsAppSheetMode,
@@ -24,13 +36,41 @@ export function composeWhatsAppMessage(
   tenant: TenantDTO
 ): string {
   const firstName = customerName.split(" ")[0] || "Cliente";
-  const halfAmount = getHalfDeposit(order.totalAmount);
+  const pct = getDepositPct(tenant);
+  const depositAmount = getDepositAmount(order.totalAmount, pct);
   const balance = getOrderBalance(order);
+  const hasPix = Boolean(tenant.pixKey && tenant.pixKey.trim());
+  const pixLine = hasPix ? `\nChave Pix: ${tenant.pixKey.trim()}` : "";
   const itemsText = order.items
     .map((it) => `• ${it.quantity}x ${it.itemName} (${it.sizeLabel})`)
     .join("\n");
 
   if (mode === "charge_deposit") {
+    if (pct <= 0) {
+      if (tone === "direto") {
+        return (
+          `Olá ${firstName}, tudo bem? Recebi seu pedido *${order.code}* (${tenant.name}) para ${formatDateBR(
+            order.deliveryDate
+          )} às ${order.deliveryTime}.\n\n` +
+          `${itemsText}\n` +
+          `Total: ${formatBRL(order.totalAmount)}\n\n` +
+          `Posso confirmar sua vaga na agenda?`
+        );
+      }
+      return (
+        `Olá ${firstName}! Recebi seu pedido *${order.code}* aqui na *${tenant.name}* 🎂\n\n` +
+        `${itemsText}\n` +
+        `📅 Data: ${formatDateBR(order.deliveryDate)} às ${order.deliveryTime}\n` +
+        `💰 Total: ${formatBRL(order.totalAmount)}\n\n` +
+        `Podemos confirmar os detalhes e o pagamento por aqui para garantir sua vaga no forno?`
+      );
+    }
+
+    const depositDesc =
+      pct >= 100
+        ? `pagamento via Pix de *${formatBRL(depositAmount)}*`
+        : `sinal de ${pct}% é de *${formatBRL(depositAmount)}*`;
+
     if (tone === "direto") {
       return (
         `Olá ${firstName}, tudo bem? Pedido *${order.code}* (${tenant.name}) para ${formatDateBR(
@@ -38,8 +78,8 @@ export function composeWhatsAppMessage(
         )} às ${order.deliveryTime}.\n\n` +
         `${itemsText}\n` +
         `Total: ${formatBRL(order.totalAmount)}\n` +
-        `Sinal de 50% para confirmar a vaga: *${formatBRL(halfAmount)}*\n` +
-        `Chave Pix: ${tenant.pixKey}\n\n` +
+        `${pct >= 100 ? "Pagamento via Pix" : `Sinal de ${pct}%`} para confirmar a vaga: *${formatBRL(depositAmount)}*` +
+        `${pixLine}\n\n` +
         `Me envie o comprovante por aqui para confirmar na agenda.`
       );
     }
@@ -48,11 +88,62 @@ export function composeWhatsAppMessage(
       `${itemsText}\n` +
       `📅 Data: ${formatDateBR(order.deliveryDate)} às ${order.deliveryTime}\n` +
       `💰 Total: ${formatBRL(order.totalAmount)}\n\n` +
-      `Para garantir sua vaga no forno, o sinal de 50% é de *${formatBRL(
-        halfAmount
-      )}*.\n` +
-      `Chave Pix: ${tenant.pixKey}\n\n` +
+      `Para garantir sua vaga no forno, o ${depositDesc}.${pixLine}\n\n` +
       `Assim que enviar o comprovante já deixo confirmadinho com carinho!`
+    );
+  }
+
+  if (mode === "confirm_order") {
+    const balanceLine =
+      balance > 0
+        ? `\nSaldo restante na ${
+            order.deliveryType === "entrega" ? "entrega" : "retirada"
+          }: ${formatBRL(balance)}`
+        : `\nPagamento 100% quitado!`;
+
+    if (tone === "direto") {
+      return (
+        `Olá ${firstName}! Seu pedido *${order.code}* da *${tenant.name}* está confirmado para *${formatDateBR(
+          order.deliveryDate
+        )} às ${order.deliveryTime}*.${balanceLine}\n` +
+        `Qualquer dúvida, estou à disposição.`
+      );
+    }
+    return (
+      `Oi ${firstName}! Passando para confirmar que seu pedido *${order.code}* está garantido na agenda da *${tenant.name}* para *${formatDateBR(
+        order.deliveryDate
+      )} às ${order.deliveryTime}* ✅\n` +
+      `Sinal registrado: ${formatBRL(order.depositPaid)}${balanceLine}\n\n` +
+      `Qualquer detalhe adicional, pode me chamar por aqui!`
+    );
+  }
+
+  if (mode === "in_production") {
+    if (tone === "direto") {
+      return (
+        `Olá ${firstName}! Seu pedido *${order.code}* da *${tenant.name}* já entrou em produção para ${formatDateBR(
+          order.deliveryDate
+        )} às ${order.deliveryTime}.`
+      );
+    }
+    return (
+      `Oi ${firstName}! Seu pedido *${order.code}* já está em produção aqui na cozinha da *${tenant.name}* 🥣✨ ` +
+      `Tudo sendo preparado com carinho para ${formatDateBR(
+        order.deliveryDate
+      )} às ${order.deliveryTime}!`
+    );
+  }
+
+  if (mode === "thank_delivered") {
+    if (tone === "direto") {
+      return (
+        `Olá ${firstName}! Obrigada pelo pedido *${order.code}* na *${tenant.name}*. ` +
+        `Esperamos que tenham gostado!`
+      );
+    }
+    return (
+      `Oi ${firstName}! Muito obrigada pela confiança na *${tenant.name}* 💛 ` +
+      `Espero que tenham amado o pedido ${order.code}! Se puder contar o que achou ou marcar a gente, vou adorar!`
     );
   }
 
@@ -60,11 +151,12 @@ export function composeWhatsAppMessage(
     order.deliveryType === "entrega"
       ? `Já estamos organizando a entrega para ${order.address || "seu endereço"}.`
       : `Já está prontinho aguardando sua retirada aqui com a gente!`;
+  const balancePix = hasPix ? ` (Pix: ${tenant.pixKey.trim()})` : "";
   const balanceNote =
     balance > 0
       ? `\n\nSaldo restante na ${
           order.deliveryType === "entrega" ? "entrega" : "retirada"
-        }: *${formatBRL(balance)}* (Pix: ${tenant.pixKey}).`
+        }: *${formatBRL(balance)}*${balancePix}.`
       : `\n\nPagamento já está 100% quitado!`;
 
   if (tone === "direto") {
@@ -106,8 +198,10 @@ export function WhatsAppPreviewSheet({
   );
   const [copied, setCopied] = useState(false);
 
-  const halfAmount = getHalfDeposit(order.totalAmount);
-  const isDepositPaid = toCents(order.depositPaid) >= toCents(halfAmount);
+  const depositPct = getDepositPct(tenant);
+  const depositAmount = getDepositAmount(order.totalAmount, depositPct);
+  const isDepositPaid =
+    depositPct > 0 && toCents(order.depositPaid) >= toCents(depositAmount);
 
   function handleToneChange(nextTone: MessageTone) {
     setTone(nextTone);
@@ -155,12 +249,22 @@ export function WhatsAppPreviewSheet({
     <BottomSheetModal
       title={
         mode === "charge_deposit"
-          ? `Cobrar sinal 50% · ${order.code}`
+          ? depositPct > 0
+            ? `Cobrar ${depositPct >= 100 ? "100%" : `sinal ${depositPct}%`} · ${order.code}`
+            : `Confirmar pedido · ${order.code}`
+          : mode === "confirm_order"
+          ? `Confirmar agenda · ${order.code}`
+          : mode === "in_production"
+          ? `Avisar em produção · ${order.code}`
+          : mode === "thank_delivered"
+          ? `Agradecer entrega · ${order.code}`
           : `Avisar pedido pronto · ${order.code}`
       }
-      subtitle={`${customer.name} · ${customer.phone} · ${formatBRL(
-        halfAmount
-      )} de sinal`}
+      subtitle={`${customer.name} · ${customer.phone}${
+        mode === "charge_deposit" && depositPct > 0
+          ? ` · ${formatBRL(depositAmount)} de sinal`
+          : ""
+      }`}
       onClose={onClose}
       maxWidth="lg"
       footer={
@@ -236,7 +340,9 @@ export function WhatsAppPreviewSheet({
             Prévia editável para WhatsApp
           </span>
           <span className="tabular-nums">
-            Sinal 50%: {formatBRL(halfAmount)}
+            {depositPct > 0
+              ? `Sinal ${depositPct}%: ${formatBRL(depositAmount)}`
+              : `Total: ${formatBRL(order.totalAmount)}`}
           </span>
         </div>
         <textarea
@@ -249,11 +355,11 @@ export function WhatsAppPreviewSheet({
       </div>
 
       {/* Ação de carimbo tátil */}
-      {mode === "charge_deposit" && (
+      {mode === "charge_deposit" && depositPct > 0 && (
         <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold text-[var(--ink)]">
-              Já recebeu o Pix de {formatBRL(halfAmount)}?
+              Já recebeu o Pix de {formatBRL(depositAmount)}?
             </p>
             <p className="text-[11px] text-[var(--ink-soft)]">
               Carimbe o sinal e confirme a vaga na agenda.
@@ -275,7 +381,7 @@ export function WhatsAppPreviewSheet({
                 if (typeof navigator !== "undefined" && navigator.vibrate) {
                   navigator.vibrate(15);
                 }
-                onMarkDepositPaid(halfAmount);
+                onMarkDepositPaid(depositAmount);
               }}
               className="btn-brand px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap"
             >

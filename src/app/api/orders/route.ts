@@ -104,6 +104,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
     }
 
+    const suppliedProductIds = Array.from(
+      new Set(
+        data.items
+          .map((it) => it.productId)
+          .filter((pid): pid is string => Boolean(pid))
+      )
+    );
+    if (suppliedProductIds.length > 0) {
+      const ownedProducts = await prisma.product.findMany({
+        where: { tenantId: tenant.id, id: { in: suppliedProductIds } },
+        select: { id: true },
+      });
+      if (ownedProducts.length !== suppliedProductIds.length) {
+        return NextResponse.json(
+          { error: "Produto inválido para esta confeitaria." },
+          { status: 400 }
+        );
+      }
+    }
+
     const updatedTenant = await prisma.tenant.update({
       where: { id: tenant.id },
       data: { nextOrderSeq: { increment: 1 } },

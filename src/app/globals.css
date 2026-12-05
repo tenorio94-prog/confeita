@@ -776,6 +776,14 @@ body {
     flex-shrink: 0;
     white-space: nowrap;
   }
+  .btn-brand.w-full,
+  .btn-ghost.w-full,
+  .btn-tonal.w-full,
+  .btn-ink.w-full,
+  .btn-zap.w-full {
+    white-space: normal;
+    text-align: center;
+  }
   .input-field {
     min-height: 44px;
   }

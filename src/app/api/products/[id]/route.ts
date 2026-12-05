@@ -14,7 +14,9 @@ const updateProductSchema = z.object({
     .string()
     .trim()
     .refine(
-      (val) => val.startsWith("/") || val.startsWith("https://"),
+      (val) =>
+        (val.startsWith("/") && !val.startsWith("//")) ||
+        val.startsWith("https://"),
       "URL de imagem inválida."
     )
     .optional(),
@@ -60,7 +62,22 @@ export async function PATCH(
 
     const { sizes, ...rest } = parsed.data;
     const effectiveBasePrice = rest.basePrice ?? existing.basePrice;
-    if (sizes && sizes.some((s) => effectiveBasePrice + s.delta <= 0)) {
+    let existingSizes: { label: string; delta: number }[] = [];
+    if (!sizes) {
+      try {
+        const parsedSizes = JSON.parse(existing.sizesJson);
+        if (Array.isArray(parsedSizes)) {
+          existingSizes = parsedSizes.filter(
+            (s): s is { label: string; delta: number } =>
+              Boolean(s) && typeof s.delta === "number"
+          );
+        }
+      } catch {
+        existingSizes = [];
+      }
+    }
+    const sizesToCheck = sizes ?? existingSizes;
+    if (sizesToCheck.some((s) => effectiveBasePrice + s.delta <= 0)) {
       return NextResponse.json(
         { error: "O preço final de cada tamanho deve ser maior que zero." },
         { status: 400 }

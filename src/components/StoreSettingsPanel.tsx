@@ -427,7 +427,7 @@ export function StoreSettingsPanel({
               <input
                 type="number"
                 min="0"
-                step="0.5"
+                step="0.01"
                 value={deliveryFee}
                 onChange={(e) => setDeliveryFee(e.target.value)}
                 className="input-field w-full px-3 min-h-[42px] rounded-xl text-xs sm:text-sm tabular-nums"

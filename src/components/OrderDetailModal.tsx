@@ -18,12 +18,12 @@ import {
   formatBRL,
   formatDateBR,
   formatOrderItemSummary,
-  getHalfDeposit,
   getOrderBalance,
   getStatusMeta,
   STATUSES,
   toCents,
 } from "@/lib/format";
+import { getDepositAmount } from "@/lib/tenant-config";
 import type { CustomerDTO, OrderDTO, TenantDTO } from "@/lib/types";
 import { AtelierStamp, TicketNotchDivider } from "./ui/AtelierArt";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
@@ -62,20 +62,40 @@ export function OrderDetailModal({
   const [advancingStatus, setAdvancingStatus] = useState<string | null>(null);
   const [justStamped, setJustStamped] = useState(false);
   const [waTone, setWaTone] = useState<MessageTone>("carinhoso");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const st = getStatusMeta(order.status);
   const balance = getOrderBalance(order);
-  const halfAmount = getHalfDeposit(order.totalAmount);
+  const depositPct =
+    typeof tenant.depositPercent === "number" &&
+    Number.isFinite(tenant.depositPercent)
+      ? tenant.depositPercent
+      : 50;
+  const depositAmount = getDepositAmount(order.totalAmount, depositPct);
   const isFullyPaid = balance <= 0;
-  const isDepositPaid = toCents(order.depositPaid) >= toCents(halfAmount);
+  const isDepositPaid =
+    depositPct > 0 && toCents(order.depositPaid) >= toCents(depositAmount);
   const itemNotes = order.items
     .map((it) => it.customization?.tema || "")
     .join(" ");
   const allergy = detectAllergyAlert(
     `${order.notes} ${customer.notes} ${itemNotes}`
   );
-  const waSheetMode =
-    order.status === "orcamento" ? "charge_deposit" : "notify_ready";
+  const waSheetMode:
+    | "charge_deposit"
+    | "confirm_order"
+    | "in_production"
+    | "notify_ready"
+    | "thank_delivered" =
+    order.status === "orcamento"
+      ? "charge_deposit"
+      : order.status === "confirmado"
+      ? "confirm_order"
+      : order.status === "producao"
+      ? "in_production"
+      : order.status === "entregue"
+      ? "thank_delivered"
+      : "notify_ready";
   const waMsg = composeWhatsAppMessage(
     waSheetMode,
     waTone,
@@ -173,19 +193,37 @@ export function OrderDetailModal({
             <span className="text-[11px] font-medium text-[var(--ink-muted)]">
               Pedido exemplo (somente leitura)
             </span>
-          ) : (
-            <form method="POST" action="/api/actions">
-              <input type="hidden" name="intent" value="delete_order" />
-              <input type="hidden" name="orderId" value={order.id} />
-              <input type="hidden" name="returnTo" value={closeHref} />
+          ) : confirmingDelete ? (
+            <div className="flex items-center gap-2">
+              <form method="POST" action="/api/actions">
+                <input type="hidden" name="intent" value="delete_order" />
+                <input type="hidden" name="orderId" value={order.id} />
+                <input type="hidden" name="returnTo" value={closeHref} />
+                <button
+                  type="submit"
+                  className="px-3.5 min-h-[44px] rounded-xl text-xs font-bold bg-[var(--danger)] text-white hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Confirmar exclusão</span>
+                </button>
+              </form>
               <button
-                type="submit"
-                className="px-4 min-h-[44px] rounded-xl text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger-soft)] transition-colors flex items-center gap-1.5 cursor-pointer"
+                type="button"
+                onClick={() => setConfirmingDelete(false)}
+                className="btn-ghost px-3 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Excluir</span>
+                Cancelar
               </button>
-            </form>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(true)}
+              className="px-4 min-h-[44px] rounded-xl text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger-soft)] transition-colors flex items-center gap-1.5 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Excluir</span>
+            </button>
           )}
           <Link
             href={closeHref}
@@ -214,7 +252,11 @@ export function OrderDetailModal({
             </span>
             <span>
               {order.status === "orcamento" &&
-                `Cobre o sinal de 50% (${formatBRL(halfAmount)}) para confirmar a vaga.`}
+                (depositPct > 0
+                  ? `Cobre ${
+                      depositPct >= 100 ? "o pagamento" : `o sinal de ${depositPct}%`
+                    } (${formatBRL(depositAmount)}) para confirmar a vaga.`
+                  : "Confirme os detalhes com a cliente para reservar a vaga.")}
               {order.status === "confirmado" &&
                 "Avance para Em Produção quando começar o preparo na cozinha."}
               {order.status === "producao" &&
@@ -234,7 +276,11 @@ export function OrderDetailModal({
                 className="btn-brand flex-1 sm:flex-initial px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
-                <span>Cobrar sinal 50% no WhatsApp</span>
+                <span>
+                  {depositPct > 0
+                    ? `Cobrar ${depositPct >= 100 ? "Pix" : `sinal ${depositPct}%`} no WhatsApp`
+                    : "Confirmar pedido no WhatsApp"}
+                </span>
               </button>
             )}
             {order.status === "confirmado" && (
@@ -489,13 +535,13 @@ export function OrderDetailModal({
           <>
             <TicketNotchDivider notchBg="#FFFFFF" className="-mx-4" />
             <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-            {order.depositPaid < halfAmount && (
+            {depositPct > 0 && depositPct < 100 && order.depositPaid < depositAmount && (
               <button
                 type="button"
                 onClick={() =>
                   applyInteractivePatch(
                     {
-                      depositPaid: halfAmount,
+                      depositPaid: depositAmount,
                       ...(order.status === "orcamento"
                         ? { status: "confirmado" }
                         : {}),
@@ -505,7 +551,7 @@ export function OrderDetailModal({
                 }
                 className="btn-ghost px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer tabular-nums whitespace-nowrap"
               >
-                Recebi sinal 50% ({formatBRL(halfAmount)})
+                Recebi sinal {depositPct}% ({formatBRL(depositAmount)})
               </button>
             )}
             <button

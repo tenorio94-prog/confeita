@@ -237,7 +237,6 @@ export async function createBillingCheckoutSession(params: {
         billingCustomerId: customerId,
         billingSubscriptionId: subData.id,
         billingCycle: params.cycle,
-        trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 86400 * 1000),
       },
     });
 

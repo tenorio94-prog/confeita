@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "Visualização Mobile — Confeita",
   description:
     "Preview interativo do Confeita em tamanho de celular (390px) para testar a experiência mobile-first.",
+  robots: { index: false, follow: false },
 };
 
 export default async function MobilePreviewPage({

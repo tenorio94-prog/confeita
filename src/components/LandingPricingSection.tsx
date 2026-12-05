@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { ArrowRight, Check, ShieldCheck, Sparkles } from "lucide-react";
 
-export function LandingPricingSection() {
+export function LandingPricingSection({
+  couponCode,
+}: {
+  couponCode?: string | null;
+}) {
+  const registerHref = couponCode
+    ? `/entrar?mode=register&cupom=${encodeURIComponent(couponCode)}`
+    : "/entrar?mode=register";
+
   return (
     <section
       id="planos"
@@ -60,7 +68,7 @@ export function LandingPricingSection() {
             </ul>
           </div>
           <Link
-            href="/entrar?mode=register"
+            href={registerHref}
             className="btn-secondary-warm w-full min-h-[48px] rounded-xl text-sm font-bold inline-flex items-center justify-center"
           >
             Criar conta grátis
@@ -110,7 +118,7 @@ export function LandingPricingSection() {
             </ul>
           </div>
           <Link
-            href="/entrar?mode=register"
+            href={registerHref}
             className="btn-secondary-warm w-full min-h-[48px] rounded-xl text-sm font-bold inline-flex items-center justify-center gap-1.5"
           >
             <span>Testar mensal 7 dias grátis</span>
@@ -140,7 +148,7 @@ export function LandingPricingSection() {
                 </span>
               </div>
               <p className="text-xs font-semibold text-[var(--ink-muted)] tabular-nums">
-                Cobrado anualmente: 12x de R$ 19,90 (R$ 238,80/ano)
+                Cobrança anual de R$ 238,80 (equivale a R$ 19,90/mês)
               </p>
             </div>
 
@@ -172,7 +180,7 @@ export function LandingPricingSection() {
             </div>
           </div>
           <Link
-            href="/entrar?mode=register"
+            href={registerHref}
             className="btn-brand w-full min-h-[48px] rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2"
           >
             <span>Testar anual 7 dias grátis</span>

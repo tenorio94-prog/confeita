@@ -12,7 +12,7 @@ const ALLERGY_RULES: ReadonlyArray<{ regex: RegExp; label: string }> = [
     label: "ALERTA · OLEAGINOSAS",
   },
   {
-    regex: /(\bovo\b|\bovos\b|sem ovo)/i,
+    regex: /(sem ovo|alergia a ovos?|intoleran[a-z]* a ovos?|alergico a ovos?|nao pode ovo)/i,
     label: "ALERTA · SEM OVO",
   },
   {

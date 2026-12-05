@@ -223,7 +223,7 @@ export function NewProductModal({
             <input
               type="number"
               min="1"
-              step="0.5"
+              step="0.01"
               required
               value={basePrice}
               onChange={(e) => setBasePrice(e.target.value)}
@@ -289,7 +289,7 @@ export function NewProductModal({
                     <input
                       type="number"
                       min="1"
-                      step="0.5"
+                      step="0.01"
                       value={s.finalPrice}
                       onChange={(e) =>
                         setSizeRows((prev) =>

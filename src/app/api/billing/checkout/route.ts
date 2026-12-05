@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
-import { createBillingCheckoutSession } from "@/lib/billing";
+import {
+  createBillingCheckoutSession,
+  isBillingGatewayConfigured,
+} from "@/lib/billing";
+import { computeTenantBillingSummary } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { APP_URL, IS_PRODUCTION } from "@/lib/site";
 
 const checkoutSchema = z.object({
@@ -13,11 +18,45 @@ const checkoutSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const rl = await checkRateLimit(request, {
+      scope: "billing_checkout",
+      limit: 10,
+      windowSec: 3600,
+    });
+    if (!rl.allowed) {
+      return rateLimitResponse(
+        rl.retryAfterSec,
+        "Muitas tentativas de assinatura em pouco tempo. Aguarde alguns minutos."
+      );
+    }
+
     const session = await requireSession(request);
     if (!session) {
       return NextResponse.json(
         { error: "Crie sua conta grátis para ativar seu plano.", requiresAuth: true },
         { status: 401 }
+      );
+    }
+
+    if (session.tenant.isDemo) {
+      return NextResponse.json(
+        { error: "Crie sua conta gratuita antes de assinar um plano." },
+        { status: 400 }
+      );
+    }
+
+    const currentBilling = computeTenantBillingSummary(
+      session.tenant,
+      [],
+      isBillingGatewayConfigured()
+    );
+    if (
+      currentBilling.isUnlimited &&
+      currentBilling.planStatus !== "trialing"
+    ) {
+      return NextResponse.json(
+        { error: "Seu Plano Profissional já está ativo." },
+        { status: 409 }
       );
     }
 

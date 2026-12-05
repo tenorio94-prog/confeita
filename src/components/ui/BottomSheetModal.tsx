@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEventHandler,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 
@@ -10,17 +17,20 @@ interface BottomSheetModalProps {
   headerExtra?: ReactNode;
   closeHref?: string;
   onClose: () => void;
-  maxWidth?: "md" | "lg" | "xl" | "2xl";
+  maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl";
   footer?: ReactNode;
   children: ReactNode;
   formProps?: {
-    action: string;
+    id?: string;
+    action?: string;
     method?: "POST";
+    onSubmit?: FormEventHandler<HTMLFormElement>;
     hiddenInputs?: Record<string, string>;
   };
 }
 
 const WIDTH_CLASS = {
+  sm: "md:max-w-sm",
   md: "md:max-w-md",
   lg: "md:max-w-lg",
   xl: "md:max-w-xl",
@@ -43,7 +53,9 @@ export function BottomSheetModal({
   const router = useRouter();
   const closingRef = useRef(false);
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const requestClose = useCallback(() => {
     if (closingRef.current) return;
@@ -147,9 +159,16 @@ export function BottomSheetModal({
       />
       {formProps ? (
         <form
-          method={formProps.method ?? "POST"}
+          id={formProps.id}
+          method={formProps.onSubmit ? undefined : formProps.method ?? "POST"}
           action={formProps.action}
-          onSubmit={() => setSubmitting(true)}
+          onSubmit={(e) => {
+            if (formProps.onSubmit) {
+              formProps.onSubmit(e);
+            } else {
+              setSubmitting(true);
+            }
+          }}
           style={{ backgroundColor: "#FFFFFF" }}
           className={panelClass}
         >

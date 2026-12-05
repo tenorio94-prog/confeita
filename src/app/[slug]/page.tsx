@@ -9,6 +9,7 @@ import {
 } from "@/lib/atelier-sandbox";
 import { todayISO } from "@/lib/format";
 import { getSessionFromServerCookies } from "@/lib/auth";
+import { RESERVED_SLUGS } from "@/lib/slugs";
 import { getPublicCatalogDataOrDemo } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
@@ -60,13 +61,16 @@ export async function generateMetadata({
     return { title: "Confeitaria não encontrada — Confeita" };
   }
 
-  const { resolvedName } = resolveCatalogIdentity(
-    slug,
-    data.tenant.name,
-    data.tenant.primaryColor,
-    data.isVirtualSlug,
-    query
-  );
+  const isRealStorefront = !data.isVirtualSlug && !data.tenant.isDemo;
+  const { resolvedName } = isRealStorefront
+    ? { resolvedName: data.tenant.name }
+    : resolveCatalogIdentity(
+        slug,
+        data.tenant.name,
+        data.tenant.primaryColor,
+        data.isVirtualSlug,
+        query
+      );
 
   const title = `${resolvedName} — Encomendas Online | Confeita`;
   const description =
@@ -82,6 +86,12 @@ export async function generateMetadata({
   return {
     title,
     description,
+    robots: isRealStorefront
+      ? { index: true, follow: true }
+      : { index: false, follow: false },
+    ...(isRealStorefront
+      ? { alternates: { canonical: `/${data.tenant.slug}` } }
+      : {}),
     openGraph: {
       type: "website",
       locale: "pt_BR",
@@ -132,6 +142,17 @@ export default async function PublicCatalogPage({
     notFound();
   }
 
+  const hasPreviewIntent = Boolean(
+    query.atelier || query.palette || query.teste === "1"
+  );
+  if (
+    data.isVirtualSlug &&
+    (RESERVED_SLUGS.has(slug.toLowerCase()) ||
+      (slug !== "doceria-marina" && !hasPreviewIntent))
+  ) {
+    notFound();
+  }
+
   const isRealStorefront = !data.isVirtualSlug && !data.tenant.isDemo;
   const session = await getSessionFromServerCookies();
   const isStoreOwner = Boolean(session && session.tenant.id === data.tenant.id);
@@ -161,6 +182,7 @@ export default async function PublicCatalogPage({
 
   return (
     <PublicCatalog
+      key={slug}
       tenant={resolvedTenant}
       products={data.products}
       occupancy={data.occupancy}

@@ -4,13 +4,24 @@ import { findCustomerByPhone } from "@/lib/customer-lookup";
 import { getTenantBillingStateFromDb } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { formatBRL, getStatusMeta } from "@/lib/format";
-import { validateSlugFormat } from "@/lib/slugs";
 import type { OrderStatus } from "@/lib/types";
 
 function safeRelativeRedirect(target: string | null | undefined, fallback: string, notice?: string): Response {
   let path = fallback;
-  if (target && target.startsWith("/") && !target.startsWith("//")) {
-    path = target;
+  if (
+    target &&
+    target.startsWith("/") &&
+    !target.startsWith("//") &&
+    !/[\\\r\n\t]/.test(target)
+  ) {
+    try {
+      const parsed = new URL(target, "https://confeita.invalid");
+      if (parsed.origin === "https://confeita.invalid") {
+        path = target;
+      }
+    } catch {
+      // keep fallback
+    }
   }
   if (notice) {
     const [base, existingQs] = path.split("?");
@@ -284,191 +295,6 @@ export async function POST(request: Request) {
         `/painel?tab=customers&customer=${created.id}`,
         "/painel?tab=customers",
         `Cliente ${created.name} cadastrado!`
-      );
-    }
-
-    // -----------------------------------------------------------------------
-    // 5) TOGGLE PRODUCT ACTIVE
-    // -----------------------------------------------------------------------
-    if (intent === "toggle_product") {
-      const tenant = bakerSession!.tenant;
-      const productId = getStr(fd, "productId");
-      const prod = await prisma.product.findFirst({
-        where: { id: productId, tenantId: tenant.id },
-      });
-      if (prod) {
-        const updated = await prisma.product.update({
-          where: { id: prod.id },
-          data: { active: !prod.active },
-        });
-        return safeRelativeRedirect(
-          returnTo,
-          "/painel?tab=menu",
-          `"${updated.name}" ${updated.active ? "ativado" : "pausado"} no catálogo.`
-        );
-      }
-      return safeRelativeRedirect(returnTo, "/painel?tab=menu");
-    }
-
-    // -----------------------------------------------------------------------
-    // 6) UPDATE PRODUCT PRICE
-    // -----------------------------------------------------------------------
-    if (intent === "update_product_price") {
-      const tenant = bakerSession!.tenant;
-      const productId = getStr(fd, "productId");
-      const basePrice = getNum(fd, "basePrice", 0);
-      const prod = await prisma.product.findFirst({
-        where: { id: productId, tenantId: tenant.id },
-      });
-      if (prod && basePrice > 0) {
-        await prisma.product.update({
-          where: { id: prod.id },
-          data: { basePrice },
-        });
-        return safeRelativeRedirect(
-          returnTo,
-          "/painel?tab=menu",
-          `Preço de "${prod.name}" atualizado para ${formatBRL(basePrice)}.`
-        );
-      }
-      return safeRelativeRedirect(returnTo, "/painel?tab=menu");
-    }
-
-    // -----------------------------------------------------------------------
-    // 6B) CREATE PRODUCT
-    // -----------------------------------------------------------------------
-    if (intent === "create_product") {
-      const tenant = bakerSession!.tenant;
-      const name = getStr(fd, "name");
-      const category = getStr(fd, "category", "Bolos Decorados");
-      const description = getStr(fd, "description");
-      const imageUrl = getStr(fd, "imageUrl", "/images/bolo-artesanal.jpg");
-      const basePrice = getNum(fd, "basePrice", 80);
-      const sizeLabel = getStr(fd, "sizeLabel", "Padrão");
-      const customizable = getStr(fd, "customizable") === "on";
-
-      if (!name || basePrice <= 0) {
-        return safeRelativeRedirect(
-          "/painel?tab=menu",
-          "/painel?tab=menu",
-          "Informe um nome e preço válido para o produto."
-        );
-      }
-
-      const count = await prisma.product.count({
-        where: { tenantId: tenant.id },
-      });
-
-      const created = await prisma.product.create({
-        data: {
-          tenantId: tenant.id,
-          name,
-          category,
-          description,
-          imageUrl:
-            imageUrl.startsWith("/") || imageUrl.startsWith("https://")
-              ? imageUrl
-              : "/images/bolo-artesanal.jpg",
-          basePrice,
-          customizable,
-          sizesJson: JSON.stringify([{ label: sizeLabel || "Padrão", delta: 0 }]),
-          active: true,
-          sortOrder: count + 1,
-        },
-      });
-
-      return safeRelativeRedirect(
-        "/painel?tab=menu",
-        "/painel?tab=menu",
-        `Produto "${created.name}" adicionado ao cardápio!`
-      );
-    }
-
-    // -----------------------------------------------------------------------
-    // 7) UPDATE TENANT SETTINGS
-    // -----------------------------------------------------------------------
-    if (intent === "update_tenant") {
-      const tenant = bakerSession!.tenant;
-      const name = getStr(fd, "name", tenant.name);
-      const rawSlug = getStr(fd, "slug", tenant.slug);
-      const slugCheck = validateSlugFormat(rawSlug);
-      if (!slugCheck.ok) {
-        return safeRelativeRedirect(returnTo, "/painel?tab=menu", slugCheck.reason);
-      }
-      const existingSlug = await prisma.tenant.findUnique({
-        where: { slug: slugCheck.slug },
-        select: { id: true },
-      });
-      if (existingSlug && existingSlug.id !== tenant.id) {
-        return safeRelativeRedirect(
-          returnTo,
-          "/painel?tab=menu",
-          "Esse link já está em uso por outra confeitaria."
-        );
-      }
-
-      const bio = getStr(fd, "bio", tenant.bio);
-      const whatsapp = getStr(fd, "whatsapp", tenant.whatsapp);
-      const pixKey = getStr(fd, "pixKey", tenant.pixKey);
-      const primaryColor = getStr(fd, "primaryColor", tenant.primaryColor);
-      const dailyOrderLimit = Math.max(1, Math.min(100, Math.round(getNum(fd, "dailyOrderLimit", tenant.dailyOrderLimit))));
-      const minLeadHours = Math.max(1, Math.min(336, Math.round(getNum(fd, "minLeadHours", tenant.minLeadHours))));
-      const deliveryFee = Math.max(0, getNum(fd, "deliveryFee", tenant.deliveryFee));
-      const offersDeliveryRaw = fd.get("offersDelivery");
-      const offersDelivery =
-        offersDeliveryRaw === null
-          ? tenant.offersDelivery
-          : offersDeliveryRaw === "true" || offersDeliveryRaw === "1" || offersDeliveryRaw === "on";
-      const pickupNeighborhood = fd.has("pickupNeighborhood")
-        ? getStr(fd, "pickupNeighborhood", "")
-        : tenant.pickupNeighborhood;
-      const depositPercentRaw = Math.round(
-        getNum(fd, "depositPercent", tenant.depositPercent)
-      );
-      const depositPercent = [0, 30, 50, 100].includes(depositPercentRaw)
-        ? depositPercentRaw
-        : tenant.depositPercent;
-      const rawAvatarUrl = getStr(fd, "avatarUrl", "");
-      const rawCoverUrl = getStr(fd, "coverUrl", "");
-      const avatarUrl =
-        fd.has("avatarUrl") &&
-        (rawAvatarUrl === "" ||
-          rawAvatarUrl.startsWith("/") ||
-          rawAvatarUrl.startsWith("https://"))
-          ? rawAvatarUrl
-          : tenant.avatarUrl;
-      const coverUrl =
-        rawCoverUrl &&
-        (rawCoverUrl.startsWith("/") || rawCoverUrl.startsWith("https://"))
-          ? rawCoverUrl
-          : tenant.coverUrl;
-
-      await prisma.tenant.update({
-        where: { id: tenant.id },
-        data: {
-          name,
-          slug: slugCheck.slug,
-          bio,
-          whatsapp,
-          pixKey,
-          primaryColor: /^#[0-9a-fA-F]{6}$/.test(primaryColor)
-            ? primaryColor
-            : tenant.primaryColor,
-          dailyOrderLimit,
-          minLeadHours,
-          deliveryFee,
-          offersDelivery,
-          pickupNeighborhood,
-          depositPercent,
-          avatarUrl,
-          coverUrl,
-        },
-      });
-
-      return safeRelativeRedirect(
-        returnTo,
-        "/painel?tab=menu",
-        "Configurações da confeitaria salvas!"
       );
     }
 

@@ -86,8 +86,8 @@ export function EditProductModal({
     const computedBase =
       validRows.length > 1
         ? Math.min(...validRows.map((r) => r.finalPrice))
-        : validRows.length === 1 && sizeRows.length === 1
-        ? parsedBase
+        : validRows.length === 1
+        ? validRows[0].finalPrice
         : parsedBase;
 
     if (!name.trim() || !Number.isFinite(computedBase) || computedBase <= 0) {
@@ -259,7 +259,7 @@ export function EditProductModal({
               <input
                 type="number"
                 min="1"
-                step="0.5"
+                step="0.01"
                 required
                 value={basePrice}
                 onChange={(e) => setBasePrice(e.target.value)}
@@ -350,7 +350,7 @@ export function EditProductModal({
                     <input
                       type="number"
                       min="1"
-                      step="0.5"
+                      step="0.01"
                       value={s.finalPrice}
                       onChange={(e) =>
                         setSizeRows((prev) =>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -78,7 +78,10 @@ export function AuthScreen({
   const [atelierName, setAtelierName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
-  const [primaryColor, setPrimaryColor] = useState("#8C3B2B");
+  const [primaryColor, setPrimaryColor] = useState(
+    ATELIER_PALETTES.framboesa.accent
+  );
+  const didPrefillRef = useRef(false);
   const [whatsapp, setWhatsapp] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
@@ -99,7 +102,8 @@ export function AuthScreen({
 
   // Pre-fill from sandbox once hydrated (ONLY if user customized away from default example)
   useEffect(() => {
-    if (!sandbox.hydrated) return;
+    if (!sandbox.hydrated || didPrefillRef.current) return;
+    didPrefillRef.current = true;
     const timer = window.setTimeout(() => {
       const customName = sandbox.atelierName?.trim() || "";
       if (customName && customName !== DEFAULT_ATELIER_NAME) {

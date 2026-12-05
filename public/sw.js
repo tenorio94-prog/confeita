@@ -1,6 +1,6 @@
 // Minimal, safe Service Worker for Confeita PWA installability.
-// Never caches dynamic HTML routes or /api/* endpoints so Cloudflare Workers
-// deploys and live D1 data are always fresh.
+// No blanket fetch handler so navigation redirects (e.g. /entrar -> /painel)
+// and Cloudflare Workers deploys never hit Safari/WebKit redirect errors or stale caches.
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -8,15 +8,4 @@ self.addEventListener("install", () => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
-});
-
-self.addEventListener("fetch", (event) => {
-  const { request } = event;
-  if (request.method !== "GET") return;
-
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
-
-  event.respondWith(fetch(request));
 });

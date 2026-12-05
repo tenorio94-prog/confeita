@@ -52,6 +52,17 @@ export async function POST(request: Request) {
       }
     }
 
+    const contentLengthHeader = Number(request.headers.get("content-length"));
+    if (
+      Number.isFinite(contentLengthHeader) &&
+      contentLengthHeader > 2.5 * 1024 * 1024
+    ) {
+      return NextResponse.json(
+        { error: "A imagem deve ter no máximo 2 MB após compressão." },
+        { status: 413 }
+      );
+    }
+
     const formData = await request.formData();
     const file = formData.get("file");
     if (!(file instanceof Blob) || file.size <= 0) {

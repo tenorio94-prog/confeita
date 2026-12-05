@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Calendar, Clock } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { addDaysISO } from "@/lib/format";
 import { CustomSelect } from "./CustomSelect";
 
@@ -18,6 +18,14 @@ function toISOFromBR(br: string): string {
   const m = Number(digits.slice(2, 4));
   const y = Number(digits.slice(4, 8));
   if (m < 1 || m > 12 || d < 1 || d > 31 || y < 1900 || y > 2100) return "";
+  const check = new Date(y, m - 1, d);
+  if (
+    check.getFullYear() !== y ||
+    check.getMonth() !== m - 1 ||
+    check.getDate() !== d
+  ) {
+    return "";
+  }
   return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
@@ -50,18 +58,26 @@ export function PtBrDateField({
   placeholder?: string;
 }) {
   const initialISO = controlledISO ?? defaultValue;
-  const [text, setText] = useState(toBRDisplay(initialISO));
+  const [draft, setDraft] = useState<{
+    base: string | undefined;
+    text: string;
+  }>({
+    base: controlledISO,
+    text: toBRDisplay(initialISO),
+  });
   const [iso, setIso] = useState(initialISO);
 
   const effectiveISO = controlledISO !== undefined ? controlledISO : iso;
   const displayText =
-    controlledISO !== undefined && toISOFromBR(text) !== controlledISO
-      ? toBRDisplay(controlledISO)
-      : text;
+    controlledISO !== undefined
+      ? draft.base === controlledISO
+        ? draft.text
+        : toBRDisplay(controlledISO)
+      : draft.text;
 
   function handleInput(raw: string) {
     const masked = maskDateBR(raw);
-    setText(masked);
+    setDraft({ base: controlledISO, text: masked });
     const parsed = toISOFromBR(masked);
     if (controlledISO === undefined) {
       setIso(parsed);
@@ -72,7 +88,7 @@ export function PtBrDateField({
   }
 
   function applyQuick(targetISO: string) {
-    setText(toBRDisplay(targetISO));
+    setDraft({ base: targetISO, text: toBRDisplay(targetISO) });
     if (controlledISO === undefined) {
       setIso(targetISO);
     }
@@ -188,7 +204,6 @@ export function PtBrTimeField({
           label: t,
         }))}
       />
-      <Clock className="w-3.5 h-3.5 text-[var(--ink-muted)] pointer-events-none hidden" />
     </div>
   );
 }
