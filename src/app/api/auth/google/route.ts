@@ -28,6 +28,13 @@ export async function GET(request: Request) {
     Number.isInteger(parsedLimit) && parsedLimit >= 1 && parsedLimit <= 100
       ? parsedLimit
       : undefined;
+  const rawPromo = (
+    url.searchParams.get("cupom") ||
+    url.searchParams.get("coupon") ||
+    ""
+  )
+    .trim()
+    .slice(0, 40);
 
   const state = generateSecureToken(24);
   const codeVerifier = generateSecureToken(32);
@@ -40,6 +47,7 @@ export async function GET(request: Request) {
     ...(rawSlug ? { slug: rawSlug } : {}),
     ...(color ? { color } : {}),
     ...(dailyLimit ? { dailyLimit } : {}),
+    ...(rawPromo ? { promoCode: rawPromo } : {}),
   });
 
   const { clientId } = getGoogleOAuthConfig();

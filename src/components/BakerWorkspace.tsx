@@ -53,6 +53,7 @@ import {
 import { useAtelierSandbox } from "@/hooks/useAtelierSandbox";
 import { detectAllergyAlert } from "@/lib/allergy";
 import { trackFunnelEvent } from "@/lib/analytics";
+import { formatTrialEndShortBR, validatePromoCoupon } from "@/lib/promo-coupons";
 import { APP_DOMAIN, APP_URL, buildSupportWhatsAppUrl } from "@/lib/site";
 import { normalizeSlug } from "@/lib/slugs";
 import {
@@ -168,6 +169,7 @@ export function BakerWorkspace({
   initialSearch = "",
   initialNotice = null,
   initialSimulatedCode = null,
+  initialCoupon = "",
 }: {
   initialData: BootstrapPayload;
   initialToday: string;
@@ -182,11 +184,13 @@ export function BakerWorkspace({
   initialSearch?: string;
   initialNotice?: string | null;
   initialSimulatedCode?: string | null;
+  initialCoupon?: string;
 }) {
   const sandbox = useAtelierSandbox();
   const isDemoMode = initialData.isDemoMode;
   const currentUser = initialData.currentUser;
   const billing = initialData.billing;
+  const trialEndShort = formatTrialEndShortBR(billing.trialEndsAt);
   const lockedOrderSet = useMemo(
     () => new Set(billing.lockedOrderIds),
     [billing.lockedOrderIds]
@@ -389,6 +393,7 @@ export function BakerWorkspace({
   const [claimWhatsapp, setClaimWhatsapp] = useState("");
   const [claimEmail, setClaimEmail] = useState("");
   const [claimPassword, setClaimPassword] = useState("");
+  const [claimCoupon, setClaimCoupon] = useState(initialCoupon);
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claimSubmitting, setClaimSubmitting] = useState(false);
   const [claimSlugStatus, setClaimSlugStatus] = useState<{
@@ -620,9 +625,16 @@ export function BakerWorkspace({
           primaryColor: tenant.primaryColor,
           dailyOrderLimit: tenant.dailyOrderLimit,
           includeStarterMenu: true,
+          promoCode: claimCoupon.trim() || undefined,
         }),
       });
-      const data = (await res.json()) as { error?: string; suggestion?: string };
+      const data = (await res.json()) as {
+        error?: string;
+        suggestion?: string;
+        promoApplied?: boolean;
+        promoCode?: string | null;
+        promoDays?: number | null;
+      };
       if (!res.ok) {
         if (data.suggestion) {
           setClaimSlugStatus({
@@ -644,7 +656,10 @@ export function BakerWorkspace({
       } catch {
         /* ignore */
       }
-      window.location.href = "/painel?notice=Sua+confeitaria+está+no+ar!";
+      const nextNotice = data.promoApplied
+        ? `Confeitaria no ar! Cupom ${data.promoCode || "promocional"} ativo: ${data.promoDays || 30} dias de Plano Profissional por R$ 0.`
+        : "Sua confeitaria está no ar!";
+      window.location.href = `/painel?notice=${encodeURIComponent(nextNotice)}`;
     } catch {
       setClaimError("Falha de conexão. Tente novamente.");
     } finally {
@@ -1077,7 +1092,7 @@ export function BakerWorkspace({
                   <Crown className="w-3.5 h-3.5 text-[var(--brand)]" />
                   {billing.isUnlimited
                     ? billing.planStatus === "trialing"
-                      ? "7 dias grátis"
+                      ? "Pro grátis"
                       : "Plano Profissional"
                     : "Plano Grátis"}
                 </span>
@@ -1094,7 +1109,9 @@ export function BakerWorkspace({
 
               {billing.isUnlimited ? (
                 <p className="text-[11px] text-[var(--ink-soft)] leading-snug">
-                  Pedidos ilimitados ativos em {billing.monthLabel}.
+                  {billing.planStatus === "trialing" && trialEndShort
+                    ? `Pedidos ilimitados grátis até ${trialEndShort}.`
+                    : `Pedidos ilimitados ativos em ${billing.monthLabel}.`}
                 </p>
               ) : (
                 <>
@@ -4091,14 +4108,18 @@ export function BakerWorkspace({
                     >
                       {billing.isUnlimited
                         ? billing.planStatus === "trialing"
-                          ? "7 dias grátis"
+                          ? trialEndShort
+                            ? `Pro grátis até ${trialEndShort}`
+                            : "Período grátis"
                           : "Profissional"
                         : "Grátis"}
                     </span>
                   </div>
                   <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
                     {billing.isUnlimited
-                      ? "Você tem pedidos ilimitados no seu cardápio e no painel."
+                      ? billing.planStatus === "trialing" && trialEndShort
+                        ? `Pedidos ilimitados grátis até ${trialEndShort} — sem cobrança automática.`
+                        : "Você tem pedidos ilimitados no seu cardápio e no painel."
                       : `Você usou ${billing.monthlyOrderCount} de ${billing.monthlyOrderLimit} pedidos grátis em ${billing.monthLabel}.`}
                   </p>
                   {!billing.isUnlimited && (
@@ -4293,6 +4314,7 @@ export function BakerWorkspace({
               if (norm) qs.set("slug", norm);
               if (tenant.primaryColor) qs.set("color", tenant.primaryColor);
               if (tenant.dailyOrderLimit) qs.set("dailyLimit", String(tenant.dailyOrderLimit));
+              if (claimCoupon.trim()) qs.set("cupom", claimCoupon.trim());
               const googleHref = `/api/auth/google?${qs.toString()}`;
               return (
                 <div className="space-y-2.5 pb-1">
@@ -4455,6 +4477,39 @@ export function BakerWorkspace({
                 />
               </div>
             </div>
+
+            {(() => {
+              const claimPromoCheck = claimCoupon.trim()
+                ? validatePromoCoupon(claimCoupon)
+                : null;
+              return (
+                <div>
+                  <label className="block text-xs font-bold text-[#5C554E] mb-1">
+                    Cupom promocional (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={claimCoupon}
+                    onChange={(e) => setClaimCoupon(e.target.value)}
+                    placeholder="Ex.: LANCAMENTO"
+                    className="input-field w-full px-3.5 min-h-[42px] rounded-xl text-xs sm:text-sm uppercase tracking-[0.06em] font-semibold"
+                  />
+                  {claimPromoCheck && (
+                    <p
+                      className={`text-[11px] font-semibold mt-1 ${
+                        claimPromoCheck.valid
+                          ? "text-[#1F5B40]"
+                          : "text-[#991B1B]"
+                      }`}
+                    >
+                      {claimPromoCheck.valid
+                        ? `${claimPromoCheck.coupon.code} válido: ${claimPromoCheck.coupon.label} (sem Pix).`
+                        : claimPromoCheck.message}
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
           </form>
         </BottomSheetModal>
       )}
@@ -4602,6 +4657,7 @@ export function BakerWorkspace({
         <UpgradePlanModal
           billing={billing}
           isDemoMode={isDemoMode}
+          initialCoupon={initialCoupon}
           onRequireAuth={() => setReserveModalOpen(true)}
           onClose={() => setUpgradeModalOpen(false)}
         />

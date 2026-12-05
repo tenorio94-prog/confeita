@@ -16,6 +16,7 @@ import { EditorialStorySection } from "@/components/ui/EditorialStorySection";
 import { OvenSpectrumBand } from "@/components/ui/OvenSpectrumBand";
 import { ScrollProgressBar } from "@/components/ui/ScrollProgressBar";
 import { getSessionFromServerCookies } from "@/lib/auth";
+import { validatePromoCoupon } from "@/lib/promo-coupons";
 import { buildSupportWhatsAppUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -23,12 +24,48 @@ export const dynamic = "force-dynamic";
 const DEMO_NAME = "Doceria da Marina";
 const DEMO_SLUG = "doceria-marina";
 
-export default async function LandingPage() {
-  const session = await getSessionFromServerCookies();
+export default async function LandingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cupom?: string; coupon?: string }>;
+}) {
+  const [session, params] = await Promise.all([
+    getSessionFromServerCookies(),
+    searchParams,
+  ]);
+
+  const rawCupom = (params.cupom || params.coupon || "").trim().slice(0, 40);
+  const promoCheck = rawCupom ? validatePromoCoupon(rawCupom) : null;
+  const activeCoupon = promoCheck && promoCheck.valid ? promoCheck.coupon : null;
+  const couponQuery = activeCoupon
+    ? `&cupom=${encodeURIComponent(activeCoupon.code)}`
+    : "";
 
   return (
     <div className="min-h-screen flex flex-col paper-grain overflow-x-clip">
       <ScrollProgressBar />
+
+      {activeCoupon && (
+        <div className="bg-[#1F5B40] text-white text-xs py-2 px-4">
+          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
+            <span>
+              <strong>Cupom {activeCoupon.code} ativo:</strong> ganhe 1 mês do
+              Plano Profissional por R$ 0 (sem Pix nem cartão).
+            </span>
+            <Link
+              href={
+                session
+                  ? `/painel?modal=upgrade&cupom=${encodeURIComponent(activeCoupon.code)}`
+                  : `/entrar?mode=register${couponQuery}`
+              }
+              className="underline font-bold inline-flex items-center gap-1 hover:opacity-90"
+            >
+              <span>Resgatar agora</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Header enxuto */}
       <header className="sticky top-0 z-30 bg-[var(--bg-page)]/92 backdrop-blur-md border-b border-[#7A2E1C]/12">
@@ -74,7 +111,7 @@ export default async function LandingPage() {
                   Entrar
                 </Link>
                 <Link
-                  href="/entrar?mode=register"
+                  href={`/entrar?mode=register${couponQuery}`}
                   className="btn-brand !shadow-none px-3.5 sm:px-4 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center"
                 >
                   Criar grátis

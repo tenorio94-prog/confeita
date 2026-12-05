@@ -7,6 +7,10 @@ import {
   isRequestSecure,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import {
+  buildPromoTenantUpgradeData,
+  validatePromoCoupon,
+} from "@/lib/promo-coupons";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { validateSlugFormat } from "@/lib/slugs";
 import { createStarterMenuForTenant } from "@/lib/starter-menu";
@@ -27,6 +31,7 @@ const claimSchema = z.object({
   dailyOrderLimit: z.number().int().min(1).max(100).optional().default(5),
   pixKey: z.string().trim().optional(),
   includeStarterMenu: z.boolean().optional().default(true),
+  promoCode: z.string().trim().max(40).optional(),
 });
 
 export async function POST(request: Request) {
@@ -59,6 +64,17 @@ export async function POST(request: Request) {
     if (!slugCheck.ok) {
       return NextResponse.json({ error: slugCheck.reason }, { status: 400 });
     }
+
+    const promoResult = d.promoCode
+      ? validatePromoCoupon(d.promoCode)
+      : null;
+    if (promoResult && !promoResult.valid) {
+      return NextResponse.json(
+        { error: promoResult.message, field: "promoCode" },
+        { status: 400 }
+      );
+    }
+    const validCoupon = promoResult && promoResult.valid ? promoResult.coupon : null;
 
     const [existingSlug, existingUser] = await Promise.all([
       prisma.tenant.findUnique({
@@ -111,6 +127,7 @@ export async function POST(request: Request) {
           deliveryFee: 18,
           nextOrderSeq: 1001,
           isDemo: false,
+          ...(validCoupon ? buildPromoTenantUpgradeData(validCoupon) : {}),
         },
       }),
       prisma.user.create({
@@ -137,7 +154,10 @@ export async function POST(request: Request) {
         data: {
           event: "criou_conta",
           slug: tenant.slug,
-          metaJson: JSON.stringify({ method: "claim_sandbox" }),
+          metaJson: JSON.stringify({
+            method: "claim_sandbox",
+            promoCode: validCoupon?.code ?? null,
+          }),
         },
       });
     } catch {
@@ -147,6 +167,9 @@ export async function POST(request: Request) {
     const response = NextResponse.json(
       {
         ok: true,
+        promoApplied: Boolean(validCoupon),
+        promoCode: validCoupon?.code ?? null,
+        promoDays: validCoupon?.durationDays ?? null,
         tenant: serializeTenant(tenant),
         user: {
           id: user.id,

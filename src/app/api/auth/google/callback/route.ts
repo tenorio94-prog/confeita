@@ -12,7 +12,12 @@ import {
   OAUTH_STATE_COOKIE_NAME,
   parseCookieValue,
 } from "@/lib/google-auth";
+import { computeTenantBillingSummary } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
+import {
+  buildPromoTenantUpgradeData,
+  validatePromoCoupon,
+} from "@/lib/promo-coupons";
 import { APP_URL } from "@/lib/site";
 import { createStarterMenuForTenant } from "@/lib/starter-menu";
 
@@ -124,6 +129,12 @@ export async function GET(request: Request) {
     }
 
     const email = profile.email.trim().toLowerCase();
+    const promoResult = savedState.promoCode
+      ? validatePromoCoupon(savedState.promoCode)
+      : null;
+    const validCoupon =
+      promoResult && promoResult.valid ? promoResult.coupon : null;
+
     const existingUser = await prisma.user.findUnique({
       where: { email },
       include: { tenant: true },
@@ -137,12 +148,42 @@ export async function GET(request: Request) {
         });
       }
 
+      let targetUrl = `${origin}/painel`;
+      if (
+        validCoupon &&
+        !existingUser.tenant.isDemo &&
+        existingUser.tenant.trialEndsAt === null &&
+        !computeTenantBillingSummary(existingUser.tenant, [], false).isUnlimited
+      ) {
+        await prisma.tenant.update({
+          where: { id: existingUser.tenantId },
+          data: buildPromoTenantUpgradeData(validCoupon),
+        });
+        try {
+          await prisma.analyticsEvent.create({
+            data: {
+              event: "resgatou_cupom",
+              slug: existingUser.tenant.slug,
+              metaJson: JSON.stringify({
+                code: validCoupon.code,
+                days: validCoupon.durationDays,
+                mode: "google_oauth_existing",
+              }),
+            },
+          });
+        } catch {
+          // Non-fatal
+        }
+        const couponNotice = `Cupom ${validCoupon.code} ativado! Você ganhou ${validCoupon.durationDays} dias de Plano Profissional por R$ 0 (sem Pix e sem cartão).`;
+        targetUrl = `${origin}/painel?notice=${encodeURIComponent(couponNotice)}`;
+      }
+
       const { rawToken } = await createSession(
         existingUser.id,
         existingUser.tenantId
       );
       const headers = new Headers();
-      headers.set("Location", `${origin}/painel`);
+      headers.set("Location", targetUrl);
       headers.append("Set-Cookie", buildSessionCookieHeader(rawToken, secure));
       headers.append("Set-Cookie", buildClearOAuthStateCookieHeader(secure));
       return new Response(null, { status: 303, headers });
@@ -182,6 +223,7 @@ export async function GET(request: Request) {
           dailyOrderLimit: savedState.dailyLimit || 5,
           avatarUrl,
           isDemo: false,
+          ...(validCoupon ? buildPromoTenantUpgradeData(validCoupon) : {}),
         },
       }),
       prisma.user.create({
@@ -204,7 +246,10 @@ export async function GET(request: Request) {
         data: {
           event: "criou_conta",
           slug: uniqueSlug,
-          metaJson: JSON.stringify({ mode: "google_oauth" }),
+          metaJson: JSON.stringify({
+            mode: "google_oauth",
+            promoCode: validCoupon?.code ?? null,
+          }),
         },
       });
     } catch {
@@ -212,8 +257,9 @@ export async function GET(request: Request) {
     }
 
     const { rawToken } = await createSession(user.id, tenant.id);
-    const noticeMsg =
-      "Conta criada com Google! Informe seu WhatsApp e chave Pix para começar.";
+    const noticeMsg = validCoupon
+      ? `Conta criada com Google! Cupom ${validCoupon.code} ativo: você tem ${validCoupon.durationDays} dias de Plano Profissional por R$ 0 (sem Pix nem cartão).`
+      : "Conta criada com Google! Informe seu WhatsApp e chave Pix para começar.";
     const headers = new Headers();
     headers.set(
       "Location",

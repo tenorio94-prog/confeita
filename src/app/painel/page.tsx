@@ -33,9 +33,12 @@ export default async function PainelPage({
     notice?: string;
     simulated?: string;
     assinatura?: string;
+    cupom?: string;
+    coupon?: string;
   }>;
 }) {
   const [data, params] = await Promise.all([getBootstrapData(), searchParams]);
+  const rawCupom = (params.cupom || params.coupon || "").trim().slice(0, 40);
 
   const rawTab = params.tab as BakerTab | undefined;
   const initialTab: BakerTab =
@@ -58,6 +61,16 @@ export default async function PainelPage({
       ? "Assinatura recebida! Assim que o Pix Recorrente ou cartão confirmar, seu plano Profissional libera automaticamente."
       : null);
 
+  const resolvedModal =
+    params.modal === "new-order" ||
+    params.modal === "new-customer" ||
+    params.modal === "new-product" ||
+    params.modal === "upgrade"
+      ? params.modal
+      : rawCupom && !data.isDemoMode && !data.billing.isUnlimited
+      ? "upgrade"
+      : null;
+
   return (
     <BakerWorkspace
       initialData={data}
@@ -69,17 +82,11 @@ export default async function PainelPage({
       initialAgendaDate={params.date || null}
       initialCustomerId={params.customer || null}
       initialOrderId={params.order || null}
-      initialModal={
-        params.modal === "new-order" ||
-        params.modal === "new-customer" ||
-        params.modal === "new-product" ||
-        params.modal === "upgrade"
-          ? params.modal
-          : null
-      }
+      initialModal={resolvedModal}
       initialSearch={params.q || ""}
       initialNotice={resolvedNotice}
       initialSimulatedCode={params.simulated || null}
+      initialCoupon={rawCupom}
     />
   );
 }

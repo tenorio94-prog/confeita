@@ -15,14 +15,24 @@ export const metadata: Metadata = {
 export default async function EntrarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; error?: string }>;
+  searchParams: Promise<{
+    mode?: string;
+    error?: string;
+    cupom?: string;
+    coupon?: string;
+  }>;
 }) {
   const [session, params] = await Promise.all([
     getSessionFromServerCookies(),
     searchParams,
   ]);
 
+  const rawCupom = (params.cupom || params.coupon || "").trim().slice(0, 40);
+
   if (session) {
+    if (rawCupom) {
+      redirect(`/painel?modal=upgrade&cupom=${encodeURIComponent(rawCupom)}`);
+    }
     redirect("/painel");
   }
 
@@ -31,6 +41,7 @@ export default async function EntrarPage({
     <AuthScreen
       initialMode={initialMode}
       initialError={params.error || null}
+      initialCoupon={rawCupom}
       googleEnabled={isGoogleAuthConfigured()}
     />
   );

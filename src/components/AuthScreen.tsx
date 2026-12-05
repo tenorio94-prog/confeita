@@ -2,7 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Eye, EyeOff, Loader2, Mail, Sparkles } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Eye,
+  EyeOff,
+  Loader2,
+  Mail,
+  Sparkles,
+  Ticket,
+} from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
 import { useAtelierSandbox } from "@/hooks/useAtelierSandbox";
 import {
@@ -11,12 +20,14 @@ import {
   PALETTE_LIST,
 } from "@/lib/atelier-sandbox";
 import { formatBrPhoneInput } from "@/lib/format";
+import { validatePromoCoupon } from "@/lib/promo-coupons";
 import { APP_DOMAIN } from "@/lib/site";
 import { normalizeSlug } from "@/lib/slugs";
 
 interface AuthScreenProps {
   initialMode?: "login" | "register";
   initialError?: string | null;
+  initialCoupon?: string;
   googleEnabled?: boolean;
 }
 
@@ -46,6 +57,7 @@ function GoogleIcon() {
 export function AuthScreen({
   initialMode = "register",
   initialError = null,
+  initialCoupon = "",
   googleEnabled = false,
 }: AuthScreenProps) {
   const sandbox = useAtelierSandbox();
@@ -56,6 +68,10 @@ export function AuthScreen({
   const [registerStep, setRegisterStep] = useState<1 | 2>(1);
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [couponCode, setCouponCode] = useState(initialCoupon);
+  const [showCouponField, setShowCouponField] = useState(
+    Boolean(initialCoupon.trim())
+  );
 
   // Register fields
   const [ownerName, setOwnerName] = useState("");
@@ -100,6 +116,9 @@ export function AuthScreen({
   }, [sandbox.hydrated, sandbox.atelierName, sandbox.slug, sandbox.palette, slugTouched]);
 
   const cleanSlug = normalizeSlug(slug);
+  const promoCheck = couponCode.trim()
+    ? validatePromoCoupon(couponCode)
+    : null;
   const shortSlugError =
     cleanSlug.length > 0 && cleanSlug.length < 3
       ? "Mínimo de 3 letras ou números."
@@ -159,9 +178,16 @@ export function AuthScreen({
           primaryColor,
           dailyOrderLimit: sandbox.hydrated ? sandbox.dailyLimit : 5,
           includeStarterMenu: true,
+          promoCode: couponCode.trim() || undefined,
         }),
       });
-      const data = (await res.json()) as { error?: string; suggestion?: string };
+      const data = (await res.json()) as {
+        error?: string;
+        suggestion?: string;
+        promoApplied?: boolean;
+        promoCode?: string | null;
+        promoDays?: number | null;
+      };
       if (!res.ok) {
         if (data.suggestion) {
           setSlugStatus({
@@ -180,7 +206,10 @@ export function AuthScreen({
       } catch {
         /* ignore */
       }
-      window.location.href = "/painel?notice=Sua+confeitaria+está+no+ar!";
+      const nextNotice = data.promoApplied
+        ? `Confeitaria no ar! Cupom ${data.promoCode || "promocional"} ativo: ${data.promoDays || 30} dias de Plano Profissional por R$ 0.`
+        : "Sua confeitaria está no ar!";
+      window.location.href = `/painel?notice=${encodeURIComponent(nextNotice)}`;
     } catch {
       setError("Falha de conexão. Tente novamente.");
     } finally {
@@ -323,6 +352,85 @@ export function AuthScreen({
             </div>
           )}
 
+          {mode === "register" && (
+            <div className="space-y-2">
+              {promoCheck?.valid ? (
+                <div className="rounded-2xl bg-[#E6F3EC] border border-[#B6DEC9] text-[#1F5B40] p-3.5 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold">
+                      <Ticket className="w-4 h-4 shrink-0" />
+                      <span>
+                        Cupom {promoCheck.coupon.code} ativo ·{" "}
+                        {promoCheck.coupon.label}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowCouponField((v) => !v)}
+                      className="text-[11px] font-bold underline cursor-pointer shrink-0"
+                    >
+                      {showCouponField ? "Fechar" : "Alterar cupom"}
+                    </button>
+                  </div>
+                  <p className="text-[11px] leading-snug opacity-90">
+                    Sem Pix e sem cartão — após{" "}
+                    {promoCheck.coupon.durationDays} dias, volta para o plano
+                    grátis automaticamente.
+                  </p>
+                </div>
+              ) : null}
+
+              {showCouponField ? (
+                <div className="space-y-1">
+                  <label
+                    htmlFor="auth-coupon-input"
+                    className="block text-xs font-bold text-[var(--ink-soft)]"
+                  >
+                    Cupom promocional
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="auth-coupon-input"
+                      type="text"
+                      value={couponCode}
+                      onChange={(e) => setCouponCode(e.target.value)}
+                      placeholder="Ex.: LANCAMENTO"
+                      className="input-field flex-1 px-3.5 min-h-[42px] rounded-xl text-xs sm:text-sm uppercase tracking-[0.06em] font-semibold"
+                    />
+                    {couponCode.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCouponCode("");
+                          setShowCouponField(false);
+                        }}
+                        className="btn-ghost px-3 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer"
+                      >
+                        Limpar
+                      </button>
+                    )}
+                  </div>
+                  {promoCheck && !promoCheck.valid && (
+                    <p className="text-[11px] font-semibold text-[var(--danger)]">
+                      {promoCheck.message}
+                    </p>
+                  )}
+                </div>
+              ) : !promoCheck?.valid ? (
+                <div className="text-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowCouponField(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand)] hover:underline cursor-pointer"
+                  >
+                    <Ticket className="w-3.5 h-3.5" />
+                    <span>Tem um cupom promocional?</span>
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          )}
+
           {googleEnabled && (() => {
             const qs = new URLSearchParams();
             if (mode === "register") {
@@ -331,6 +439,12 @@ export function AuthScreen({
               if (primaryColor) qs.set("color", primaryColor);
               if (sandbox.hydrated && sandbox.dailyLimit) {
                 qs.set("dailyLimit", String(sandbox.dailyLimit));
+              }
+              if (couponCode.trim()) {
+                qs.set(
+                  "cupom",
+                  promoCheck?.valid ? promoCheck.coupon.code : couponCode.trim()
+                );
               }
             }
             const googleHref = qs.toString()
@@ -600,7 +714,11 @@ export function AuthScreen({
                       disabled={submitting}
                       className="btn-brand flex-1 min-h-[48px] rounded-xl text-sm font-bold cursor-pointer disabled:opacity-60"
                     >
-                      {submitting ? "Criando seu painel..." : "Criar minha conta grátis"}
+                      {submitting
+                        ? "Criando seu painel..."
+                        : promoCheck?.valid
+                        ? "Criar conta com 1 mês grátis"
+                        : "Criar minha conta grátis"}
                     </button>
                   </div>
                 </>

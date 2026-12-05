@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { serializeOrder, serializeTenant } from "@/lib/tenant";
 import { getMinDeliveryDateISO } from "@/lib/tenant-config";
+import type { OrderDTO } from "@/lib/types";
 
 const publicCheckoutSchema = z.object({
   customerName: z.string().trim().min(2).max(80),
@@ -207,6 +208,69 @@ export async function POST(
     const total = Number(
       (subtotal + (effectiveDeliveryType === "entrega" ? tenant.deliveryFee : 0)).toFixed(2)
     );
+
+    if (tenant.isDemo) {
+      const ephemeralOrder: OrderDTO = {
+        id: `demo_ord_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`,
+        tenantId: tenant.id,
+        customerId: "demo_cust_visitor",
+        code: "#CF-1050",
+        status: "orcamento",
+        deliveryDate: d.deliveryDate,
+        deliveryTime: d.deliveryTime,
+        deliveryType: effectiveDeliveryType,
+        address:
+          effectiveDeliveryType === "entrega"
+            ? d.address || "Endereço a combinar"
+            : tenant.pickupNeighborhood
+            ? `Retirada (${tenant.pickupNeighborhood})`
+            : "Retirada no local",
+        totalAmount: total,
+        depositPaid: 0,
+        notes: d.notes || "Pedido enviado pelo Catálogo Online.",
+        source: "catalogo",
+        createdAt: new Date().toISOString(),
+        items: resolvedItems.map((it, idx) => ({
+          id: `demo_item_${idx + 1}`,
+          productId: it.productId,
+          itemName: it.itemName,
+          sizeLabel: it.sizeLabel,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          customization: it.customization,
+        })),
+      };
+
+      const tenantDTO = serializeTenant(tenant);
+      if (d.customTenantName) {
+        tenantDTO.name = d.customTenantName.slice(0, 60);
+      }
+      const whatsappMessage = buildCatalogCheckoutMessage({
+        tenant: tenantDTO,
+        customerName: d.customerName,
+        phone: d.phone,
+        deliveryDate: d.deliveryDate,
+        deliveryTime: d.deliveryTime,
+        deliveryType: effectiveDeliveryType,
+        address: d.address,
+        notes: d.notes,
+        items: resolvedItems,
+        total,
+        orderCode: ephemeralOrder.code,
+      });
+      const whatsappUrl = `https://wa.me/${cleanPhone(tenant.whatsapp)}?text=${encodeURIComponent(
+        whatsappMessage
+      )}`;
+
+      return NextResponse.json(
+        {
+          order: ephemeralOrder,
+          whatsappMessage,
+          whatsappUrl,
+        },
+        { status: 201 }
+      );
+    }
 
     let customer = await findCustomerByPhone(tenant.id, d.phone);
     if (!customer) {

@@ -67,6 +67,7 @@ export interface OAuthStatePayload {
   slug?: string;
   color?: string;
   dailyLimit?: number;
+  promoCode?: string;
 }
 
 export function encodeOAuthCookieState(data: OAuthStatePayload): string {

@@ -1,5 +1,9 @@
 import { getSessionFromRequest, getSessionFromServerCookies } from "./auth";
 import { isBillingGatewayConfigured } from "./billing";
+import {
+  buildEvergreenDemoData,
+  getEvergreenDemoOccupancy,
+} from "./demo-fixtures";
 import { isGoogleAuthConfigured } from "./google-auth";
 import { computeTenantBillingSummary } from "./plans";
 import { prisma } from "./prisma";
@@ -265,6 +269,34 @@ export async function getBootstrapData(
   const tenant = session ? session.tenant : await getDemoTenant();
   const isDemoMode = !session;
   const currentUser: AuthUserDTO | null = session ? session.user : null;
+  const useEvergreenDemo = isDemoMode || Boolean(tenant.isDemo);
+
+  if (useEvergreenDemo) {
+    const products = await prisma.product.findMany({
+      where: { tenantId: tenant.id },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    });
+    const demo = buildEvergreenDemoData(
+      tenant.id,
+      products.map(serializeProduct)
+    );
+    const billing = computeTenantBillingSummary(
+      tenant,
+      demo.orders,
+      isBillingGatewayConfigured()
+    );
+
+    return {
+      tenant: serializeTenant(tenant),
+      products: demo.products,
+      customers: demo.customers,
+      orders: demo.orders,
+      isDemoMode,
+      currentUser,
+      billing,
+      googleEnabled: isGoogleAuthConfigured(),
+    };
+  }
 
   const [products, customers, orders] = await Promise.all([
     prisma.product.findMany({
@@ -303,6 +335,24 @@ export async function getBootstrapData(
 export async function getPublicCatalogData(slug: string) {
   const tenant = await prisma.tenant.findUnique({ where: { slug } });
   if (!tenant) return null;
+
+  if (tenant.isDemo) {
+    const products = await prisma.product.findMany({
+      where: { tenantId: tenant.id, active: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    });
+    const serializedProducts = products.map(serializeProduct);
+    const resolvedProducts =
+      serializedProducts.length > 0
+        ? serializedProducts
+        : buildEvergreenDemoData(tenant.id, []).products;
+
+    return {
+      tenant: serializeTenant(tenant),
+      products: resolvedProducts,
+      occupancy: getEvergreenDemoOccupancy(),
+    };
+  }
 
   const [products, orderCountsByDate] = await Promise.all([
     prisma.product.findMany({

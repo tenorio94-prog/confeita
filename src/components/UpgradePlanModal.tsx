@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Crown, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  Check,
+  Crown,
+  Loader2,
+  ShieldCheck,
+  Sparkles,
+  Ticket,
+} from "lucide-react";
 import { PLAN_PRICING } from "@/lib/plan-pricing";
 import type { BillingCycle, BillingSummaryDTO } from "@/lib/types";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
@@ -9,6 +16,7 @@ import { BottomSheetModal } from "./ui/BottomSheetModal";
 interface UpgradePlanModalProps {
   billing: BillingSummaryDTO;
   isDemoMode: boolean;
+  initialCoupon?: string;
   onRequireAuth: () => void;
   onClose: () => void;
 }
@@ -16,6 +24,7 @@ interface UpgradePlanModalProps {
 export function UpgradePlanModal({
   billing,
   isDemoMode,
+  initialCoupon = "",
   onRequireAuth,
   onClose,
 }: UpgradePlanModalProps) {
@@ -24,6 +33,49 @@ export function UpgradePlanModal({
   const [cpfCnpj, setCpfCnpj] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [couponInput, setCouponInput] = useState(initialCoupon);
+  const [redeemingCoupon, setRedeemingCoupon] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
+
+  async function handleRedeemCoupon(e: React.FormEvent) {
+    e.preventDefault();
+    const code = couponInput.trim();
+    if (!code) {
+      setCouponError("Digite o código do cupom.");
+      return;
+    }
+
+    if (isDemoMode) {
+      window.location.href = `/entrar?mode=register&cupom=${encodeURIComponent(code)}`;
+      return;
+    }
+
+    setCouponError(null);
+    setRedeemingCoupon(true);
+    try {
+      const res = await fetch("/api/billing/redeem-coupon", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setCouponError(data.error || "Não foi possível aplicar este cupom.");
+        return;
+      }
+      window.location.href = `/painel?notice=${encodeURIComponent(
+        data.message || "Cupom ativado com sucesso!"
+      )}`;
+    } catch {
+      setCouponError("Falha de conexão ao validar o cupom. Tente novamente.");
+    } finally {
+      setRedeemingCoupon(false);
+    }
+  }
 
   async function handleStartTrial() {
     if (isDemoMode) {
@@ -106,6 +158,52 @@ export function UpgradePlanModal({
       }
     >
       <div className="space-y-4">
+        {/* Resgate de cupom promocional (sem Pix e sem cartão) */}
+        <form
+          onSubmit={handleRedeemCoupon}
+          className="rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-warm)] p-3.5 space-y-2"
+        >
+          <label
+            htmlFor="upgrade-coupon-input"
+            className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]"
+          >
+            <Ticket className="w-4 h-4 text-[var(--brand)] shrink-0" />
+            <span>Tem um cupom de 1 mês grátis (R$ 0, sem Pix)?</span>
+          </label>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              id="upgrade-coupon-input"
+              type="text"
+              value={couponInput}
+              onChange={(e) => {
+                setCouponInput(e.target.value);
+                if (couponError) setCouponError(null);
+              }}
+              placeholder="Ex.: LANCAMENTO"
+              className="input-field flex-1 px-3.5 min-h-[42px] rounded-xl text-xs sm:text-sm uppercase tracking-[0.06em] font-semibold"
+            />
+            <button
+              type="submit"
+              disabled={redeemingCoupon}
+              className="btn-ink px-4 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
+            >
+              {redeemingCoupon ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Aplicando...</span>
+                </>
+              ) : (
+                <span>Aplicar cupom</span>
+              )}
+            </button>
+          </div>
+          {couponError && (
+            <p className="text-[11px] font-semibold text-[var(--danger)]">
+              {couponError}
+            </p>
+          )}
+        </form>
+
         {/* Explicação transparente do Trial de 7 dias com Pix Recorrente */}
         <div className="rounded-2xl bg-[var(--tint-butter)] border border-[var(--border-warm)] p-3.5 text-xs text-[var(--ink-soft)] leading-relaxed flex items-start gap-2.5">
           <ShieldCheck className="w-4 h-4 text-[var(--brand)] shrink-0 mt-0.5" />
