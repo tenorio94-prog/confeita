@@ -692,8 +692,8 @@ export function PublicCatalog({
           </div>
 
           <div className="px-4 pb-4 sm:px-8 sm:pb-7">
-            <div className="flex flex-wrap sm:flex-nowrap items-end justify-between gap-3 sm:gap-4">
-              <div className="flex items-end gap-3 sm:gap-4 min-w-0 flex-1">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+              <div className="flex items-end gap-3 sm:gap-4 min-w-0 flex-1 w-full sm:w-auto">
                 {hasCustomAvatar(tenant.avatarUrl, !isRealStorefront || tenant.isDemo) ? (
                   <img
                     src={tenant.avatarUrl || "/images/marina-avatar.jpg"}
@@ -709,15 +709,15 @@ export function PublicCatalog({
                   </div>
                 )}
                 <div className="pt-1.5 sm:pt-3 min-w-0 flex-1">
-                  <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] font-semibold text-[var(--brand)] tabular-nums truncate">
+                  <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.12em] sm:tracking-[0.14em] font-semibold text-[var(--brand)] tabular-nums truncate">
                     {APP_DOMAIN}/{effectiveSlug}
                   </p>
-                  <h1 className="font-display text-2xl sm:text-5xl font-semibold tracking-[-0.025em] text-[var(--ink)] leading-[1.04] mt-0.5 sm:mt-1 truncate">
+                  <h1 className="font-display text-2xl sm:text-5xl font-semibold tracking-[-0.025em] text-[var(--ink)] leading-[1.08] sm:leading-[1.04] mt-0.5 sm:mt-1 break-words sm:truncate">
                     {effectiveName}
                   </h1>
                 </div>
               </div>
-              <div className="flex items-center gap-3 shrink-0">
+              <div className="flex items-center gap-3 shrink-0 self-start sm:self-auto">
                 {tenant.whatsapp.trim() && (
                   <a
                     href={`https://wa.me/${cleanPhone(tenant.whatsapp)}?text=${encodeURIComponent(
@@ -725,7 +725,7 @@ export function PublicCatalog({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-ghost px-3 sm:px-3.5 min-h-[44px] sm:min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                    className="btn-ghost px-3 sm:px-3.5 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <MessageCircle className="w-3.5 h-3.5 text-[var(--brand)]" />
                     <span>Tirar dúvida</span>
@@ -743,26 +743,28 @@ export function PublicCatalog({
               {tenant.bio}
             </p>
 
-            <div className="mt-3.5 sm:mt-5 pt-3 sm:pt-4 border-t border-[var(--border-warm)] flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap text-xs text-[var(--ink-soft)]">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-semibold text-[var(--ink)] tabular-nums whitespace-nowrap shrink-0">
-                <Clock className="w-3.5 h-3.5 text-[var(--brand)]" />
+            <div className="mt-3.5 sm:mt-5 pt-3 sm:pt-4 border-t border-[var(--border-warm)] flex flex-wrap items-center gap-2 text-xs text-[var(--ink-soft)]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-semibold text-[var(--ink)] tabular-nums whitespace-nowrap shrink-0">
+                <Clock className="w-3.5 h-3.5 text-[var(--brand)] shrink-0" />
                 {tenant.minLeadHours}h de antecedência
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-medium tabular-nums whitespace-nowrap shrink-0">
-                <Truck className="w-3.5 h-3.5 text-[var(--brand)]" />
-                {tenant.offersDelivery
-                  ? `${
-                      tenant.deliveryFee > 0
-                        ? `Entrega (${formatBRL(tenant.deliveryFee)})`
-                        : "Entrega grátis"
-                    } ou retirada gratuita${
-                      tenant.pickupNeighborhood ? ` · ${tenant.pickupNeighborhood}` : ""
-                    }`
-                  : `Somente retirada${
-                      tenant.pickupNeighborhood ? ` · ${tenant.pickupNeighborhood}` : " no local"
-                    }`}
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-medium tabular-nums max-w-full leading-snug">
+                <Truck className="w-3.5 h-3.5 text-[var(--brand)] shrink-0" />
+                <span>
+                  {tenant.offersDelivery
+                    ? `${
+                        tenant.deliveryFee > 0
+                          ? `Entrega (${formatBRL(tenant.deliveryFee)})`
+                          : "Entrega grátis"
+                      } ou retirada gratuita${
+                        tenant.pickupNeighborhood ? ` · ${tenant.pickupNeighborhood}` : ""
+                      }`
+                    : `Somente retirada${
+                        tenant.pickupNeighborhood ? ` · ${tenant.pickupNeighborhood}` : " no local"
+                      }`}
+                </span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-medium tabular-nums whitespace-nowrap shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-medium tabular-nums whitespace-nowrap shrink-0">
                 {getDepositBadgeText(depositPercent)}
               </span>
             </div>
