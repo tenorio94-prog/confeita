@@ -419,6 +419,8 @@ export default async function LandingPage({
                   <img
                     src="/images/cta-confeiteira.jpg"
                     alt="Confeiteira artesanal sorrindo segurando bolo decorado"
+                    width={1200}
+                    height={896}
                     decoding="async"
                     className="w-full aspect-[4/3] object-cover object-center"
                   />

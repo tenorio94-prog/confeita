@@ -151,7 +151,7 @@ export function HeroAtelierMirror({
                       });
                     }}
                     aria-pressed={active}
-                    className={`shrink-0 min-h-[44px] sm:min-h-[38px] px-3 rounded-full text-xs font-bold inline-flex items-center gap-2 cursor-pointer border transition-all duration-150 ${
+                    className={`shrink-0 min-h-[44px] sm:min-h-[38px] px-3 rounded-full text-xs font-bold inline-flex items-center gap-2 cursor-pointer border transition-[background-color,border-color,color] duration-150 ${
                       active
                         ? "bg-white text-[#1A1816]"
                         : "bg-[#FAF6F0] border-[#7A2E1C]/15 text-[var(--ink-soft)] hover:text-[#1A1816]"
@@ -244,6 +244,8 @@ export function HeroAtelierMirror({
                 <img
                   src={item.image}
                   alt={item.name}
+                  width={48}
+                  height={48}
                   className="w-12 h-12 rounded-xl object-cover shrink-0 ring-1 ring-black/5"
                 />
                 <div className="min-w-0 flex-1">

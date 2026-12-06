@@ -49,7 +49,6 @@ export async function sendMagicLinkEmail(params: {
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#FAF6F0; padding:32px 16px; color:#1A1816;">
       <div style="max-width:480px; margin:0 auto; background:#FFFFFF; border:1px solid #E8E0D5; border-radius:16px; padding:28px;">
-        <p style="font-size:12px; text-transform:uppercase; letter-spacing:0.12em; color:#8C3B2B; font-weight:700; margin:0 0 8px;">Confeita</p>
         <h1 style="font-size:22px; margin:0 0 12px; color:#1A1816;">Entre no painel de ${atelier}</h1>
         <p style="font-size:14px; line-height:1.55; color:#5C554E; margin:0 0 20px;">
           Clique no botão abaixo para acessar sua agenda, encomendas e catálogo online com segurança. O link expira em 15 minutos.
@@ -57,9 +56,10 @@ export async function sendMagicLinkEmail(params: {
         <a href="${safeUrl}" style="display:inline-block; background:#8C3B2B; color:#FAF6F0; text-decoration:none; font-weight:700; font-size:14px; padding:12px 22px; border-radius:10px;">
           Entrar no meu painel
         </a>
-        <p style="font-size:12px; color:#8C8278; margin:20px 0 0; word-break:break-all;">
+        <p style="font-size:12px; color:#5C554E; margin:20px 0 0; word-break:break-all;">
           Se preferir, copie este link: ${safeUrl}
         </p>
+        <p style="font-size:13px; color:#5C554E; margin:16px 0 0;">— Equipe Confeita</p>
       </div>
     </div>
   `;

@@ -70,19 +70,16 @@ export default async function MobilePreviewPage({
       </header>
 
       <main className="relative overflow-x-clip flex-1 flex flex-col items-center justify-center px-4 py-8 gap-5">
-        <div
-          aria-hidden="true"
-          className="hero-recipe-grid pointer-events-none absolute inset-6 max-w-2xl mx-auto rounded-3xl"
-        />
-
-        <div className="relative z-10 text-center space-y-1">
-          <p className="editorial-index">Estúdio mobile · 390 × 780 px</p>
-          <div className="flex items-center justify-center gap-2 text-xs text-[var(--ink-muted)]">
-            <Smartphone className="w-4 h-4 text-[var(--brand)]" />
+        <div className="relative z-10 text-center space-y-1 max-w-xs sm:max-w-none mx-auto">
+          <p className="text-xs font-bold text-[var(--ink)]">
+            Prévia mobile · 390 × 780 px
+          </p>
+          <p className="inline-flex items-center justify-center gap-1.5 text-xs text-[var(--ink-muted)] text-pretty">
+            <Smartphone className="w-3.5 h-3.5 text-[var(--brand)] shrink-0 hidden sm:inline-block" />
             <span>
               Simulador interativo — navegue normalmente dentro do aparelho
             </span>
-          </div>
+          </p>
         </div>
 
         <div className="relative z-10 w-full max-w-[414px] sm:w-auto rounded-[28px] sm:rounded-[44px] p-1.5 sm:p-3 bg-[var(--surface-espresso)] shadow-2xl border border-white/15">

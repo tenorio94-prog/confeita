@@ -186,6 +186,8 @@ export function StoreSettingsPanel({
             <img
               src={coverUrl || "/images/hero-atelie.jpg"}
               alt={name || "Capa da loja"}
+              width={1200}
+              height={670}
               className="w-full h-full object-cover object-top"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
@@ -196,6 +198,8 @@ export function StoreSettingsPanel({
                 <img
                   src={avatarUrl}
                   alt={name}
+                  width={48}
+                  height={48}
                   className="w-12 h-12 rounded-xl object-cover object-top border-2 border-[var(--surface)] shadow-sm shrink-0 -mt-6 relative z-10 bg-[#EFE7DC]"
                 />
               ) : (

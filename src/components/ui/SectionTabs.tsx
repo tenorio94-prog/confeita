@@ -34,7 +34,7 @@ export function SectionTabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(opt.id)}
-            className={`px-4 min-h-[40px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+            className={`px-4 min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
               active
                 ? "bg-white text-[var(--ink)] shadow-xs"
                 : "text-[var(--ink-muted)] hover:text-[var(--ink)]"

@@ -320,7 +320,7 @@ export function WhatsAppPreviewSheet({
               key={item.id}
               type="button"
               onClick={() => handleToneChange(item.id)}
-              className={`px-3.5 min-h-[44px] sm:min-h-[34px] rounded-lg text-xs font-bold cursor-pointer transition-all duration-150 ${
+              className={`px-3.5 min-h-[44px] sm:min-h-[34px] rounded-lg text-xs font-bold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ${
                 tone === item.id
                   ? "bg-white text-[var(--ink)] shadow-xs"
                   : "text-[var(--ink-soft)] hover:text-[var(--ink)]"

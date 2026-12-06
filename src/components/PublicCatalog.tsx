@@ -686,6 +686,8 @@ export function PublicCatalog({
             <img
               src={tenant.coverUrl || "/images/hero-atelie.jpg"}
               alt={tenant.name}
+              width={1200}
+              height={670}
               className="w-full h-full object-cover object-top ring-1 ring-black/5"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[rgba(26,24,22,0.4)] via-transparent to-transparent" />
@@ -698,6 +700,8 @@ export function PublicCatalog({
                   <img
                     src={tenant.avatarUrl || "/images/marina-avatar.jpg"}
                     alt={effectiveName}
+                    width={96}
+                    height={96}
                     className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl object-cover object-top bg-[#EFE7DC] border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-8 sm:-mt-12 relative z-10"
                   />
                 ) : (
@@ -851,6 +855,8 @@ export function PublicCatalog({
                       <img
                         src={p.imageUrl}
                         alt={p.name}
+                        width={960}
+                        height={717}
                         loading={idx < 2 ? "eager" : "lazy"}
                         decoding="async"
                         className="w-full h-full object-cover ring-1 ring-black/5"
@@ -981,6 +987,8 @@ export function PublicCatalog({
             <img
               src={activeProduct.imageUrl}
               alt={activeProduct.name}
+              width={960}
+              height={717}
               className="w-full h-full object-cover ring-1 ring-black/5"
             />
           </div>
@@ -1266,33 +1274,52 @@ export function PublicCatalog({
               2. Seus dados, data e recebimento
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-              <input
-                type="text"
-                name="customerName"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                required={!testGuided}
-                placeholder="Seu nome"
-                className="sm:col-span-5 input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
-              />
-              <input
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                name="phone"
-                value={customerPhone}
-                onChange={(e) =>
-                  setCustomerPhone(formatBrPhoneInput(e.target.value))
-                }
-                onPaste={(e) => {
-                  e.preventDefault();
-                  const pasted = e.clipboardData.getData("text");
-                  setCustomerPhone(formatBrPhoneInput(pasted));
-                }}
-                required={!testGuided}
-                placeholder="Seu WhatsApp (11) 99999-9999"
-                className="sm:col-span-7 input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
-              />
+              <div className="sm:col-span-5">
+                <label
+                  htmlFor="bag-customer-name"
+                  className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1"
+                >
+                  Seu nome
+                </label>
+                <input
+                  id="bag-customer-name"
+                  type="text"
+                  autoComplete="name"
+                  name="customerName"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  required={!testGuided}
+                  placeholder="Seu nome"
+                  className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
+                />
+              </div>
+              <div className="sm:col-span-7">
+                <label
+                  htmlFor="bag-customer-phone"
+                  className="block text-[11px] font-bold text-[var(--ink-muted)] mb-1"
+                >
+                  Seu WhatsApp
+                </label>
+                <input
+                  id="bag-customer-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  name="phone"
+                  value={customerPhone}
+                  onChange={(e) =>
+                    setCustomerPhone(formatBrPhoneInput(e.target.value))
+                  }
+                  onPaste={(e) => {
+                    e.preventDefault();
+                    const pasted = e.clipboardData.getData("text");
+                    setCustomerPhone(formatBrPhoneInput(pasted));
+                  }}
+                  required={!testGuided}
+                  placeholder="(11) 99999-9999"
+                  className="input-field w-full px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm"
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">

@@ -217,7 +217,7 @@ export function OrderDetailModal({
     const win = window.open("", "_blank", "width=420,height=680");
     if (!win) return;
     const allergyHtml = allergy
-      ? `<div style="background:#FEE2E2;border:1px solid #FCA5A5;color:#991B1B;padding:8px 10px;border-radius:8px;font-weight:700;font-size:12px;margin:10px 0;">⚠️ ${escapeHtmlText(allergy.label)}</div>`
+      ? `<div style="background:#FEE2E2;border:1px solid #FCA5A5;color:#991B1B;padding:8px 10px;border-radius:8px;font-weight:700;font-size:12px;margin:10px 0;">ALERTA: ${escapeHtmlText(allergy.label)}</div>`
       : "";
     const itemsHtml = order.items
       .map((it) => {
@@ -760,7 +760,7 @@ export function OrderDetailModal({
                 <button
                   type="submit"
                   disabled={isCurrent}
-                  className={`w-full px-3 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer transition-all inline-flex items-center justify-center gap-1.5 ${
+                  className={`w-full px-3 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer transition-[background-color,border-color,color,opacity] duration-150 inline-flex items-center justify-center gap-1.5 ${
                     isCurrent ? "btn-ink" : "btn-ghost"
                   } ${advancingStatus === s.id ? "badge-pulse" : ""}`}
                 >
@@ -966,7 +966,7 @@ export function OrderDetailModal({
                 key={item.id}
                 type="button"
                 onClick={() => setWaTone(item.id)}
-                className={`px-3 min-h-[36px] rounded-lg text-xs font-bold cursor-pointer transition-all duration-150 ${
+                className={`px-3 min-h-[44px] sm:min-h-[36px] rounded-lg text-xs font-bold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ${
                   waTone === item.id
                     ? "bg-white text-[#1A1816] shadow-xs"
                     : "text-[#5C554E] hover:text-[#1A1816]"

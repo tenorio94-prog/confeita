@@ -252,7 +252,7 @@ export function UserAccountMenu({
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Abrir menu da conta"
-          className="min-w-[40px] min-h-[44px] w-10 h-11 rounded-xl border border-[var(--border-warm)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] flex items-center justify-center relative cursor-pointer shrink-0 transition-colors"
+          className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl border border-[var(--border-warm)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] flex items-center justify-center relative cursor-pointer shrink-0 transition-colors"
         >
           {isDemoMode || !user ? (
             <User className="w-4 h-4 text-[var(--ink)]" />

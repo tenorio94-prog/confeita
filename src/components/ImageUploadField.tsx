@@ -114,6 +114,8 @@ export function ImageUploadField({
             <img
               src={value}
               alt={label}
+              width={96}
+              height={96}
               className="w-full h-full object-cover"
             />
           ) : (

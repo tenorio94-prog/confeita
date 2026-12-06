@@ -374,7 +374,8 @@ body {
 .input-field:hover:not(:disabled) {
   border-color: rgba(122, 46, 28, 0.34);
 }
-.input-field:focus {
+.input-field:focus,
+.input-field:focus-within {
   outline: none;
   border-color: var(--brand);
   box-shadow:

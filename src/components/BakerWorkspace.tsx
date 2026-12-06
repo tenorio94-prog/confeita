@@ -1184,7 +1184,7 @@ export function BakerWorkspace({
                   key={item.id}
                   href={buildPainelHref({ tab: item.id })}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center justify-between px-3.5 min-h-[42px] rounded-xl text-sm cursor-pointer transition-all ${
+                  className={`w-full flex items-center justify-between px-3.5 min-h-[42px] rounded-xl text-sm cursor-pointer transition-colors duration-150 ${
                     isActive
                       ? "bg-[var(--surface)] text-[var(--ink)] font-bold shadow-xs border border-[var(--border-warm)]"
                       : "text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-[var(--surface)]/65 font-medium border border-transparent"
@@ -1326,6 +1326,8 @@ export function BakerWorkspace({
                 <img
                   src={tenant.avatarUrl}
                   alt={tenant.name}
+                  width={36}
+                  height={36}
                   className="w-9 h-9 rounded-full object-cover bg-[#EFE7DC] border border-[var(--border-warm)] shrink-0"
                 />
               ) : (
@@ -1418,7 +1420,7 @@ export function BakerWorkspace({
           <Link
             href={storefrontHref}
             aria-label="Abrir cardápio"
-            className="btn-ghost px-2.5 min-h-[44px] rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
+            className="btn-ghost px-2.5 min-w-[44px] min-h-[44px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
             <Store className="w-3.5 h-3.5 text-[var(--brand)] shrink-0" />
             <span className="hidden min-[400px]:inline">Cardápio</span>
@@ -2647,6 +2649,8 @@ export function BakerWorkspace({
                             <img
                               src={getOrderThumb(order)}
                               alt={first?.itemName || "Encomenda"}
+                              width={48}
+                              height={48}
                               className="w-12 h-12 rounded-xl object-cover ring-1 ring-black/5 shrink-0"
                             />
                             <div className="min-w-0 flex-1">
@@ -2889,7 +2893,7 @@ export function BakerWorkspace({
                     <button
                       type="button"
                       onClick={() => setCashPeriod("week")}
-                      className={`px-2.5 min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`px-2.5 min-h-[44px] lg:min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                         cashPeriod === "week"
                           ? "bg-white text-[var(--ink)] shadow-xs"
                           : "text-[var(--ink-muted)]"
@@ -2900,7 +2904,7 @@ export function BakerWorkspace({
                     <button
                       type="button"
                       onClick={() => setCashPeriod("month")}
-                      className={`px-2.5 min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`px-2.5 min-h-[44px] lg:min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                         cashPeriod === "month"
                           ? "bg-white text-[var(--ink)] shadow-xs"
                           : "text-[var(--ink-muted)]"
@@ -3265,6 +3269,8 @@ export function BakerWorkspace({
                                     <img
                                       src={getOrderThumb(order)}
                                       alt={first?.itemName || "Produto"}
+                                      width={40}
+                                      height={40}
                                       className="w-10 h-10 rounded-lg object-cover ring-1 ring-black/5 shrink-0"
                                     />
                                     <div className="min-w-0">
@@ -3679,7 +3685,7 @@ export function BakerWorkspace({
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-2.5 min-h-[32px] rounded-lg bg-white border border-[var(--border-warm)] text-[11px] font-bold text-[#1F5B40] inline-flex items-center gap-1 hover:bg-[#E6F3EC]"
+                      className="px-3 min-h-[44px] sm:min-h-[34px] rounded-lg bg-white border border-[var(--border-warm)] text-[11px] font-bold text-[#1F5B40] inline-flex items-center gap-1 hover:bg-[#E6F3EC]"
                     >
                       <MessageCircle className="w-3 h-3" />
                       <span>Parabenizar {b.name.split(" ")[0]}</span>
@@ -3771,10 +3777,10 @@ export function BakerWorkspace({
                           window.scrollTo({ top: 0 });
                         }
                       }}
-                      className={`w-full text-left py-3 px-3 rounded-xl transition-colors cursor-pointer flex items-start gap-3 border-l-[3px] ${
+                      className={`w-full text-left py-3 px-3 rounded-xl transition-colors cursor-pointer flex items-start gap-3 border ${
                         isSel
-                          ? "bg-[var(--tint-porcelain)] border-l-[var(--brand)]"
-                          : "border-l-transparent hover:bg-[var(--bg-page)]"
+                          ? "bg-[var(--tint-porcelain)] border-[var(--brand)]/25"
+                          : "border-transparent hover:bg-[var(--bg-page)]"
                       }`}
                     >
                       <ClientMonogram name={c.name} size="sm" />
@@ -4130,27 +4136,27 @@ export function BakerWorkspace({
         {activeTab === "menu" && (
           <div className="space-y-4">
             {/* Barra rápida de compartilhamento do cardápio */}
-            <div className="surface-card rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[var(--ink-muted)]">
+                <p className="text-xs font-semibold text-[var(--ink-muted)]">
                   Link do seu cardápio
                 </p>
                 <p className="text-xs sm:text-sm font-bold text-[var(--ink)] truncate">
                   {APP_DOMAIN}/{tenant.slug}
                 </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
                 <button
                   type="button"
                   onClick={handleCopyStorefrontLink}
-                  className="btn-brand px-3.5 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                  className="btn-brand px-3.5 min-h-[44px] sm:min-h-[40px] flex-1 sm:flex-initial justify-center rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                 >
                   {copiedSlug ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedSlug ? "Copiado ✓" : "Copiar link"}</span>
+                  <span>{copiedSlug ? "Copiado" : "Copiar link"}</span>
                 </button>
                 <Link
                   href={storefrontHref}
-                  className="btn-ghost px-3.5 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1"
+                  className="btn-ghost px-3.5 min-h-[44px] sm:min-h-[40px] flex-1 sm:flex-initial justify-center rounded-xl text-xs font-bold inline-flex items-center gap-1"
                 >
                   <span>Ver cardápio</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -4188,7 +4194,7 @@ export function BakerWorkspace({
                     setNewProductInitialCategory(bakerCategories[0]);
                     setActiveModal("new-product");
                   }}
-                  className="btn-brand px-4 min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
+                  className="btn-brand px-4 min-h-[44px] sm:min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Novo produto</span>
@@ -4230,7 +4236,7 @@ export function BakerWorkspace({
                     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
                   return (
                     <div key={cat} className="space-y-2">
-                      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border-warm)]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--border-warm)]">
                         <div className="flex items-center gap-2">
                           <h3 className="font-display text-sm sm:text-base font-bold text-[var(--ink)]">
                             {cat}
@@ -4245,10 +4251,11 @@ export function BakerWorkspace({
                             setNewProductInitialCategory(cat);
                             setActiveModal("new-product");
                           }}
-                          className="text-xs font-bold text-[var(--brand)] inline-flex items-center gap-1 cursor-pointer hover:underline"
+                          className="px-2.5 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-bold text-[var(--brand)] inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--brand-soft)]/60 whitespace-nowrap shrink-0"
                         >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>Adicionar em {cat}</span>
+                          <Plus className="w-3.5 h-3.5 shrink-0" />
+                          <span className="sm:hidden">Novo item</span>
+                          <span className="hidden sm:inline">Adicionar em {cat}</span>
                         </button>
                       </div>
 
@@ -4384,6 +4391,8 @@ export function BakerWorkspace({
                                     <img
                                       src={p.imageUrl}
                                       alt={p.name}
+                                      width={56}
+                                      height={56}
                                       className="w-14 h-14 rounded-xl object-cover ring-1 ring-black/5 shrink-0"
                                     />
                                     <div className="min-w-0 flex-1">
@@ -4421,7 +4430,7 @@ export function BakerWorkspace({
                                       disabled={isReordering || pIdx === 0}
                                       onClick={() => moveProduct(-1)}
                                       aria-label={`Subir ${p.name}`}
-                                      className="btn-ghost w-9 min-h-[38px] rounded-xl inline-flex items-center justify-center cursor-pointer disabled:opacity-35"
+                                      className="btn-ghost w-11 sm:w-9 min-h-[44px] sm:min-h-[38px] rounded-xl inline-flex items-center justify-center cursor-pointer disabled:opacity-35"
                                     >
                                       <ArrowUp className="w-3.5 h-3.5" />
                                     </button>
@@ -4430,7 +4439,7 @@ export function BakerWorkspace({
                                       disabled={isReordering || pIdx === catProducts.length - 1}
                                       onClick={() => moveProduct(1)}
                                       aria-label={`Descer ${p.name}`}
-                                      className="btn-ghost w-9 min-h-[38px] rounded-xl inline-flex items-center justify-center cursor-pointer disabled:opacity-35"
+                                      className="btn-ghost w-11 sm:w-9 min-h-[44px] sm:min-h-[38px] rounded-xl inline-flex items-center justify-center cursor-pointer disabled:opacity-35"
                                     >
                                       <ArrowDown className="w-3.5 h-3.5" />
                                     </button>
@@ -4439,7 +4448,7 @@ export function BakerWorkspace({
                                       disabled={isDuplicating}
                                       onClick={duplicateProduct}
                                       title="Duplicar produto"
-                                      className="btn-ghost px-3 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                                      className="btn-ghost px-3 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                                     >
                                       <Copy className="w-3.5 h-3.5" />
                                       <span>
@@ -4449,7 +4458,7 @@ export function BakerWorkspace({
                                     <button
                                       type="button"
                                       onClick={() => setEditingProduct(p)}
-                                      className="btn-ghost px-3 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                                      className="btn-ghost px-3 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                                     >
                                       <Pencil className="w-3.5 h-3.5" />
                                       <span>Editar</span>

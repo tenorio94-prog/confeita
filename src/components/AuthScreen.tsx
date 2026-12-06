@@ -294,12 +294,12 @@ export function AuthScreen({
       <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
         <div className="w-full max-w-md surface-card rounded-3xl p-6 sm:p-8 space-y-6">
           <div className="space-y-2 text-center">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink)]">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink)] text-balance">
               {mode === "register"
                 ? "Crie sua confeitaria grátis"
                 : "Entrar no seu painel"}
             </h1>
-            <p className="text-xs sm:text-sm text-[var(--ink-muted)]">
+            <p className="text-xs sm:text-sm text-[var(--ink-muted)] text-pretty">
               {mode === "register"
                 ? "Salve seu link exclusivo, cardápio e encomendas com segurança."
                 : "Acesse sua agenda, encomendas e vitrine online."}
@@ -314,7 +314,7 @@ export function AuthScreen({
                 setError(null);
                 setNotice(null);
               }}
-              className={`min-h-[40px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+              className={`min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                 mode === "register"
                   ? "bg-[var(--surface)] text-[var(--ink)] shadow-sm"
                   : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -329,7 +329,7 @@ export function AuthScreen({
                 setError(null);
                 setNotice(null);
               }}
-              className={`min-h-[40px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+              className={`min-h-[44px] sm:min-h-[40px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                 mode === "login"
                   ? "bg-[var(--surface)] text-[var(--ink)] shadow-sm"
                   : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -420,7 +420,7 @@ export function AuthScreen({
                   <button
                     type="button"
                     onClick={() => setShowCouponField(true)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand)] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2 min-h-[44px] sm:min-h-[32px] text-xs font-semibold text-[var(--brand)] hover:underline cursor-pointer"
                   >
                     <Ticket className="w-3.5 h-3.5" />
                     <span>Tem um cupom promocional?</span>
@@ -492,12 +492,17 @@ export function AuthScreen({
               {registerStep === 1 ? (
                 <>
                   <div>
-                    <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                    <label
+                      htmlFor="auth-atelier-name"
+                      className="block text-xs font-bold text-[var(--ink-soft)] mb-1"
+                    >
                       Nome da sua confeitaria ou doceria
                     </label>
                     <input
+                      id="auth-atelier-name"
                       type="text"
                       required
+                      autoComplete="organization"
                       value={atelierName}
                       onChange={(e) => {
                         const v = e.target.value;
@@ -511,12 +516,17 @@ export function AuthScreen({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                      <label
+                        htmlFor="auth-owner-name"
+                        className="block text-xs font-bold text-[var(--ink-soft)] mb-1"
+                      >
                         Seu nome
                       </label>
                       <input
+                        id="auth-owner-name"
                         type="text"
                         required
+                        autoComplete="name"
                         value={ownerName}
                         onChange={(e) => setOwnerName(e.target.value)}
                         placeholder="Ex.: Marina Oliveira"
@@ -524,10 +534,14 @@ export function AuthScreen({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                      <label
+                        htmlFor="auth-whatsapp"
+                        className="block text-xs font-bold text-[var(--ink-soft)] mb-1"
+                      >
                         Seu WhatsApp
                       </label>
                       <input
+                        id="auth-whatsapp"
                         type="tel"
                         inputMode="tel"
                         autoComplete="tel"
@@ -542,7 +556,10 @@ export function AuthScreen({
 
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <label className="block text-xs font-bold text-[var(--ink-soft)]">
+                      <label
+                        htmlFor="auth-slug"
+                        className="block text-xs font-bold text-[var(--ink-soft)]"
+                      >
                         Link do seu cardápio
                       </label>
                       {slugStatus.checking ? (
@@ -562,6 +579,7 @@ export function AuthScreen({
                         {APP_DOMAIN}/
                       </span>
                       <input
+                        id="auth-slug"
                         type="text"
                         required
                         value={slug}
@@ -653,10 +671,14 @@ export function AuthScreen({
               ) : (
                 <>
                   <div>
-                    <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                    <label
+                      htmlFor="auth-reg-email"
+                      className="block text-xs font-bold text-[var(--ink-soft)] mb-1"
+                    >
                       Seu e-mail
                     </label>
                     <input
+                      id="auth-reg-email"
                       type="email"
                       required
                       autoComplete="email"
@@ -668,11 +690,15 @@ export function AuthScreen({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                    <label
+                      htmlFor="auth-reg-password"
+                      className="block text-xs font-bold text-[var(--ink-soft)] mb-1"
+                    >
                       Crie uma senha (mínimo 6 caracteres)
                     </label>
                     <div className="relative">
                       <input
+                        id="auth-reg-password"
                         type={showRegPassword ? "text" : "password"}
                         required
                         minLength={6}
@@ -726,10 +752,14 @@ export function AuthScreen({
           ) : (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[var(--ink-soft)] mb-1">
+                <label
+                  htmlFor="auth-login-email"
+                  className="block text-xs font-bold text-[var(--ink-soft)] mb-1"
+                >
                   Seu e-mail
                 </label>
                 <input
+                  id="auth-login-email"
                   type="email"
                   required
                   autoComplete="email"
@@ -742,19 +772,23 @@ export function AuthScreen({
 
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="block text-xs font-bold text-[var(--ink-soft)]">
+                  <label
+                    htmlFor="auth-login-password"
+                    className="block text-xs font-bold text-[var(--ink-soft)]"
+                  >
                     Sua senha
                   </label>
                   <button
                     type="button"
                     onClick={() => setShowMagicLink(true)}
-                    className="text-xs font-semibold text-[var(--brand)] hover:underline cursor-pointer"
+                    className="min-h-[44px] sm:min-h-0 px-1 inline-flex items-center text-xs font-semibold text-[var(--brand)] hover:underline cursor-pointer"
                   >
                     Esqueci minha senha
                   </button>
                 </div>
                 <div className="relative">
                   <input
+                    id="auth-login-password"
                     type={showLoginPassword ? "text" : "password"}
                     required
                     autoComplete="current-password"

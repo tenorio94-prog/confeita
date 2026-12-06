@@ -35,6 +35,8 @@ export function HeroLanding() {
           <img
             src="/images/hero-confeiteira.jpg"
             alt="Confeiteira artesanal finalizando bolo com frutas frescas em cozinha iluminada"
+            width={1200}
+            height={896}
             className="w-full aspect-[4/3] lg:aspect-[4/4.1] object-cover object-center"
           />
         </div>

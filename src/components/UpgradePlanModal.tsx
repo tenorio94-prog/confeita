@@ -348,7 +348,7 @@ export function UpgradePlanModal({
           <button
             type="button"
             onClick={() => setCycle("yearly")}
-            className={`text-left rounded-2xl p-4 border-2 transition-all cursor-pointer relative ${
+            className={`text-left rounded-2xl p-4 border-2 transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer relative ${
               cycle === "yearly"
                 ? "border-[var(--brand)] bg-[var(--brand-soft)]/55 shadow-xs"
                 : "border-[var(--border-warm)] bg-[var(--surface)] hover:border-[var(--border-input)]"
@@ -380,15 +380,12 @@ export function UpgradePlanModal({
           <button
             type="button"
             onClick={() => setCycle("monthly")}
-            className={`text-left rounded-2xl p-4 border-2 transition-all cursor-pointer ${
+            className={`text-left rounded-2xl p-4 border-2 transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer ${
               cycle === "monthly"
                 ? "border-[var(--brand)] bg-[var(--brand-soft)]/55 shadow-xs"
                 : "border-[var(--border-warm)] bg-[var(--surface)] hover:border-[var(--border-input)]"
             }`}
           >
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-warm)] text-[var(--ink-soft)] text-[10px] font-bold uppercase tracking-[0.1em] mb-2">
-              Sem compromisso anual
-            </span>
             <div className="font-display text-lg font-bold text-[var(--ink)]">
               Plano Mensal
             </div>
