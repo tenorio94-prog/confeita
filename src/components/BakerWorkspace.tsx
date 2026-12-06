@@ -11,7 +11,6 @@ import {
   Cake,
   CalendarDays,
   Check,
-  ChevronDown,
   ChevronRight,
   ClipboardList,
   Copy,
@@ -428,7 +427,6 @@ export function BakerWorkspace({
     reason?: string;
     suggestion?: string;
   }>({ checking: false });
-  const [mobileCashExpanded, setMobileCashExpanded] = useState(false);
   const [finalizeOrderTarget, setFinalizeOrderTarget] =
     useState<WorkspaceOrder | null>(null);
   const [whatsAppSheet, setWhatsAppSheet] = useState<{
@@ -1693,14 +1691,21 @@ export function BakerWorkspace({
                 {tenant.name}
               </p>
             </div>
-            <h1 className="font-display text-xl sm:text-3xl font-bold tracking-[-0.02em] mt-0.5">
-              {activeTab === "agenda" && "Hoje na cozinha"}
-              {activeTab === "orders" && "Encomendas"}
-              {activeTab === "customers" && "Clientes e histórico"}
-              {activeTab === "menu" && "Cardápio e loja"}
-            </h1>
+            <div className="flex items-baseline justify-between gap-2">
+              <h1 className="font-display text-xl sm:text-3xl font-bold tracking-[-0.02em] mt-0.5">
+                {activeTab === "agenda" && "Hoje na cozinha"}
+                {activeTab === "orders" && "Encomendas"}
+                {activeTab === "customers" && "Clientes e histórico"}
+                {activeTab === "menu" && "Cardápio e loja"}
+              </h1>
+              {activeTab === "agenda" && (
+                <span className="lg:hidden text-xs font-semibold text-[var(--ink-soft)] tabular-nums whitespace-nowrap shrink-0">
+                  {activeOrdersCount} em aberto
+                </span>
+              )}
+            </div>
             {activeTab === "agenda" && (
-              <p className="text-xs sm:text-sm text-[var(--ink-soft)] mt-1 tabular-nums text-balance">
+              <p className="hidden lg:block text-xs sm:text-sm text-[var(--ink-soft)] mt-1 tabular-nums text-balance">
                 {activeWeekOrdersCount} nos próximos 7 dias ·{" "}
                 {activeOrdersCount} em aberto
               </p>
@@ -1817,41 +1822,19 @@ export function BakerWorkspace({
                 </section>
               )}
 
-              {/* Mobile (< lg): Caixa recolhido em 1 linha expansível (quando há pedidos) */}
-              {orders.length > 0 && (
-              <div className="lg:hidden surface-card rounded-2xl overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setMobileCashExpanded((v) => !v)}
-                  aria-expanded={mobileCashExpanded}
-                  className="w-full min-h-[44px] px-3.5 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer text-left"
-                >
-                  <span className="tabular-nums truncate">
-                    <strong className="text-[var(--ink)]">
-                      {cashPeriod === "month" ? "Caixa mês:" : "Caixa 7d:"}
-                    </strong>{" "}
-                    <span className="font-semibold text-[var(--success)]">
-                      {formatBRL(cashPaid)} pago
-                    </span>{" "}
-                    <span className="text-[var(--ink-muted)]">·</span>{" "}
-                    <span className="font-semibold text-[var(--warning)]">
-                      {formatBRL(cashPending)} a receber
-                    </span>
-                  </span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-[var(--ink-muted)] shrink-0 transition-transform duration-150 ${
-                      mobileCashExpanded ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {mobileCashExpanded && (
-                  <div className="px-3.5 pb-3 pt-2 border-t border-[var(--border-warm)] space-y-2.5 text-xs">
+              {/* Mobile (< lg): Bloco unificado Caixa e forno (Stitch V3) */}
+              <section className="lg:hidden surface-card rounded-2xl p-3.5 space-y-3">
+                {orders.length > 0 && (
+                  <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[var(--ink-muted)]">
+                        Caixa e forno
+                      </span>
                       <div className="inline-flex items-center shrink-0 p-0.5 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-warm)]">
                         <button
                           type="button"
                           onClick={() => setCashPeriod("week")}
-                          className={`px-2.5 min-h-[44px] lg:min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                          className={`px-2.5 min-h-[44px] min-w-[44px] justify-center inline-flex items-center rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                             cashPeriod === "week"
                               ? "bg-white text-[var(--ink)] shadow-xs"
                               : "text-[var(--ink-muted)]"
@@ -1862,7 +1845,7 @@ export function BakerWorkspace({
                         <button
                           type="button"
                           onClick={() => setCashPeriod("month")}
-                          className={`px-2.5 min-h-[44px] lg:min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                          className={`px-2.5 min-h-[44px] min-w-[44px] justify-center inline-flex items-center rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                             cashPeriod === "month"
                               ? "bg-white text-[var(--ink)] shadow-xs"
                               : "text-[var(--ink-muted)]"
@@ -1871,33 +1854,155 @@ export function BakerWorkspace({
                           Mês
                         </button>
                       </div>
-                      <span className="font-bold tabular-nums text-[var(--success)]">
-                        {cashPaidPct}% recebido
-                      </span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[var(--ink-muted)]">
-                        {cashPeriod === "month"
-                          ? "Confirmado no mês:"
-                          : "Confirmado (7 dias):"}{" "}
-                        <strong className="text-[var(--ink)] tabular-nums">
-                          {formatBRL(cashTotal)}
-                        </strong>
-                      </span>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="rounded-xl bg-[#E6F3EC]/70 border border-[#B6DEC9] px-3 py-2">
+                        <p className="text-[11px] font-semibold text-[#1F5B40]">
+                          Pix recebido
+                        </p>
+                        <p className="font-display text-lg font-bold tabular-nums text-[#1F5B40] mt-0.5">
+                          {formatBRL(cashPaid)}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-[#FEF3C7]/60 border border-[#FCD34D]/80 px-3 py-2">
+                        <p className="text-[11px] font-semibold text-[#92400E]">
+                          Saldo a receber
+                        </p>
+                        <p className="font-display text-lg font-bold tabular-nums text-[#92400E] mt-0.5">
+                          {formatBRL(cashPending)}
+                        </p>
+                      </div>
                     </div>
-                    <div className="w-full h-1.5 rounded-full overflow-hidden bg-[var(--surface-subtle)]">
-                      <div
-                        className="bar-grow-x h-full rounded-full"
-                        style={{
-                          width: `${cashPaidPct}%`,
-                          backgroundColor: "var(--success)",
-                        }}
-                      />
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] tabular-nums">
+                        <span className="text-[var(--ink-soft)]">
+                          Previsto ({cashPeriod === "month" ? "no mês" : "7 dias"}):{" "}
+                          <strong className="text-[var(--ink)]">{formatBRL(cashTotal)}</strong>
+                        </span>
+                        <span className="font-bold text-[var(--success)]">
+                          {cashPaidPct}% pago
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full overflow-hidden bg-[var(--surface-subtle)]">
+                        <div
+                          className="bar-grow-x h-full rounded-full"
+                          style={{
+                            width: `${cashPaidPct}%`,
+                            backgroundColor: "var(--success)",
+                          }}
+                        />
+                      </div>
                     </div>
                   </div>
                 )}
-              </div>
-              )}
+
+                <div className={orders.length > 0 ? "pt-2.5 border-t border-[var(--border-warm)] space-y-2" : "space-y-2"}>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-xs font-bold text-[var(--ink)]">
+                      Ritmo dos próximos 7 dias
+                    </h2>
+                    <div className="flex items-center gap-2">
+                      {selectedAgendaDate && (
+                        <Link
+                          href={buildPainelHref({
+                            tab: "agenda",
+                            filter: agendaFilter,
+                          })}
+                          onClick={() => setSelectedAgendaDate(null)}
+                          className="text-[11px] font-bold text-[var(--brand)] underline underline-offset-2"
+                        >
+                          Semana toda
+                        </Link>
+                      )}
+                      <span className="text-[11px] text-[var(--ink-muted)] tabular-nums">
+                        Limite: {tenant.dailyOrderLimit}/dia
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1 pt-0.5">
+                    {next7Days.map((iso) => {
+                      const dayOrders = ordersByDate[iso] || [];
+                      const isSel = selectedAgendaDate === iso;
+                      const isToday = iso === tISO;
+                      const isPulsingSlot = thermometerPulseDate === iso;
+                      const pct = Math.min(
+                        100,
+                        Math.round(
+                          (dayOrders.length / tenant.dailyOrderLimit) * 100
+                        )
+                      );
+                      const barColor =
+                        dayOrders.length >= tenant.dailyOrderLimit
+                          ? "var(--danger)"
+                          : dayOrders.length >=
+                            Math.ceil(tenant.dailyOrderLimit * 0.7)
+                          ? "var(--warning)"
+                          : "var(--brand)";
+
+                      return (
+                        <Link
+                          key={iso}
+                          href={buildPainelHref({
+                            tab: "agenda",
+                            filter: agendaFilter,
+                            date: isSel ? null : iso,
+                          })}
+                          onClick={() =>
+                            setSelectedAgendaDate(isSel ? null : iso)
+                          }
+                          className={`relative min-h-[44px] flex flex-col items-center justify-center rounded-xl p-1 text-center transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer border ${
+                            isPulsingSlot
+                              ? "border-[var(--brand)] bg-[var(--brand-soft)] ring-2 ring-[var(--brand)]/45 shadow-sm"
+                              : isSel
+                              ? "border-[var(--brand)] bg-[var(--brand-soft)] shadow-xs"
+                              : isToday
+                              ? "border-[var(--border-warm)] bg-[var(--bg-page)] shadow-xs"
+                              : "border-transparent hover:bg-[var(--bg-page)]"
+                          }`}
+                        >
+                          <div className="text-[10px] font-semibold truncate text-[var(--ink-muted)]">
+                            {isToday ? (
+                              <span className="text-[var(--ink)] font-bold">Hoje</span>
+                            ) : (
+                              getWeekdayShort(iso)
+                            )}
+                          </div>
+                          <div
+                            className={`mt-0.5 w-6 h-6 rounded-full grid place-items-center font-display text-xs font-bold tabular-nums ${
+                              isToday
+                                ? "bg-[var(--ink)] text-white"
+                                : "text-[var(--ink)]"
+                            }`}
+                          >
+                            {formatShortDateBR(iso).split("/")[0]}
+                          </div>
+                          <div
+                            className={`mt-0.5 text-[10px] font-bold tabular-nums ${
+                              isPulsingSlot
+                                ? "text-[var(--brand)] slot-bump-animate"
+                                : "text-[var(--ink-soft)]"
+                            }`}
+                          >
+                            {dayOrders.length}/{tenant.dailyOrderLimit}
+                          </div>
+                          <div className="mt-1 w-full h-1 rounded-full overflow-hidden bg-[var(--border-warm)]">
+                            <div
+                              className="bar-grow-x h-full rounded-full"
+                              style={{
+                                width: `${pct}%`,
+                                backgroundColor: barColor,
+                              }}
+                            />
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
 
               {/* Tablet (lg .. < xl): Resumo completo */}
               <section className="hidden lg:grid xl:hidden grid-cols-2 gap-3">
@@ -1958,7 +2063,7 @@ export function BakerWorkspace({
                       <button
                         type="button"
                         onClick={() => setCashPeriod("week")}
-                        className={`px-2.5 min-h-[44px] lg:min-h-[26px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                        className={`px-2.5 min-h-[44px] min-w-[44px] lg:min-h-[26px] justify-center inline-flex items-center rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                           cashPeriod === "week"
                             ? "bg-white text-[var(--ink)] shadow-xs"
                             : "text-[var(--ink-muted)]"
@@ -1969,7 +2074,7 @@ export function BakerWorkspace({
                       <button
                         type="button"
                         onClick={() => setCashPeriod("month")}
-                        className={`px-2.5 min-h-[44px] lg:min-h-[26px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                        className={`px-2.5 min-h-[44px] min-w-[44px] lg:min-h-[26px] justify-center inline-flex items-center rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                           cashPeriod === "month"
                             ? "bg-white text-[var(--ink)] shadow-xs"
                             : "text-[var(--ink-muted)]"
@@ -2002,8 +2107,8 @@ export function BakerWorkspace({
                 </div>
               </section>
 
-              {/* 7-Day Editorial Rhythm Strip */}
-              <section className="pb-3 lg:pb-4 border-b border-[var(--border-warm)]">
+              {/* 7-Day Editorial Rhythm Strip (Tablet & Desktop; mobile usa o bloco unificado acima) */}
+              <section className="hidden lg:block pb-3 lg:pb-4 border-b border-[var(--border-warm)]">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2 lg:mb-3">
                   <div>
                     <h2 className="font-display text-base sm:text-lg font-bold">
@@ -2133,7 +2238,8 @@ export function BakerWorkspace({
                         )} (${formatDateBR(selectedAgendaDate)})`
                       : "Entregas e retiradas"}
                   </h2>
-                  <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+                  <div className="scroll-fade-x w-full sm:w-auto max-w-full overflow-hidden">
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-8 sm:flex-wrap sm:overflow-visible sm:pr-0">
                     {(
                       [
                         { id: "all", label: "Todos" },
@@ -2159,13 +2265,14 @@ export function BakerWorkspace({
                           date: selectedAgendaDate,
                         })}
                         onClick={() => setAgendaFilter(f.id)}
-                        className={`px-2.5 sm:px-3 min-h-[32px] sm:min-h-[36px] rounded-full text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap inline-flex items-center transition-[background-color,border-color,color,transform] duration-150 ease-out ${
+                        className={`px-3 min-h-[44px] sm:min-h-[36px] shrink-0 rounded-full text-xs font-bold cursor-pointer whitespace-nowrap inline-flex items-center transition-[background-color,border-color,color,transform] duration-150 ease-out ${
                           agendaFilter === f.id ? "btn-ink" : "btn-ghost"
                         }`}
                       >
                         {f.label}
                       </Link>
                     ))}
+                    </div>
                   </div>
                 </div>
 
@@ -2252,13 +2359,23 @@ export function BakerWorkspace({
                                     : "text-[var(--ink)]"
                                 }`}
                               >
-                                {group.urgent && (
-                                  <span
-                                    aria-hidden="true"
-                                    className="w-2 h-2 rounded-full bg-[#D97706] shrink-0"
-                                  />
-                                )}
-                                <span>{group.title}</span>
+                                <span
+                                  aria-hidden="true"
+                                  className={`w-2 h-2 rounded-full shrink-0 ${
+                                    group.urgent
+                                      ? "bg-[#D97706]"
+                                      : group.title === "Hoje"
+                                      ? "bg-[var(--brand)]"
+                                      : "bg-[var(--ink-muted)]"
+                                  }`}
+                                />
+                                <span>
+                                  {group.title === "Hoje"
+                                    ? `Hoje · ${formatShortDateBR(tISO)}`
+                                    : group.title === "Amanhã"
+                                    ? `Amanhã · ${formatShortDateBR(addDaysISO(tISO, 1))}`
+                                    : group.title}
+                                </span>
                               </h3>
                               <span
                                 className={`text-[11px] font-bold tabular-nums ${
@@ -2375,48 +2492,44 @@ export function BakerWorkspace({
                                       }}
                                       className="p-4 space-y-2.5 cursor-pointer"
                                     >
-                                      <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <div className="flex items-center gap-2">
-                                          <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
-                                            {order.deliveryTime} ·{" "}
-                                            {relativeDayLabel(
-                                              order.deliveryDate,
-                                              tISO
-                                            )}
+                                      <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-baseline gap-2 min-w-0">
+                                          <span className="font-display text-xl font-bold tabular-nums text-[var(--ink)] leading-none shrink-0">
+                                            {order.deliveryTime}
                                           </span>
-                                          <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
-                                            {order.code}
+                                          <span className="text-xs font-semibold tabular-nums text-[var(--ink-muted)] truncate">
+                                            {order.code} · {order.deliveryType === "entrega" ? "Entrega" : "Retirada"}
                                           </span>
                                         </div>
-                                        <StatusBadge status={order.status} />
+                                        {order.status === "orcamento" ? (
+                                          <StatusBadge status={order.status} />
+                                        ) : !isFullyPaid && bal > 0 ? (
+                                          <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FCD34D] text-[#92400E] text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0">
+                                            Falta {formatBRL(bal)}
+                                          </span>
+                                        ) : (
+                                          <span className="px-2.5 py-0.5 rounded-full bg-[#E6F3EC] border border-[#B6DEC9] text-[#1F5B40] text-[11px] font-bold whitespace-nowrap shrink-0">
+                                            Quitado
+                                          </span>
+                                        )}
                                       </div>
 
-                                      <div className="flex items-start justify-between gap-2">
+                                      <div className="flex items-start justify-between gap-2.5">
                                         <div className="min-w-0">
-                                          <h4 className="font-display text-lg font-bold text-[var(--ink)] leading-snug">
+                                          <h4 className="font-display text-base font-bold text-[var(--ink)] leading-snug">
                                             {cust.name}
                                           </h4>
                                           <p className="text-xs text-[var(--ink-soft)] leading-snug mt-0.5 line-clamp-2">
                                             {formatOrderBagSummary(order.items)}
                                           </p>
                                         </div>
-                                        <div className="text-right shrink-0 tabular-nums">
+                                        <div className="text-right shrink-0 tabular-nums space-y-1">
                                           <span className="font-display text-base font-bold whitespace-nowrap text-[var(--ink)] block">
                                             {formatBRL(order.totalAmount)}
                                           </span>
-                                          {isFullyPaid ? (
-                                            <span className="text-[11px] font-semibold text-[var(--success)] whitespace-nowrap">
-                                              Quitado
-                                            </span>
-                                          ) : bal > 0 ? (
-                                            <span className="text-[11px] font-semibold text-[var(--warning)] whitespace-nowrap">
-                                              Falta {formatBRL(bal)}
-                                            </span>
-                                          ) : !isPaid && depTarget > 0 ? (
-                                            <span className="text-[11px] font-semibold text-[var(--ink-muted)] whitespace-nowrap">
-                                              Sinal {formatBRL(depTarget)}
-                                            </span>
-                                          ) : null}
+                                          {order.status !== "orcamento" && (
+                                            <StatusBadge status={order.status} />
+                                          )}
                                         </div>
                                       </div>
                                     </div>
@@ -2440,12 +2553,12 @@ export function BakerWorkspace({
                                             <MessageCircle className="w-4 h-4" />
                                             <span>
                                               {depositPct > 0
-                                                ? `Cobrar ${
+                                                ? `WhatsApp · Cobrar ${
                                                     depositPct >= 100
                                                       ? "Pix"
                                                       : `sinal ${depositPct}%`
-                                                  } no WhatsApp`
-                                                : "Confirmar no WhatsApp"}
+                                                  }`
+                                                : "WhatsApp · Confirmar pedido"}
                                             </span>
                                           </button>
                                           {!isPaid && depTarget > 0 && (
@@ -2513,16 +2626,35 @@ export function BakerWorkspace({
                                           <span>Marcar pronto e avisar</span>
                                         </button>
                                       ) : order.status === "pronto" ? (
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            handleFinalizeDelivery(order)
-                                          }
-                                          className="btn-zap w-full min-h-[48px] rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
-                                        >
-                                          <Check className="w-4 h-4" />
-                                          <span>Finalizar entrega</span>
-                                        </button>
+                                        <>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              handleFinalizeDelivery(order)
+                                            }
+                                            className="btn-zap w-full min-h-[48px] rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
+                                          >
+                                            <Check className="w-4 h-4" />
+                                            <span>
+                                              {bal > 0
+                                                ? `Finalizar e quitar (${formatBRL(bal)})`
+                                                : "Finalizar entrega"}
+                                            </span>
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setWhatsAppSheet({
+                                                orderId: order.id,
+                                                mode: "notify_ready",
+                                              })
+                                            }
+                                            className="btn-ghost w-full min-h-[44px] rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                                          >
+                                            <MessageCircle className="w-3.5 h-3.5 text-[#1F5B40]" />
+                                            <span>WhatsApp · Avisar saída</span>
+                                          </button>
+                                        </>
                                       ) : (
                                         <button
                                           type="button"
@@ -2893,7 +3025,7 @@ export function BakerWorkspace({
                     <button
                       type="button"
                       onClick={() => setCashPeriod("week")}
-                      className={`px-2.5 min-h-[44px] lg:min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`px-2.5 min-h-[44px] min-w-[44px] lg:min-h-[28px] justify-center inline-flex items-center rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                         cashPeriod === "week"
                           ? "bg-white text-[var(--ink)] shadow-xs"
                           : "text-[var(--ink-muted)]"
@@ -2904,7 +3036,7 @@ export function BakerWorkspace({
                     <button
                       type="button"
                       onClick={() => setCashPeriod("month")}
-                      className={`px-2.5 min-h-[44px] lg:min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`px-2.5 min-h-[44px] min-w-[44px] lg:min-h-[28px] justify-center inline-flex items-center rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                         cashPeriod === "month"
                           ? "bg-white text-[var(--ink)] shadow-xs"
                           : "text-[var(--ink-muted)]"

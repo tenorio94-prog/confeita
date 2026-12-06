@@ -17,6 +17,7 @@ import {
   ShoppingBag,
   Trash2,
   Truck,
+  Wallet,
 } from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
 import {
@@ -665,7 +666,7 @@ export function PublicCatalog({
 
       {/* Main Storefront */}
       <main
-        className={`flex-1 max-w-4xl w-full mx-auto px-4 pt-5 space-y-7 overflow-x-clip ${
+        className={`flex-1 max-w-4xl w-full mx-auto px-4 pt-3.5 sm:pt-5 space-y-4 sm:space-y-7 overflow-x-clip ${
           cart.length > 0 ? "pb-36" : "pb-20"
         }`}
       >
@@ -679,10 +680,10 @@ export function PublicCatalog({
         <div className="relative">
           <div
             aria-hidden="true"
-            className="hero-recipe-grid pointer-events-none absolute inset-0 sm:-inset-4 rounded-3xl"
+            className="hero-recipe-grid hidden sm:block pointer-events-none absolute inset-0 sm:-inset-4 rounded-3xl"
           />
           <section className="relative z-10 surface-editorial rounded-3xl overflow-hidden">
-          <div className="relative h-32 sm:h-56 w-full overflow-hidden bg-[#EFE7DC]">
+          <div className="hidden sm:block relative sm:h-56 w-full overflow-hidden bg-[#EFE7DC]">
             <img
               src={tenant.coverUrl || "/images/hero-atelie.jpg"}
               alt={tenant.name}
@@ -693,35 +694,48 @@ export function PublicCatalog({
             <div className="absolute inset-0 bg-gradient-to-t from-[rgba(26,24,22,0.4)] via-transparent to-transparent" />
           </div>
 
-          <div className="px-4 pb-4 sm:px-8 sm:pb-7">
+          <div className="p-4 sm:px-8 sm:pb-7 sm:pt-0">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
-              <div className="flex items-end gap-3 sm:gap-4 min-w-0 flex-1 w-full sm:w-auto">
+              <div className="flex items-center sm:items-end gap-3 sm:gap-4 min-w-0 flex-1 w-full sm:w-auto">
                 {hasCustomAvatar(tenant.avatarUrl, !isRealStorefront || tenant.isDemo) ? (
                   <img
                     src={tenant.avatarUrl || "/images/marina-avatar.jpg"}
                     alt={effectiveName}
                     width={96}
                     height={96}
-                    className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl object-cover object-top bg-[#EFE7DC] border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-8 sm:-mt-12 relative z-10"
+                    className="w-14 h-14 sm:w-24 sm:h-24 rounded-2xl object-cover object-top bg-[#EFE7DC] border-2 sm:border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 sm:-mt-12 relative z-10"
                   />
                 ) : (
                   <div
                     style={{ backgroundColor: activePalette.accent }}
-                    className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 -mt-8 sm:-mt-12 relative z-10 flex items-center justify-center font-display text-xl sm:text-3xl font-bold text-white tracking-tight"
+                    className="w-14 h-14 sm:w-24 sm:h-24 rounded-2xl border-2 sm:border-4 border-[var(--surface)] ring-1 ring-black/5 shadow-md shrink-0 sm:-mt-12 relative z-10 flex items-center justify-center font-display text-xl sm:text-3xl font-bold text-white tracking-tight"
                   >
                     {getStoreInitials(effectiveName)}
                   </div>
                 )}
-                <div className="pt-1.5 sm:pt-3 min-w-0 flex-1">
+                <div className="sm:pt-3 min-w-0 flex-1">
                   <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.12em] sm:tracking-[0.14em] font-semibold text-[var(--brand)] tabular-nums truncate">
                     {APP_DOMAIN}/{effectiveSlug}
                   </p>
                   <h1 className="font-display text-2xl sm:text-5xl font-semibold tracking-[-0.025em] text-[var(--ink)] leading-[1.08] sm:leading-[1.04] mt-0.5 sm:mt-1 break-words sm:truncate">
                     {effectiveName}
                   </h1>
+                  {tenant.whatsapp.trim() && (
+                    <a
+                      href={`https://wa.me/${cleanPhone(tenant.whatsapp)}?text=${encodeURIComponent(
+                        `Olá ${effectiveName}! Vi seu cardápio no Confeita e gostaria de tirar uma dúvida.`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="sm:hidden inline-flex items-center gap-1.5 min-h-[44px] -my-2 text-xs font-bold text-[var(--brand)] underline underline-offset-2"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>Tirar dúvida no WhatsApp</span>
+                    </a>
+                  )}
                 </div>
               </div>
-              <div className="flex items-center gap-3 shrink-0 self-start sm:self-auto">
+              <div className="hidden sm:flex items-center gap-3 shrink-0 self-start sm:self-auto">
                 {tenant.whatsapp.trim() && (
                   <a
                     href={`https://wa.me/${cleanPhone(tenant.whatsapp)}?text=${encodeURIComponent(
@@ -743,11 +757,42 @@ export function PublicCatalog({
               </div>
             </div>
 
-            <p className="text-xs sm:text-base text-[var(--ink-soft)] mt-3 sm:mt-4 max-w-2xl leading-relaxed line-clamp-2 sm:line-clamp-none">
+            <p className="text-xs sm:text-base text-[var(--ink-soft)] mt-2.5 sm:mt-4 max-w-2xl leading-relaxed line-clamp-2 sm:line-clamp-none">
               {tenant.bio}
             </p>
 
-            <div className="mt-3.5 sm:mt-5 pt-3 sm:pt-4 border-t border-[var(--border-warm)] flex flex-wrap items-center gap-2 text-xs text-[var(--ink-soft)]">
+            {/* Mobile: lista compacta sem pills pesados */}
+            <ul className="sm:hidden mt-3 pt-2.5 border-t border-[var(--border-warm)] space-y-1.5 text-xs text-[var(--ink-soft)]">
+              <li className="flex items-center gap-2">
+                <Clock className="w-3.5 h-3.5 text-[var(--brand)] shrink-0" />
+                <span className="tabular-nums">
+                  <strong className="text-[var(--ink)]">{tenant.minLeadHours}h de antecedência</strong> para encomendas
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Truck className="w-3.5 h-3.5 text-[var(--brand)] shrink-0 mt-0.5" />
+                <span className="tabular-nums leading-snug">
+                  {tenant.offersDelivery
+                    ? `${
+                        tenant.deliveryFee > 0
+                          ? `Entrega (${formatBRL(tenant.deliveryFee)})`
+                          : "Entrega grátis"
+                      } ou retirada gratuita${
+                        tenant.pickupNeighborhood ? ` · ${tenant.pickupNeighborhood}` : ""
+                      }`
+                    : `Somente retirada${
+                        tenant.pickupNeighborhood ? ` · ${tenant.pickupNeighborhood}` : " no local"
+                      }`}
+                </span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Wallet className="w-3.5 h-3.5 text-[var(--brand)] shrink-0" />
+                <span className="tabular-nums">{getDepositBadgeText(depositPercent)}</span>
+              </li>
+            </ul>
+
+            {/* Desktop/Tablet: pílulas originais */}
+            <div className="hidden sm:flex mt-3.5 sm:mt-5 pt-3 sm:pt-4 border-t border-[var(--border-warm)] flex-wrap items-center gap-2 text-xs text-[var(--ink-soft)]">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-semibold text-[var(--ink)] tabular-nums whitespace-nowrap shrink-0">
                 <Clock className="w-3.5 h-3.5 text-[var(--brand)] shrink-0" />
                 {tenant.minLeadHours}h de antecedência
