@@ -4,8 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
+  Cake,
   CalendarDays,
   Check,
   ChevronDown,
@@ -18,7 +21,6 @@ import {
   List,
   Loader2,
   Lock,
-  LogOut,
   MapPin,
   MessageCircle,
   Pencil,
@@ -34,9 +36,10 @@ import {
 import { ConfeitaLogo } from "./BrandMark";
 import { AccountSettingsModal } from "./AccountSettingsModal";
 import { CategoryManagerBar } from "./CategoryManagerBar";
+import { EditCustomerModal } from "./EditCustomerModal";
 import { EditProductModal } from "./EditProductModal";
 import { InstallAppBanner } from "./InstallAppBanner";
-import { OrderDetailModal } from "./OrderDetailModal";
+import { OrderDetailModal, type OrderEditablePatch } from "./OrderDetailModal";
 import { NewOrderModal } from "./NewOrderModal";
 import { NewCustomerModal } from "./NewCustomerModal";
 import { NewProductModal } from "./NewProductModal";
@@ -65,12 +68,14 @@ import {
   paletteFromHex,
 } from "@/lib/atelier-sandbox";
 import {
+  getDepositAmount,
   getStoreInitials,
   getTenantCategories,
   hasCustomAvatar,
 } from "@/lib/tenant-config";
 import {
   addDaysISO,
+  CANCELED_STATUS_META,
   cleanPhone,
   formatBRL,
   formatBrPhoneInput,
@@ -79,7 +84,6 @@ import {
   formatOrderItemSummary,
   formatShortDateBR,
   fromCents,
-  getHalfDeposit,
   getNextStatus,
   getOrderBalance,
   getWeekdayShort,
@@ -102,6 +106,7 @@ type AgendaFilter =
   | "all"
   | "today"
   | "pending"
+  | "saldo"
   | "producao"
   | "entrega"
   | "retirada";
@@ -116,6 +121,8 @@ function getStatusBarColor(status: string): string {
       return "oklch(0.60 0.11 52)";
     case "pronto":
       return "oklch(0.56 0.13 152)";
+    case "cancelado":
+      return "oklch(0.54 0.18 25)";
     default:
       return "oklch(0.76 0.01 85)";
   }
@@ -189,12 +196,6 @@ export function BakerWorkspace({
     [billing.lockedOrderIds]
   );
 
-  const [savedWhatsapp, setSavedWhatsapp] = useState(
-    initialData.tenant.whatsapp || ""
-  );
-  const [savedPixKey, setSavedPixKey] = useState(
-    initialData.tenant.pixKey || ""
-  );
   const [quickWhatsapp, setQuickWhatsapp] = useState(
     initialData.tenant.whatsapp || ""
   );
@@ -208,12 +209,6 @@ export function BakerWorkspace({
     const base = {
       ...initialData.tenant,
       ...tenantPatch,
-      whatsapp:
-        savedWhatsapp ||
-        tenantPatch.whatsapp ||
-        initialData.tenant.whatsapp,
-      pixKey:
-        savedPixKey || tenantPatch.pixKey || initialData.tenant.pixKey,
     };
     if (!isDemoMode || !sandbox.hydrated) {
       return base;
@@ -233,14 +228,18 @@ export function BakerWorkspace({
     isDemoMode,
     initialData.tenant,
     tenantPatch,
-    savedWhatsapp,
-    savedPixKey,
     sandbox.hydrated,
     sandbox.atelierName,
     sandbox.slug,
     sandbox.activePalette.accent,
     sandbox.dailyLimit,
   ]);
+
+  const depositPct =
+    typeof tenant.depositPercent === "number" &&
+    Number.isFinite(tenant.depositPercent)
+      ? tenant.depositPercent
+      : 50;
 
   const [addedProducts, setAddedProducts] = useState<ProductDTO[]>([]);
   const [productOverrides, setProductOverrides] = useState<
@@ -263,9 +262,28 @@ export function BakerWorkspace({
     () => getTenantCategories(tenant, products),
     [tenant, products]
   );
-  const customers: CustomerDTO[] = initialData.customers;
+
+  const [addedCustomers, setAddedCustomers] = useState<CustomerDTO[]>([]);
+  const [customerOverrides, setCustomerOverrides] = useState<
+    Record<string, CustomerDTO>
+  >({});
+  const [deletedCustomerIds, setDeletedCustomerIds] = useState<
+    Record<string, boolean>
+  >({});
+  const customers: CustomerDTO[] = useMemo(() => {
+    const seen = new Set<string>();
+    const list: CustomerDTO[] = [];
+    for (const c of [...addedCustomers, ...initialData.customers]) {
+      if (deletedCustomerIds[c.id] || seen.has(c.id)) continue;
+      seen.add(c.id);
+      list.push(customerOverrides[c.id] ?? c);
+    }
+    return list;
+  }, [initialData.customers, addedCustomers, customerOverrides, deletedCustomerIds]);
+
+  const [addedOrders, setAddedOrders] = useState<OrderDTO[]>([]);
   const [orderPatches, setOrderPatches] = useState<
-    Record<string, Partial<Pick<OrderDTO, "status" | "depositPaid">>>
+    Record<string, OrderEditablePatch>
   >({});
 
   type WorkspaceOrder = OrderDTO & {
@@ -275,9 +293,15 @@ export function BakerWorkspace({
   };
 
   const orders: WorkspaceOrder[] = useMemo(() => {
-    const basePatched = initialData.orders.map((o) =>
-      orderPatches[o.id] ? { ...o, ...orderPatches[o.id] } : o
-    );
+    const seen = new Set<string>();
+    const basePatched: WorkspaceOrder[] = [];
+    for (const o of [...addedOrders, ...initialData.orders]) {
+      if (deletedCustomerIds[o.customerId] || seen.has(o.id)) {
+        continue;
+      }
+      seen.add(o.id);
+      basePatched.push(orderPatches[o.id] ? { ...o, ...orderPatches[o.id] } : o);
+    }
     if (!isDemoMode || !sandbox.hydrated || sandbox.simulatedOrders.length === 0) {
       return basePatched;
     }
@@ -299,7 +323,9 @@ export function BakerWorkspace({
     return [...dedupedSimulated, ...basePatched];
   }, [
     isDemoMode,
+    addedOrders,
     initialData.orders,
+    deletedCustomerIds,
     orderPatches,
     sandbox.hydrated,
     sandbox.simulatedOrders,
@@ -307,9 +333,13 @@ export function BakerWorkspace({
 
   const [activeTab, setActiveTab] = useState<BakerTab>(initialTab);
   const [menuSubTab, setMenuSubTab] = useState<"products" | "settings">("products");
-  const [mobileKitchenMode, setMobileKitchenMode] = useState<
-    "timeline" | "kanban"
-  >("timeline");
+  const [cashPeriod, setCashPeriod] = useState<"week" | "month">("week");
+  const [reorderingProductId, setReorderingProductId] = useState<string | null>(
+    null
+  );
+  const [editingCustomer, setEditingCustomer] = useState<CustomerDTO | null>(
+    null
+  );
   const [agendaFilter, setAgendaFilter] =
     useState<AgendaFilter>(initialAgendaFilter);
   const [selectedAgendaDate, setSelectedAgendaDate] = useState<string | null>(
@@ -490,8 +520,9 @@ export function BakerWorkspace({
     stampedDepositStep ||
     Boolean(
       simulatedOrder &&
+        depositPct > 0 &&
         toCents(simulatedOrder.depositPaid) >=
-          toCents(getHalfDeposit(simulatedOrder.totalAmount))
+          toCents(getDepositAmount(simulatedOrder.totalAmount, depositPct))
     );
   const completedAtLeastOneStep = testedWhatsAppStep || simulatedDepositDone;
 
@@ -534,9 +565,9 @@ export function BakerWorkspace({
     }
   }, [celebrationCode, simulatedOrder, sandbox.hydrated]);
 
-  function patchAnyOrder(
+  async function patchAnyOrder(
     order: WorkspaceOrder,
-    patch: Partial<Pick<OrderDTO, "status" | "depositPaid">>,
+    patch: OrderEditablePatch,
     triggerStamp = false
   ) {
     if (triggerStamp) {
@@ -546,16 +577,50 @@ export function BakerWorkspace({
       sandbox.updateSimulatedOrder(order.id, patch);
       return;
     }
+    const previousPatch = orderPatches[order.id];
     setOrderPatches((prev) => ({
       ...prev,
       [order.id]: { ...prev[order.id], ...patch },
     }));
     if (isDemoMode) return;
-    fetch(`/api/orders/${order.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
-    }).catch(() => undefined);
+    try {
+      const res = await fetch(`/api/orders/${order.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        upgradeRequired?: boolean;
+      };
+      if (!res.ok) {
+        setOrderPatches((prev) => {
+          const next = { ...prev };
+          if (previousPatch) {
+            next[order.id] = previousPatch;
+          } else {
+            delete next[order.id];
+          }
+          return next;
+        });
+        if (res.status === 402 || data.upgradeRequired) {
+          setUpgradeModalOpen(true);
+        } else {
+          setNotice(data.error || "Não foi possível salvar a alteração.");
+        }
+      }
+    } catch {
+      setOrderPatches((prev) => {
+        const next = { ...prev };
+        if (previousPatch) {
+          next[order.id] = previousPatch;
+        } else {
+          delete next[order.id];
+        }
+        return next;
+      });
+      setNotice("Falha de conexão ao salvar alteração.");
+    }
   }
 
   function handleFinalizeDelivery(order: WorkspaceOrder) {
@@ -592,12 +657,21 @@ export function BakerWorkspace({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      const data = (await res.json().catch(() => ({}))) as {
+        tenant?: TenantDTO;
+        error?: string;
+      };
       if (res.ok) {
-        if (payload.whatsapp) setSavedWhatsapp(payload.whatsapp);
-        if (payload.pixKey) setSavedPixKey(payload.pixKey);
+        if (data.tenant) {
+          setTenantPatch((prev) => ({ ...prev, ...data.tenant }));
+          setQuickWhatsapp(data.tenant.whatsapp || "");
+          setQuickPixKey(data.tenant.pixKey || "");
+        } else {
+          setTenantPatch((prev) => ({ ...prev, ...payload }));
+        }
         setNotice("Dados salvos! Seu cardápio já está pronto para receber pedidos.");
       } else {
-        setNotice("Não foi possível salvar agora. Tente novamente.");
+        setNotice(data.error || "Não foi possível salvar agora. Tente novamente.");
       }
     } finally {
       setSavingQuickSetup(false);
@@ -776,6 +850,7 @@ export function BakerWorkspace({
   const ordersByDate = useMemo(() => {
     const map: Record<string, OrderDTO[]> = {};
     for (const o of orders) {
+      if (o.status === "cancelado") continue;
       if (!map[o.deliveryDate]) map[o.deliveryDate] = [];
       map[o.deliveryDate].push(o);
     }
@@ -786,12 +861,23 @@ export function BakerWorkspace({
   }, [orders]);
 
   // Metrics & Spotlight
-  const weekOrders = orders.filter((o) => next7Days.includes(o.deliveryDate));
+  const weekOrders = orders.filter(
+    (o) => o.status !== "cancelado" && next7Days.includes(o.deliveryDate)
+  );
   const activeWeekOrdersCount = weekOrders.filter(
     (o) => o.status !== "entregue"
   ).length;
   const pendingQuotes = orders.filter((o) => o.status === "orcamento");
-  const activeOrdersCount = orders.filter((o) => o.status !== "entregue").length;
+  const activeOrdersCount = orders.filter(
+    (o) => o.status !== "entregue" && o.status !== "cancelado"
+  ).length;
+  const unpaidBalanceCount = orders.filter(
+    (o) =>
+      o.status !== "cancelado" &&
+      o.status !== "orcamento" &&
+      getOrderBalance(o) > 0
+  ).length;
+  const canceledCount = orders.filter((o) => o.status === "cancelado").length;
 
   const confirmedWeek = weekOrders.filter((o) => o.status !== "orcamento");
   const weekTotal = fromCents(
@@ -806,9 +892,40 @@ export function BakerWorkspace({
   const paidPct =
     weekTotal > 0 ? Math.min(100, Math.round((weekPaid / weekTotal) * 100)) : 0;
 
+  const monthPrefix = tISO.slice(0, 7);
+  const confirmedMonth = orders.filter(
+    (o) =>
+      o.deliveryDate.startsWith(monthPrefix) &&
+      o.status !== "orcamento" &&
+      o.status !== "cancelado"
+  );
+  const monthTotal = fromCents(
+    confirmedMonth.reduce((s, o) => s + toCents(o.totalAmount), 0)
+  );
+  const monthPaid = fromCents(
+    confirmedMonth.reduce((s, o) => s + toCents(o.depositPaid || 0), 0)
+  );
+  const monthPending = fromCents(
+    Math.max(0, toCents(monthTotal) - toCents(monthPaid))
+  );
+  const monthPaidPct =
+    monthTotal > 0
+      ? Math.min(100, Math.round((monthPaid / monthTotal) * 100))
+      : 0;
+
+  const cashTotal = cashPeriod === "month" ? monthTotal : weekTotal;
+  const cashPaid = cashPeriod === "month" ? monthPaid : weekPaid;
+  const cashPending = cashPeriod === "month" ? monthPending : weekPending;
+  const cashPaidPct = cashPeriod === "month" ? monthPaidPct : paidPct;
+
   const nextUpcomingOrder = useMemo(() => {
     const upcoming = orders
-      .filter((o) => o.status !== "entregue" && o.deliveryDate >= tISO)
+      .filter(
+        (o) =>
+          o.status !== "entregue" &&
+          o.status !== "cancelado" &&
+          o.deliveryDate >= tISO
+      )
       .sort((a, b) =>
         `${a.deliveryDate} ${a.deliveryTime}`.localeCompare(
           `${b.deliveryDate} ${b.deliveryTime}`
@@ -832,8 +949,20 @@ export function BakerWorkspace({
   // Filtered lists
   const agendaFilteredOrders = useMemo(() => {
     let list = orders.filter((o) => {
-      if (selectedAgendaDate) return o.deliveryDate === selectedAgendaDate;
-      return o.status !== "entregue";
+      if (agendaFilter === "saldo") {
+        if (selectedAgendaDate && o.deliveryDate !== selectedAgendaDate) {
+          return false;
+        }
+        return (
+          o.status !== "cancelado" &&
+          o.status !== "orcamento" &&
+          getOrderBalance(o) > 0
+        );
+      }
+      if (selectedAgendaDate) {
+        return o.deliveryDate === selectedAgendaDate && o.status !== "cancelado";
+      }
+      return o.status !== "entregue" && o.status !== "cancelado";
     });
     if (agendaFilter === "today")
       list = list.filter((o) => o.deliveryDate === tISO);
@@ -841,7 +970,9 @@ export function BakerWorkspace({
       list = list.filter(
         (o) =>
           o.status === "orcamento" ||
-          o.depositPaid < Math.round(o.totalAmount * 0.5)
+          (depositPct > 0 &&
+            toCents(o.depositPaid) <
+              toCents(getDepositAmount(o.totalAmount, depositPct)))
       );
     if (agendaFilter === "producao")
       list = list.filter(
@@ -857,13 +988,24 @@ export function BakerWorkspace({
         `${b.deliveryDate} ${b.deliveryTime}`
       )
     );
-  }, [orders, selectedAgendaDate, agendaFilter, tISO]);
+  }, [orders, selectedAgendaDate, agendaFilter, tISO, depositPct]);
 
   const ordersFiltered = useMemo(() => {
     const q = ordersSearch.trim().toLowerCase();
     return orders.filter((o) => {
-      if (ordersStatusFilter !== "all" && o.status !== ordersStatusFilter)
+      if (ordersStatusFilter === "saldo") {
+        if (
+          o.status === "cancelado" ||
+          o.status === "orcamento" ||
+          getOrderBalance(o) <= 0
+        ) {
+          return false;
+        }
+      } else if (ordersStatusFilter === "all") {
+        if (o.status === "cancelado") return false;
+      } else if (o.status !== ordersStatusFilter) {
         return false;
+      }
       if (!q) return true;
       const c = getCustomer(o.customerId);
       const itemsStr = o.items
@@ -889,6 +1031,16 @@ export function BakerWorkspace({
         .includes(q);
     });
   }, [customers, customerSearch]);
+
+  const currentMonthNum = tISO.slice(5, 7);
+  const monthBirthdays = useMemo(() => {
+    return customers
+      .filter((c) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(c.birthday || "")) return false;
+        return c.birthday.slice(5, 7) === currentMonthNum;
+      })
+      .sort((a, b) => a.birthday.slice(8, 10).localeCompare(b.birthday.slice(8, 10)));
+  }, [customers, currentMonthNum]);
 
   const selectedCustomer =
     customers.find((c) => c.id === selectedCustomerId) ||
@@ -1079,7 +1231,9 @@ export function BakerWorkspace({
                 </span>
               </div>
               <p className="text-xs text-[var(--ink-soft)] mt-1">
-                Revisar pedido e enviar Pix de 50%.
+                {depositPct > 0
+                  ? `Revisar pedido e enviar Pix de ${depositPct}%.`
+                  : "Revisar pedido e confirmar no WhatsApp."}
               </p>
             </Link>
           )}
@@ -1242,13 +1396,15 @@ export function BakerWorkspace({
               <MessageCircle className="w-3.5 h-3.5 text-[#1F5B40]" />
               <span>Suporte</span>
             </a>
-            <Link
-              href="/mobile"
-              className="inline-flex items-center gap-1.5 hover:text-[var(--ink)] transition-colors"
-            >
-              <Smartphone className="w-3.5 h-3.5 text-[var(--brand)]" />
-              <span>Modo mobile</span>
-            </Link>
+            {isDemoMode && (
+              <Link
+                href="/mobile"
+                className="inline-flex items-center gap-1.5 hover:text-[var(--ink)] transition-colors"
+              >
+                <Smartphone className="w-3.5 h-3.5 text-[var(--brand)]" />
+                <span>Modo mobile</span>
+              </Link>
+            )}
           </div>
         </div>
       </aside>
@@ -1301,7 +1457,9 @@ export function BakerWorkspace({
             <div>
               <strong className="text-[var(--ink)]">Falta só configurar seu atendimento:</strong>{" "}
               <span className="text-[var(--ink-soft)]">
-                preencha abaixo para receber pedidos e cobrar o sinal de 50% no Pix.
+                {depositPct > 0
+                  ? `preencha abaixo para receber pedidos e cobrar o sinal de ${depositPct}% no Pix.`
+                  : "preencha abaixo para começar a receber pedidos pelo cardápio."}
               </span>
             </div>
             {quickSetupFields}
@@ -1426,7 +1584,9 @@ export function BakerWorkspace({
                   <span>
                     {testedWhatsAppStep
                       ? "Cobrança Pix testada"
-                      : "Testar cobrança Pix 50%"}
+                      : depositPct > 0
+                      ? `Testar cobrança Pix ${depositPct}%`
+                      : "Testar mensagem WhatsApp"}
                   </span>
                 </button>
 
@@ -1437,13 +1597,14 @@ export function BakerWorkspace({
                     if (typeof navigator !== "undefined" && navigator.vibrate) {
                       navigator.vibrate(15);
                     }
-                    const halfAmount = getHalfDeposit(
-                      simulatedOrder.totalAmount
+                    const depAmount = getDepositAmount(
+                      simulatedOrder.totalAmount,
+                      depositPct
                     );
                     patchAnyOrder(
                       simulatedOrder,
                       {
-                        depositPaid: halfAmount,
+                        ...(depAmount > 0 ? { depositPaid: depAmount } : {}),
                         ...(simulatedOrder.status === "orcamento"
                           ? { status: "confirmado" }
                           : {}),
@@ -1548,36 +1709,6 @@ export function BakerWorkspace({
           </div>
 
           <div className="flex items-center gap-2.5">
-            {activeTab === "agenda" && orders.length > 0 && (
-              <div
-                role="group"
-                aria-label="Modo de visualização mobile"
-                className="md:hidden inline-grid grid-cols-2 p-0.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-warm)]"
-              >
-                <button
-                  type="button"
-                  onClick={() => setMobileKitchenMode("timeline")}
-                  className={`px-2.5 min-h-[36px] rounded-[9px] text-[11px] font-bold cursor-pointer transition-colors ${
-                    mobileKitchenMode === "timeline"
-                      ? "bg-white text-[var(--ink)] shadow-xs"
-                      : "text-[var(--ink-muted)]"
-                  }`}
-                >
-                  Lista do dia
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileKitchenMode("kanban")}
-                  className={`px-2.5 min-h-[36px] rounded-[9px] text-[11px] font-bold cursor-pointer transition-colors ${
-                    mobileKitchenMode === "kanban"
-                      ? "bg-white text-[var(--ink)] shadow-xs"
-                      : "text-[var(--ink-muted)]"
-                  }`}
-                >
-                  Quadro
-                </button>
-              </div>
-            )}
             {activeTab === "customers" ? (
               <Link
                 href={newCustomerHref}
@@ -1672,7 +1803,9 @@ export function BakerWorkspace({
                     >
                       <p className="text-[var(--ink-soft)]">
                         <strong className="text-[var(--ink)]">Passo 1:</strong>{" "}
-                        preencha abaixo para receber pedidos e cobrar o sinal de 50% no Pix.
+                        {depositPct > 0
+                          ? `preencha abaixo para receber pedidos e cobrar o sinal de ${depositPct}% no Pix.`
+                          : "preencha abaixo para começar a receber pedidos pelo cardápio."}
                       </p>
                       {quickSetupFields}
                     </form>
@@ -1690,13 +1823,15 @@ export function BakerWorkspace({
                   className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs cursor-pointer text-left"
                 >
                   <span className="tabular-nums truncate">
-                    <strong className="text-[var(--ink)]">Caixa:</strong>{" "}
+                    <strong className="text-[var(--ink)]">
+                      {cashPeriod === "month" ? "Caixa mês:" : "Caixa 7d:"}
+                    </strong>{" "}
                     <span className="font-semibold text-[var(--success)]">
-                      {formatBRL(weekPaid)} pago
+                      {formatBRL(cashPaid)} pago
                     </span>{" "}
                     <span className="text-[var(--ink-muted)]">·</span>{" "}
                     <span className="font-semibold text-[var(--warning)]">
-                      {formatBRL(weekPending)} a receber
+                      {formatBRL(cashPending)} a receber
                     </span>
                   </span>
                   <ChevronDown
@@ -1706,23 +1841,51 @@ export function BakerWorkspace({
                   />
                 </button>
                 {mobileCashExpanded && (
-                  <div className="px-3.5 pb-3 pt-1 border-t border-[var(--border-warm)] space-y-2 text-xs">
+                  <div className="px-3.5 pb-3 pt-2 border-t border-[var(--border-warm)] space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="inline-grid grid-cols-2 p-0.5 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-warm)]">
+                        <button
+                          type="button"
+                          onClick={() => setCashPeriod("week")}
+                          className={`px-2.5 min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer ${
+                            cashPeriod === "week"
+                              ? "bg-white text-[var(--ink)] shadow-xs"
+                              : "text-[var(--ink-muted)]"
+                          }`}
+                        >
+                          7 dias
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCashPeriod("month")}
+                          className={`px-2.5 min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer ${
+                            cashPeriod === "month"
+                              ? "bg-white text-[var(--ink)] shadow-xs"
+                              : "text-[var(--ink-muted)]"
+                          }`}
+                        >
+                          Mês
+                        </button>
+                      </div>
+                      <span className="font-bold tabular-nums text-[var(--success)]">
+                        {cashPaidPct}% recebido
+                      </span>
+                    </div>
                     <div className="flex items-center justify-between">
                       <span className="text-[var(--ink-muted)]">
-                        Confirmado (7 dias):{" "}
+                        {cashPeriod === "month"
+                          ? "Confirmado no mês:"
+                          : "Confirmado (7 dias):"}{" "}
                         <strong className="text-[var(--ink)] tabular-nums">
-                          {formatBRL(weekTotal)}
+                          {formatBRL(cashTotal)}
                         </strong>
-                      </span>
-                      <span className="font-bold tabular-nums text-[var(--success)]">
-                        {paidPct}% recebido
                       </span>
                     </div>
                     <div className="w-full h-1.5 rounded-full overflow-hidden bg-[var(--surface-subtle)]">
                       <div
                         className="bar-grow-x h-full rounded-full"
                         style={{
-                          width: `${paidPct}%`,
+                          width: `${cashPaidPct}%`,
                           backgroundColor: "var(--success)",
                         }}
                       />
@@ -1734,59 +1897,102 @@ export function BakerWorkspace({
 
               {/* Tablet (lg .. < xl): Resumo completo */}
               <section className="hidden lg:grid xl:hidden grid-cols-2 gap-3">
-                {nextUpcomingOrder && (
-                  <Link
-                    href={buildPainelHref({
-                      tab: "agenda",
-                      order: nextUpcomingOrder.id,
-                    })}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setActiveOrderId(nextUpcomingOrder.id);
-                    }}
-                    className="surface-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-[var(--border-input)] transition-colors"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-bold text-[var(--brand)]">
-                        Próxima saída · {nextUpcomingOrder.code}
+                {nextUpcomingOrder &&
+                  (lockedOrderSet.has(nextUpcomingOrder.id) ? (
+                    <button
+                      type="button"
+                      onClick={() => setUpgradeModalOpen(true)}
+                      className="text-left surface-card rounded-2xl p-4 flex items-center justify-between gap-3 border border-[var(--brand)]/35 bg-[var(--brand-soft)]/25 cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-bold text-[var(--brand)] inline-flex items-center gap-1">
+                          <Lock className="w-3 h-3" />
+                          <span>Próxima saída · {nextUpcomingOrder.code}</span>
+                        </div>
+                        <div className="font-display text-lg font-bold tabular-nums mt-0.5">
+                          {relativeDayLabel(nextUpcomingOrder.deliveryDate, tISO)}{" "}
+                          às {nextUpcomingOrder.deliveryTime}
+                        </div>
+                        <div className="text-xs text-[var(--ink-soft)] truncate">
+                          Ative 7 dias grátis para desbloquear este pedido
+                        </div>
                       </div>
-                      <div className="font-display text-lg font-bold tabular-nums mt-0.5">
-                        {relativeDayLabel(nextUpcomingOrder.deliveryDate, tISO)}{" "}
-                        às {nextUpcomingOrder.deliveryTime}
+                      <ChevronRight className="w-4 h-4 text-[var(--brand)] shrink-0" />
+                    </button>
+                  ) : (
+                    <Link
+                      href={buildPainelHref({
+                        tab: "agenda",
+                        order: nextUpcomingOrder.id,
+                      })}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setActiveOrderId(nextUpcomingOrder.id);
+                      }}
+                      className="surface-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-[var(--border-input)] transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-bold text-[var(--brand)]">
+                          Próxima saída · {nextUpcomingOrder.code}
+                        </div>
+                        <div className="font-display text-lg font-bold tabular-nums mt-0.5">
+                          {relativeDayLabel(nextUpcomingOrder.deliveryDate, tISO)}{" "}
+                          às {nextUpcomingOrder.deliveryTime}
+                        </div>
+                        <div className="text-xs text-[var(--ink-soft)] truncate">
+                          {getCustomer(nextUpcomingOrder.customerId).name} ·{" "}
+                          {nextUpcomingOrder.items[0]?.itemName}
+                        </div>
                       </div>
-                      <div className="text-xs text-[var(--ink-soft)] truncate">
-                        {getCustomer(nextUpcomingOrder.customerId).name} ·{" "}
-                        {nextUpcomingOrder.items[0]?.itemName}
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
-                  </Link>
-                )}
+                      <ChevronRight className="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
+                    </Link>
+                  ))}
 
                 <div className="surface-card rounded-2xl p-4 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[var(--ink-soft)]">
-                      Caixa da semana
-                    </span>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="inline-grid grid-cols-2 p-0.5 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-warm)]">
+                      <button
+                        type="button"
+                        onClick={() => setCashPeriod("week")}
+                        className={`px-2 min-h-[26px] rounded-md text-[11px] font-bold cursor-pointer ${
+                          cashPeriod === "week"
+                            ? "bg-white text-[var(--ink)] shadow-xs"
+                            : "text-[var(--ink-muted)]"
+                        }`}
+                      >
+                        7 dias
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCashPeriod("month")}
+                        className={`px-2 min-h-[26px] rounded-md text-[11px] font-bold cursor-pointer ${
+                          cashPeriod === "month"
+                            ? "bg-white text-[var(--ink)] shadow-xs"
+                            : "text-[var(--ink-muted)]"
+                        }`}
+                      >
+                        Mês
+                      </button>
+                    </div>
                     <span className="font-bold tabular-nums text-[var(--success)]">
-                      {paidPct}% recebido
+                      {cashPaidPct}% recebido
                     </span>
                   </div>
                   <div className="w-full h-1.5 rounded-full overflow-hidden bg-[var(--surface-subtle)]">
                     <div
                       className="bar-grow-x h-full rounded-full"
                       style={{
-                        width: `${paidPct}%`,
+                        width: `${cashPaidPct}%`,
                         backgroundColor: "var(--success)",
                       }}
                     />
                   </div>
                   <div className="flex items-center justify-between text-xs tabular-nums">
                     <span className="text-[var(--success)] font-semibold whitespace-nowrap">
-                      Pago {formatBRL(weekPaid)}
+                      Pago {formatBRL(cashPaid)}
                     </span>
                     <span className="text-[var(--warning)] font-semibold whitespace-nowrap">
-                      Falta {formatBRL(weekPending)}
+                      Falta {formatBRL(cashPending)}
                     </span>
                   </div>
                 </div>
@@ -1931,6 +2137,13 @@ export function BakerWorkspace({
                           { id: "all", label: "Todos" },
                           { id: "today", label: "Hoje" },
                           { id: "pending", label: "Aguardando sinal" },
+                          {
+                            id: "saldo",
+                            label:
+                              unpaidBalanceCount > 0
+                                ? `Saldo em aberto (${unpaidBalanceCount})`
+                                : "Saldo em aberto",
+                          },
                           { id: "producao", label: "Produção" },
                           { id: "entrega", label: "Entrega" },
                           { id: "retirada", label: "Retirada" },
@@ -1992,66 +2205,7 @@ export function BakerWorkspace({
                   </div>
                 ) : (
                   <>
-                    {/* MOBILE (< 768px): Timeline Vertical "Hoje na Cozinha" ou Quadro Kanban opcional */}
-                    {mobileKitchenMode === "kanban" ? (
-                      <div className="md:hidden scroll-fade-x">
-                        <div className="flex gap-3 overflow-x-auto pb-2 pr-6 items-start">
-                          {STATUSES.map((col) => {
-                            const colOrders = agendaFilteredOrders.filter(
-                              (o) => o.status === col.id
-                            );
-                            return (
-                              <div
-                                key={col.id}
-                                className="w-[252px] shrink-0 rounded-2xl p-3 space-y-2.5 bg-[var(--surface-subtle)] border border-[var(--border-warm)]"
-                              >
-                                <div className="flex items-center justify-between pb-2 border-b border-[var(--border-warm)]">
-                                  <span className="text-[11px] uppercase tracking-[0.12em] font-bold text-[var(--ink)]">
-                                    {col.label}
-                                  </span>
-                                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-[var(--surface)] border border-[var(--border-warm)] text-[var(--ink-muted)]">
-                                    {colOrders.length}
-                                  </span>
-                                </div>
-                                {colOrders.length === 0 ? (
-                                  <p className="text-xs text-[var(--ink-muted)] py-4 text-center">
-                                    Sem comandas
-                                  </p>
-                                ) : (
-                                  <div className="space-y-2">
-                                    {colOrders.map((order) => {
-                                      const cust = getCustomer(order.customerId);
-                                      return (
-                                        <button
-                                          key={order.id}
-                                          type="button"
-                                          onClick={() => setActiveOrderId(order.id)}
-                                          className="w-full text-left surface-card rounded-xl p-3 space-y-1 cursor-pointer"
-                                        >
-                                          <div className="flex items-center justify-between gap-2 text-[11px] font-bold tabular-nums text-[var(--ink-muted)]">
-                                            <span>{order.code}</span>
-                                            <span>
-                                              {relativeDayLabel(order.deliveryDate, tISO)}{" "}
-                                              · {order.deliveryTime}
-                                            </span>
-                                          </div>
-                                          <p className="text-sm font-bold text-[var(--ink)] truncate">
-                                            {cust.name}
-                                          </p>
-                                          <p className="text-xs text-[var(--ink-soft)] line-clamp-1">
-                                            {formatOrderBagSummary(order.items)}
-                                          </p>
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ) : (
+                    {/* MOBILE (< 768px): Timeline Vertical "Hoje na Cozinha" */}
                     <div className="md:hidden space-y-5">
                       {(
                         [
@@ -2170,11 +2324,15 @@ export function BakerWorkspace({
                                 const allergy = detectAllergyAlert(
                                   `${order.notes} ${cust.notes} ${itemNotes}`
                                 );
-                                const half = getHalfDeposit(order.totalAmount);
+                                const depTarget = getDepositAmount(
+                                  order.totalAmount,
+                                  depositPct
+                                );
                                 const bal = getOrderBalance(order);
                                 const isFullyPaid = bal <= 0;
                                 const isPaid =
-                                  toCents(order.depositPaid) >= toCents(half);
+                                  depositPct > 0 &&
+                                  toCents(order.depositPaid) >= toCents(depTarget);
                                 const justStamped = Boolean(
                                   stampedOrderIds[order.id]
                                 );
@@ -2245,9 +2403,9 @@ export function BakerWorkspace({
                                           <span className="font-display text-base font-bold tabular-nums whitespace-nowrap text-[var(--ink)] block">
                                             {formatBRL(order.totalAmount)}
                                           </span>
-                                          {!isPaid && (
+                                          {!isPaid && depTarget > 0 && (
                                             <span className="text-[11px] font-semibold tabular-nums text-[var(--ink-muted)] whitespace-nowrap">
-                                              Sinal {formatBRL(half)}
+                                              Sinal {formatBRL(depTarget)}
                                             </span>
                                           )}
                                         </div>
@@ -2295,9 +2453,17 @@ export function BakerWorkspace({
                                             className="btn-brand w-full min-h-[48px] rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
                                           >
                                             <MessageCircle className="w-4 h-4" />
-                                            <span>Cobrar sinal 50% no WhatsApp</span>
+                                            <span>
+                                              {depositPct > 0
+                                                ? `Cobrar ${
+                                                    depositPct >= 100
+                                                      ? "Pix"
+                                                      : `sinal ${depositPct}%`
+                                                  } no WhatsApp`
+                                                : "Confirmar no WhatsApp"}
+                                            </span>
                                           </button>
-                                          {!isPaid && (
+                                          {!isPaid && depTarget > 0 && (
                                             <button
                                               type="button"
                                               onClick={() => {
@@ -2313,7 +2479,7 @@ export function BakerWorkspace({
                                                 patchAnyOrder(
                                                   order,
                                                   {
-                                                    depositPaid: half,
+                                                    depositPaid: depTarget,
                                                     status: "confirmado",
                                                   },
                                                   true
@@ -2323,7 +2489,7 @@ export function BakerWorkspace({
                                             >
                                               <Check className="w-3.5 h-3.5 text-[#1F5B40]" />
                                               <span>
-                                                Confirmar sinal ({formatBRL(half)})
+                                                Confirmar sinal ({formatBRL(depTarget)})
                                               </span>
                                             </button>
                                           )}
@@ -2389,7 +2555,6 @@ export function BakerWorkspace({
                           </div>
                         ))}
                     </div>
-                    )}
 
                     {/* DESKTOP (>= 768px): Timeline editorial completa */}
                     <div className="hidden md:block surface-card rounded-2xl divide-y divide-[var(--border-warm)]">
@@ -2447,10 +2612,11 @@ export function BakerWorkspace({
                       const allergy = detectAllergyAlert(
                         `${order.notes} ${cust.notes} ${itemNotes}`
                       );
-                      const half = getHalfDeposit(order.totalAmount);
+                      const depTarget = getDepositAmount(order.totalAmount, depositPct);
                       const isFullyPaid = bal <= 0;
                       const isPaid =
-                        toCents(order.depositPaid) >= toCents(half);
+                        depositPct > 0 &&
+                        toCents(order.depositPaid) >= toCents(depTarget);
                       const isSimulatedTarget = Boolean(
                         celebrationCode && order.code === celebrationCode
                       );
@@ -2573,7 +2739,13 @@ export function BakerWorkspace({
                                 className="btn-brand px-3.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                               >
                                 <MessageCircle className="w-3.5 h-3.5" />
-                                <span>Cobrar 50%</span>
+                                <span>
+                                  {depositPct > 0
+                                    ? depositPct >= 100
+                                      ? "Cobrar Pix"
+                                      : `Cobrar ${depositPct}%`
+                                    : "Confirmar"}
+                                </span>
                               </button>
                             ) : order.status === "confirmado" ? (
                               <button
@@ -2638,59 +2810,89 @@ export function BakerWorkspace({
             {/* Right Asymmetric Editorial Column (4 cols) */}
             <aside className="xl:col-span-4 space-y-5">
               {/* Spotlight Next Delivery (Porcelana limpa com filete Azul Louça) */}
-              {nextUpcomingOrder && (
-                <section className="surface-workbench rounded-3xl overflow-hidden p-5 sm:p-6 space-y-4">
-                  <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-                    <span className="font-bold text-[var(--brand)]">
-                      Próxima entrega
-                    </span>
-                    <span className="font-semibold tabular-nums">
-                      {nextUpcomingOrder.code}
-                    </span>
-                  </div>
-
-                  <div>
-                    <div className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink)] tabular-nums">
+              {nextUpcomingOrder &&
+                (lockedOrderSet.has(nextUpcomingOrder.id) ? (
+                  <section className="surface-workbench rounded-3xl overflow-hidden p-5 sm:p-6 space-y-4 border border-[var(--brand)]/35 bg-[var(--brand-soft)]/20">
+                    <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
+                      <span className="font-bold text-[var(--brand)] inline-flex items-center gap-1.5">
+                        <Lock className="w-3.5 h-3.5" />
+                        <span>Próxima entrega</span>
+                      </span>
+                      <span className="font-semibold tabular-nums">
+                        {nextUpcomingOrder.code}
+                      </span>
+                    </div>
+                    <div className="font-display text-2xl font-bold text-[var(--ink)] tabular-nums">
                       {relativeDayLabel(nextUpcomingOrder.deliveryDate, tISO)}{" "}
                       às {nextUpcomingOrder.deliveryTime}
                     </div>
-                    <p className="text-sm font-semibold text-[var(--ink-soft)] mt-1">
-                      {getCustomer(nextUpcomingOrder.customerId).name}
+                    <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
+                      Você atingiu {billing.monthlyOrderLimit} pedidos grátis em{" "}
+                      {billing.monthLabel}. Ative 7 dias grátis para ver
+                      cliente, itens e cobrar o sinal.
                     </p>
-                  </div>
-
-                  <TicketNotchDivider notchBg="var(--bg-page)" className="-mx-5 sm:-mx-6" />
-
-                  <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-3.5 space-y-1 text-xs text-[var(--ink-soft)]">
-                    <p className="font-bold text-[var(--ink)]">
-                      {formatOrderBagSummary(nextUpcomingOrder.items)}
-                    </p>
-                    {nextUpcomingOrder.items[0]?.customization?.recheio && (
-                      <p>
-                        {nextUpcomingOrder.items[0].customization.massa} ·{" "}
-                        {nextUpcomingOrder.items[0].customization.recheio}
-                      </p>
-                    )}
-                    <p className="flex items-center gap-1 pt-1 text-[var(--ink-muted)]">
-                      <MapPin className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">
-                        {nextUpcomingOrder.address || "Retirada no local"}
+                    <button
+                      type="button"
+                      onClick={() => setUpgradeModalOpen(true)}
+                      className="btn-brand flex items-center justify-center gap-1.5 w-full min-h-[42px] rounded-xl text-xs font-bold cursor-pointer"
+                    >
+                      <Crown className="w-3.5 h-3.5" />
+                      <span>Desbloquear pedido · 7 dias grátis</span>
+                    </button>
+                  </section>
+                ) : (
+                  <section className="surface-workbench rounded-3xl overflow-hidden p-5 sm:p-6 space-y-4">
+                    <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
+                      <span className="font-bold text-[var(--brand)]">
+                        Próxima entrega
                       </span>
-                    </p>
-                  </div>
+                      <span className="font-semibold tabular-nums">
+                        {nextUpcomingOrder.code}
+                      </span>
+                    </div>
 
-                  <Link
-                    href={buildPainelHref({
-                      tab: "agenda",
-                      order: nextUpcomingOrder.id,
-                    })}
-                    onClick={() => setActiveOrderId(nextUpcomingOrder.id)}
-                    className="btn-tonal flex items-center justify-center w-full min-h-[42px] rounded-xl text-xs font-bold cursor-pointer"
-                  >
-                    Abrir ficha e avisar no WhatsApp
-                  </Link>
-                </section>
-              )}
+                    <div>
+                      <div className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink)] tabular-nums">
+                        {relativeDayLabel(nextUpcomingOrder.deliveryDate, tISO)}{" "}
+                        às {nextUpcomingOrder.deliveryTime}
+                      </div>
+                      <p className="text-sm font-semibold text-[var(--ink-soft)] mt-1">
+                        {getCustomer(nextUpcomingOrder.customerId).name}
+                      </p>
+                    </div>
+
+                    <TicketNotchDivider notchBg="var(--bg-page)" className="-mx-5 sm:-mx-6" />
+
+                    <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-3.5 space-y-1 text-xs text-[var(--ink-soft)]">
+                      <p className="font-bold text-[var(--ink)]">
+                        {formatOrderBagSummary(nextUpcomingOrder.items)}
+                      </p>
+                      {nextUpcomingOrder.items[0]?.customization?.recheio && (
+                        <p>
+                          {nextUpcomingOrder.items[0].customization.massa} ·{" "}
+                          {nextUpcomingOrder.items[0].customization.recheio}
+                        </p>
+                      )}
+                      <p className="flex items-center gap-1 pt-1 text-[var(--ink-muted)]">
+                        <MapPin className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">
+                          {nextUpcomingOrder.address || "Retirada no local"}
+                        </span>
+                      </p>
+                    </div>
+
+                    <Link
+                      href={buildPainelHref({
+                        tab: "agenda",
+                        order: nextUpcomingOrder.id,
+                      })}
+                      onClick={() => setActiveOrderId(nextUpcomingOrder.id)}
+                      className="btn-tonal flex items-center justify-center w-full min-h-[42px] rounded-xl text-xs font-bold cursor-pointer"
+                    >
+                      Abrir ficha e avisar no WhatsApp
+                    </Link>
+                  </section>
+                ))}
 
               {/* Financial Ledger */}
               <section
@@ -2698,32 +2900,62 @@ export function BakerWorkspace({
                   orders.length === 0 ? "hidden lg:block" : ""
                 }`}
               >
-                <div className="flex items-baseline justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <h2 className="font-display text-lg font-bold">
-                    Caixa da semana
+                    {cashPeriod === "month" ? "Caixa do mês" : "Caixa da semana"}
                   </h2>
-                  <span className="text-xs font-bold tabular-nums text-[var(--success)]">
-                    {paidPct}% recebido
-                  </span>
+                  <div className="inline-grid grid-cols-2 p-0.5 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-warm)]">
+                    <button
+                      type="button"
+                      onClick={() => setCashPeriod("week")}
+                      className={`px-2.5 min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer ${
+                        cashPeriod === "week"
+                          ? "bg-white text-[var(--ink)] shadow-xs"
+                          : "text-[var(--ink-muted)]"
+                      }`}
+                    >
+                      7 dias
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCashPeriod("month")}
+                      className={`px-2.5 min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer ${
+                        cashPeriod === "month"
+                          ? "bg-white text-[var(--ink)] shadow-xs"
+                          : "text-[var(--ink-muted)]"
+                      }`}
+                    >
+                      Mês
+                    </button>
+                  </div>
                 </div>
 
-                <div className="w-full h-2 rounded-full overflow-hidden bg-[var(--surface-subtle)]">
-                  <div
-                    className="bar-grow-x h-full rounded-full"
-                    style={{
-                      width: `${paidPct}%`,
-                      backgroundColor: "var(--success)",
-                    }}
-                  />
+                <div className="space-y-1.5">
+                  <div className="flex justify-end">
+                    <span className="text-xs font-bold tabular-nums text-[var(--success)]">
+                      {cashPaidPct}% recebido
+                    </span>
+                  </div>
+                  <div className="w-full h-2 rounded-full overflow-hidden bg-[var(--surface-subtle)]">
+                    <div
+                      className="bar-grow-x h-full rounded-full"
+                      style={{
+                        width: `${cashPaidPct}%`,
+                        backgroundColor: "var(--success)",
+                      }}
+                    />
+                  </div>
                 </div>
 
                 <dl className="divide-y divide-[var(--border-warm)] text-sm">
                   <div className="py-2.5 flex items-center justify-between">
                     <dt className="text-xs text-[var(--ink-muted)]">
-                      Confirmado (7 dias)
+                      {cashPeriod === "month"
+                        ? "Confirmado no mês"
+                        : "Confirmado (7 dias)"}
                     </dt>
                     <dd className="font-display text-lg font-bold tabular-nums">
-                      {formatBRL(weekTotal)}
+                      {formatBRL(cashTotal)}
                     </dd>
                   </div>
                   <div className="py-2.5 flex items-center justify-between">
@@ -2731,7 +2963,7 @@ export function BakerWorkspace({
                       Sinais recebidos
                     </dt>
                     <dd className="font-bold tabular-nums text-xs sm:text-sm text-[var(--success)]">
-                      {formatBRL(weekPaid)}
+                      {formatBRL(cashPaid)}
                     </dd>
                   </div>
                   <div className="py-2.5 flex items-center justify-between">
@@ -2739,7 +2971,7 @@ export function BakerWorkspace({
                       Saldo na entrega/retirada
                     </dt>
                     <dd className="font-bold tabular-nums text-xs sm:text-sm text-[var(--warning)]">
-                      {formatBRL(weekPending)}
+                      {formatBRL(cashPending)}
                     </dd>
                   </div>
                   <div className="pt-2.5 flex items-center justify-between">
@@ -2877,7 +3109,7 @@ export function BakerWorkspace({
                       ordersStatusFilter === "all" ? "btn-ink" : "btn-ghost"
                     }`}
                   >
-                    Todos ({orders.length})
+                    Todos ({orders.filter((o) => o.status !== "cancelado").length})
                   </Link>
                   {STATUSES.map((s) => {
                     const cnt = orders.filter((o) => o.status === s.id).length;
@@ -2900,6 +3132,38 @@ export function BakerWorkspace({
                       </Link>
                     );
                   })}
+                  <Link
+                    href={buildPainelHref({
+                      tab: "orders",
+                      view: ordersView,
+                      status: "saldo",
+                      q: ordersSearch,
+                    })}
+                    onClick={() => setOrdersStatusFilter("saldo")}
+                    className={`px-3.5 min-h-[38px] rounded-full text-xs font-bold whitespace-nowrap cursor-pointer tabular-nums inline-flex items-center ${
+                      ordersStatusFilter === "saldo" ? "btn-ink" : "btn-ghost"
+                    }`}
+                  >
+                    Saldo em aberto ({unpaidBalanceCount})
+                  </Link>
+                  {(canceledCount > 0 || ordersStatusFilter === "cancelado") && (
+                    <Link
+                      href={buildPainelHref({
+                        tab: "orders",
+                        view: ordersView,
+                        status: "cancelado",
+                        q: ordersSearch,
+                      })}
+                      onClick={() => setOrdersStatusFilter("cancelado")}
+                      className={`px-3.5 min-h-[38px] rounded-full text-xs font-bold whitespace-nowrap cursor-pointer tabular-nums inline-flex items-center ${
+                        ordersStatusFilter === "cancelado"
+                          ? "btn-ink"
+                          : "btn-ghost"
+                      }`}
+                    >
+                      Cancelados ({canceledCount})
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
@@ -2907,7 +3171,9 @@ export function BakerWorkspace({
             {ordersView === "kanban" ? (
               <div className="w-full min-w-0 overflow-x-auto pb-4 kanban-scroll">
                 <div className="flex gap-3.5 pr-8 w-max items-start">
-                  {(ordersStatusFilter === "all"
+                  {(ordersStatusFilter === "cancelado"
+                    ? [CANCELED_STATUS_META]
+                    : ordersStatusFilter === "all" || ordersStatusFilter === "saldo"
                     ? STATUSES
                     : STATUSES.filter((s) => s.id === ordersStatusFilter)
                   ).map((col) => {
@@ -3134,7 +3400,9 @@ export function BakerWorkspace({
                 }
                 description={
                   orders.length === 0
-                    ? "Quando uma cliente montar o pedido no seu cardápio, ele aparece aqui pronto para cobrar o sinal de 50%. Você também pode lançar um pedido manual."
+                    ? depositPct > 0
+                      ? `Quando uma cliente montar o pedido no seu cardápio, ele aparece aqui pronto para cobrar o sinal de ${depositPct}%. Você também pode lançar um pedido manual.`
+                      : "Quando uma cliente montar o pedido no seu cardápio, ele aparece aqui pronto para você confirmar. Você também pode lançar um pedido manual."
                     : "Limpe a busca ou troque o filtro acima para ver todos os pedidos."
                 }
                 actions={
@@ -3405,6 +3673,43 @@ export function BakerWorkspace({
 
         {/* ======================== TAB 3: CLIENTES ======================== */}
         {activeTab === "customers" && (
+          <div className="space-y-4">
+            {monthBirthdays.length > 0 && (
+              <div className="rounded-2xl bg-[var(--tint-butter)] border border-[var(--border-warm)] px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Cake className="w-4 h-4 text-[var(--brand)] shrink-0" />
+                  <span className="font-bold text-[var(--ink)]">
+                    Aniversariantes do mês:
+                  </span>
+                  <span className="text-[var(--ink-soft)] truncate">
+                    {monthBirthdays
+                      .slice(0, 4)
+                      .map(
+                        (b) =>
+                          `${b.name.split(" ")[0]} (${b.birthday.slice(8, 10)}/${b.birthday.slice(5, 7)})`
+                      )
+                      .join(" · ")}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {monthBirthdays.slice(0, 3).map((b) => (
+                    <a
+                      key={b.id}
+                      href={`https://wa.me/${cleanPhone(b.phone)}?text=${encodeURIComponent(
+                        `Oi ${b.name.split(" ")[0]}! Passando para desejar um feliz aniversário cheio de doçuras da ${tenant.name}! 🎂✨`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-2.5 min-h-[32px] rounded-lg bg-white border border-[var(--border-warm)] text-[11px] font-bold text-[#1F5B40] inline-flex items-center gap-1 hover:bg-[#E6F3EC]"
+                    >
+                      <MessageCircle className="w-3 h-3" />
+                      <span>Parabenizar {b.name.split(" ")[0]}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <section
               className={`lg:col-span-5 surface-card rounded-2xl p-4 space-y-3 ${
@@ -3414,26 +3719,31 @@ export function BakerWorkspace({
               <form
                 method="GET"
                 action="/painel"
+                onSubmit={(e) => e.preventDefault()}
                 className="flex items-center gap-2"
               >
                 <input type="hidden" name="tab" value="customers" />
                 <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     name="q"
                     value={customerSearch}
                     onChange={(e) => setCustomerSearch(e.target.value)}
                     placeholder="Buscar por nome ou WhatsApp..."
-                    className="input-field w-full pl-9 pr-3 min-h-[44px] rounded-xl text-xs sm:text-sm"
+                    className="input-field w-full pl-9 pr-9 min-h-[44px] rounded-xl text-xs sm:text-sm"
                   />
+                  {customerSearch.trim() !== "" && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomerSearch("")}
+                      aria-label="Limpar busca"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
-                <button
-                  type="submit"
-                  className="btn-ghost px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
-                >
-                  Buscar
-                </button>
               </form>
 
               <div className="divide-y divide-[var(--border-warm)]">
@@ -3459,11 +3769,13 @@ export function BakerWorkspace({
                 ) : (
                   customersFiltered.map((c) => {
                   const custOrders = orders.filter(
-                    (o) => o.customerId === c.id
+                    (o) => o.customerId === c.id && o.status !== "cancelado"
                   );
-                  const ltv = custOrders.reduce(
-                    (s, o) => s + o.totalAmount,
-                    0
+                  const confirmedCustOrders = custOrders.filter(
+                    (o) => o.status !== "orcamento"
+                  );
+                  const ltv = fromCents(
+                    confirmedCustOrders.reduce((s, o) => s + toCents(o.totalAmount), 0)
                   );
                   const isSel = selectedCustomer?.id === c.id;
                   return (
@@ -3551,8 +3863,15 @@ export function BakerWorkspace({
                     .sort((a, b) =>
                       b.deliveryDate.localeCompare(a.deliveryDate)
                     );
-                  const ltv = custOrders.reduce((s, o) => s + o.totalAmount, 0);
-                  const avg = custOrders.length ? ltv / custOrders.length : 0;
+                  const confirmedCustOrders = custOrders.filter(
+                    (o) => o.status !== "orcamento" && o.status !== "cancelado"
+                  );
+                  const ltv = fromCents(
+                    confirmedCustOrders.reduce((s, o) => s + toCents(o.totalAmount), 0)
+                  );
+                  const avg = confirmedCustOrders.length
+                    ? ltv / confirmedCustOrders.length
+                    : 0;
                   const allergyAlert = Boolean(
                     detectAllergyAlert(`${c.notes} ${c.tags.join(" ")}`)
                   );
@@ -3591,7 +3910,17 @@ export function BakerWorkspace({
                               )}
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {!isDemoMode && (
+                              <button
+                                type="button"
+                                onClick={() => setEditingCustomer(c)}
+                                className="btn-ghost px-3 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                <span>Editar</span>
+                              </button>
+                            )}
                             <a
                               href={`https://wa.me/${cleanPhone(c.phone)}`}
                               target="_blank"
@@ -3607,7 +3936,10 @@ export function BakerWorkspace({
                                 customer: c.id,
                                 modal: "new-order",
                               })}
-                              onClick={() => setActiveModal("new-order")}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                openNewOrderOrUpgrade(e);
+                              }}
                               className="btn-brand px-4 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center"
                             >
                               + Nova encomenda
@@ -3704,7 +4036,10 @@ export function BakerWorkspace({
                                   customer: c.id,
                                   modal: "new-order",
                                 })}
-                                onClick={() => setActiveModal("new-order")}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  openNewOrderOrUpgrade(e);
+                                }}
                                 className="btn-brand px-4 min-h-[44px] sm:min-h-[40px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
                               >
                                 <Plus className="w-3.5 h-3.5" />
@@ -3719,6 +4054,35 @@ export function BakerWorkspace({
                               className="absolute left-[5px] top-5 bottom-5 w-px bg-[var(--border-warm)]"
                             />
                             {custOrders.map((o) => {
+                              if (lockedOrderSet.has(o.id)) {
+                                return (
+                                  <div key={o.id} className="relative">
+                                    <span
+                                      aria-hidden="true"
+                                      className="absolute -left-6 sm:-left-7 top-5 w-3 h-3 rounded-full ring-4 ring-[var(--bg-page)] bg-[var(--brand)]"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => setUpgradeModalOpen(true)}
+                                      className="w-full text-left surface-card rounded-2xl p-4 sm:p-5 border border-[var(--brand)]/35 bg-[var(--brand-soft)]/25 flex items-center justify-between gap-3 cursor-pointer"
+                                    >
+                                      <div className="min-w-0">
+                                        <div className="flex items-center gap-2 text-xs font-bold text-[var(--ink-muted)] tabular-nums">
+                                          <span>{o.code}</span>
+                                          <span>{formatDateBR(o.deliveryDate)}</span>
+                                        </div>
+                                        <p className="text-xs font-bold text-[var(--ink)] mt-1 inline-flex items-center gap-1.5">
+                                          <Lock className="w-3.5 h-3.5 text-[var(--brand)]" />
+                                          <span>Pedido bloqueado · ative 7 dias grátis para ver</span>
+                                        </p>
+                                      </div>
+                                      <span className="btn-brand px-3 min-h-[36px] rounded-xl text-xs font-bold inline-flex items-center shrink-0">
+                                        Desbloquear
+                                      </span>
+                                    </button>
+                                  </div>
+                                );
+                              }
                               const statusColor = getStatusBarColor(o.status);
                               const orderHref = buildPainelHref({
                                 tab: "customers",
@@ -3780,6 +4144,7 @@ export function BakerWorkspace({
                 })()
               )}
             </section>
+          </div>
           </div>
         )}
 
@@ -3882,7 +4247,9 @@ export function BakerWorkspace({
 
               <div className="space-y-5">
                 {bakerCategories.map((cat) => {
-                  const catProducts = products.filter((p) => p.category === cat);
+                  const catProducts = products
+                    .filter((p) => p.category === cat)
+                    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
                   return (
                     <div key={cat} className="space-y-2">
                       <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border-warm)]">
@@ -3913,7 +4280,7 @@ export function BakerWorkspace({
                         </p>
                       ) : (
                         <div className="divide-y divide-[var(--border-warm)]">
-                          {catProducts.map((p) => {
+                          {catProducts.map((p, pIdx) => {
                             const optionPrices =
                               p.sizes.length > 0
                                 ? p.sizes.map((s) => Math.max(1, p.basePrice + s.delta))
@@ -3922,6 +4289,51 @@ export function BakerWorkspace({
                             const maxOptionPrice = Math.max(...optionPrices);
                             const isToggling = togglingProductId === p.id;
                             const isDuplicating = duplicatingProductId === p.id;
+                            const isReordering = reorderingProductId === p.id;
+
+                            async function moveProduct(dir: -1 | 1) {
+                              if (isDemoMode) {
+                                setNotice("Crie sua conta grátis para reordenar produtos.");
+                                setReserveModalOpen(true);
+                                return;
+                              }
+                              const swapIdx = pIdx + dir;
+                              if (swapIdx < 0 || swapIdx >= catProducts.length) return;
+                              const other = catProducts[swapIdx];
+                              const pOrder =
+                                p.sortOrder !== other.sortOrder ? p.sortOrder : pIdx + 1;
+                              const oOrder =
+                                p.sortOrder !== other.sortOrder
+                                  ? other.sortOrder
+                                  : swapIdx + 1;
+
+                              setReorderingProductId(p.id);
+                              try {
+                                const [r1, r2] = await Promise.all([
+                                  fetch(`/api/products/${p.id}`, {
+                                    method: "PATCH",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ sortOrder: oOrder }),
+                                  }),
+                                  fetch(`/api/products/${other.id}`, {
+                                    method: "PATCH",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ sortOrder: pOrder }),
+                                  }),
+                                ]);
+                                if (r1.ok && r2.ok) {
+                                  setProductOverrides((prev) => ({
+                                    ...prev,
+                                    [p.id]: { ...p, sortOrder: oOrder },
+                                    [other.id]: { ...other, sortOrder: pOrder },
+                                  }));
+                                } else {
+                                  setNotice("Não foi possível reordenar agora.");
+                                }
+                              } finally {
+                                setReorderingProductId(null);
+                              }
+                            }
 
                             async function toggleActive() {
                               if (isDemoMode) {
@@ -4025,7 +4437,25 @@ export function BakerWorkspace({
                                       ? `A partir de ${formatBRL(minOptionPrice)}`
                                       : formatBRL(p.basePrice)}
                                   </span>
-                                  <div className="flex items-center gap-2 shrink-0">
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      disabled={isReordering || pIdx === 0}
+                                      onClick={() => moveProduct(-1)}
+                                      aria-label={`Subir ${p.name}`}
+                                      className="btn-ghost w-9 min-h-[38px] rounded-xl inline-flex items-center justify-center cursor-pointer disabled:opacity-35"
+                                    >
+                                      <ArrowUp className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isReordering || pIdx === catProducts.length - 1}
+                                      onClick={() => moveProduct(1)}
+                                      aria-label={`Descer ${p.name}`}
+                                      className="btn-ghost w-9 min-h-[38px] rounded-xl inline-flex items-center justify-center cursor-pointer disabled:opacity-35"
+                                    >
+                                      <ArrowDown className="w-3.5 h-3.5" />
+                                    </button>
                                     <button
                                       type="button"
                                       disabled={isDuplicating}
@@ -4070,13 +4500,12 @@ export function BakerWorkspace({
               </div>
 
               <StoreSettingsPanel
+                key={`${tenant.whatsapp}|${tenant.pixKey}`}
                 tenant={tenant}
                 isDemoMode={isDemoMode}
                 storefrontHref={storefrontHref}
                 onTenantUpdated={(updated) => {
                   setTenantPatch(updated);
-                  setSavedWhatsapp(updated.whatsapp || "");
-                  setSavedPixKey(updated.pixKey || "");
                   setQuickWhatsapp(updated.whatsapp || "");
                   setQuickPixKey(updated.pixKey || "");
                 }}
@@ -4086,62 +4515,6 @@ export function BakerWorkspace({
                   setReserveModalOpen(true);
                 }}
               />
-
-              {!isDemoMode && (
-                <div className="lg:hidden rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-4 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
-                      <Crown className="w-4 h-4 text-[var(--brand)] shrink-0" />
-                      <span>Meu plano</span>
-                    </span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                        billing.isUnlimited
-                          ? "bg-[#E6F3EC] text-[#1F5B40]"
-                          : "bg-[var(--brand-soft)] text-[var(--brand)]"
-                      }`}
-                    >
-                      {billing.isUnlimited
-                        ? billing.planStatus === "trialing"
-                          ? trialEndShort
-                            ? `Pro grátis até ${trialEndShort}`
-                            : "Período grátis"
-                          : "Profissional"
-                        : "Grátis"}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
-                    {billing.isUnlimited
-                      ? billing.planStatus === "trialing" && trialEndShort
-                        ? `Pedidos ilimitados grátis até ${trialEndShort} — sem cobrança automática.`
-                        : "Você tem pedidos ilimitados no seu cardápio e no painel."
-                      : `Você usou ${billing.monthlyOrderCount} de ${billing.monthlyOrderLimit} pedidos grátis em ${billing.monthLabel}.`}
-                  </p>
-                  {billing.isUnlimited ? (
-                    <button
-                      type="button"
-                      onClick={() => setUpgradeModalOpen(true)}
-                      className="btn-secondary-warm w-full min-h-[40px] px-3 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
-                    >
-                      <Crown className="w-3.5 h-3.5 text-[var(--brand)] shrink-0" />
-                      <span>
-                        {billing.planStatus === "trialing"
-                          ? "Ver plano / Assinar"
-                          : "Gerenciar assinatura"}
-                      </span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setUpgradeModalOpen(true)}
-                      className="btn-brand w-full min-h-[42px] px-3 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                      <span>Ativar 7 dias grátis (R$ 19,90/mês)</span>
-                    </button>
-                  )}
-                </div>
-              )}
 
               <div className="lg:hidden pt-2 border-t border-[var(--border-warm)] space-y-2">
                 <a
@@ -4153,16 +4526,7 @@ export function BakerWorkspace({
                   <MessageCircle className="w-4 h-4 text-[#1F5B40]" />
                   <span>Precisa de ajuda? Suporte no WhatsApp</span>
                 </a>
-                {!isDemoMode && currentUserState ? (
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="btn-danger-ghost w-full min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    <span>Sair da conta ({currentUserState.email})</span>
-                  </button>
-                ) : (
+                {(isDemoMode || !currentUserState) && (
                   <div className="grid grid-cols-2 gap-2">
                     <Link
                       href="/entrar?mode=login"
@@ -4627,12 +4991,27 @@ export function BakerWorkspace({
           products={products}
           batters={tenant.batters}
           fillings={tenant.fillings}
+          offersDelivery={tenant.offersDelivery !== false}
+          deliveryFee={tenant.deliveryFee}
           initialToday={tISO}
           preselectedCustomerId={
             activeTab === "customers" ? selectedCustomer?.id || null : null
           }
           closeHref={currentBaseHref}
           onClose={() => setActiveModal(null)}
+          isDemoMode={isDemoMode}
+          onCreated={(createdOrder, createdCustomer) => {
+            if (createdCustomer) {
+              setAddedCustomers((prev) => [createdCustomer, ...prev]);
+            }
+            setAddedOrders((prev) => [createdOrder, ...prev]);
+            setNotice(`Encomenda ${createdOrder.code} criada na agenda!`);
+          }}
+          onUpgradeRequired={() => setUpgradeModalOpen(true)}
+          onRequireAuth={() => {
+            setNotice("Crie sua conta grátis para salvar encomendas.");
+            setReserveModalOpen(true);
+          }}
         />
       )}
 
@@ -4640,6 +5019,48 @@ export function BakerWorkspace({
         <NewCustomerModal
           closeHref={buildPainelHref({ tab: "customers" })}
           onClose={() => setActiveModal(null)}
+          isDemoMode={isDemoMode}
+          onCreated={(created) => {
+            setAddedCustomers((prev) => [created, ...prev]);
+            setSelectedCustomerId(created.id);
+            setMobileCustomerDetailOpen(true);
+            setNotice(`Cliente ${created.name} cadastrado!`);
+          }}
+          onRequireAuth={() => {
+            setNotice("Crie sua conta grátis para cadastrar clientes.");
+            setReserveModalOpen(true);
+          }}
+        />
+      )}
+
+      {editingCustomer && (
+        <EditCustomerModal
+          customer={editingCustomer}
+          orderCount={
+            orders.filter((o) => o.customerId === editingCustomer.id).length
+          }
+          isDemoMode={isDemoMode}
+          onSaved={(updated) => {
+            setCustomerOverrides((prev) => ({ ...prev, [updated.id]: updated }));
+            setNotice(`Dados de ${updated.name} atualizados!`);
+          }}
+          onDeleted={(customerId, deletedCount) => {
+            setDeletedCustomerIds((prev) => ({ ...prev, [customerId]: true }));
+            if (selectedCustomerId === customerId) {
+              setSelectedCustomerId("");
+              setMobileCustomerDetailOpen(false);
+            }
+            setNotice(
+              deletedCount > 0
+                ? `Cliente e ${deletedCount} pedido(s) removidos.`
+                : "Cliente removida."
+            );
+          }}
+          onRequireAuth={() => {
+            setNotice("Crie sua conta grátis para editar clientes.");
+            setReserveModalOpen(true);
+          }}
+          onClose={() => setEditingCustomer(null)}
         />
       )}
 

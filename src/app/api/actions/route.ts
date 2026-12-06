@@ -4,6 +4,7 @@ import { findCustomerByPhone } from "@/lib/customer-lookup";
 import { getTenantBillingStateFromDb } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { formatBRL, getStatusMeta } from "@/lib/format";
+import { assertSameOrigin } from "@/lib/security";
 import type { OrderStatus } from "@/lib/types";
 
 function safeRelativeRedirect(target: string | null | undefined, fallback: string, notice?: string): Response {
@@ -49,12 +50,15 @@ function getNum(fd: FormData, key: string, fallback = 0): number {
 
 export async function POST(request: Request) {
   try {
+    const csrfError = assertSameOrigin(request);
+    if (csrfError) return csrfError;
+
     const fd = await request.formData();
     const intent = getStr(fd, "intent");
     const returnTo = getStr(fd, "returnTo", "/painel");
 
     const bakerSession = await requireSession(request);
-    if (!bakerSession) {
+    if (!bakerSession || bakerSession.tenant.isDemo) {
       return safeRelativeRedirect(
         returnTo,
         "/painel",
@@ -93,7 +97,9 @@ export async function POST(request: Request) {
       const data: { status?: string; depositPaid?: number } = {};
       if (
         status &&
-        ["orcamento", "confirmado", "producao", "pronto", "entregue"].includes(status)
+        ["orcamento", "confirmado", "producao", "pronto", "entregue", "cancelado"].includes(
+          status
+        )
       ) {
         data.status = status;
       }
@@ -272,6 +278,15 @@ export async function POST(request: Request) {
 
       if (!name || !phone) {
         return safeRelativeRedirect(returnTo, "/painel?tab=customers", "Informe nome e WhatsApp.");
+      }
+
+      const existing = await findCustomerByPhone(tenant.id, phone);
+      if (existing) {
+        return safeRelativeRedirect(
+          `/painel?tab=customers&customer=${existing.id}`,
+          "/painel?tab=customers",
+          "Já existe uma cliente cadastrada com este WhatsApp."
+        );
       }
 
       const tags = tagsRaw

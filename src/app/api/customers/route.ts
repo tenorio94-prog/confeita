@@ -1,16 +1,30 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
+import { findCustomerByPhone } from "@/lib/customer-lookup";
 import { prisma } from "@/lib/prisma";
+import {
+  assertSameOrigin,
+  isValidCalendarDateISO,
+  rejectDemoMutation,
+} from "@/lib/security";
 import { serializeCustomer } from "@/lib/tenant";
 
 const createCustomerSchema = z.object({
-  name: z.string().min(2),
-  phone: z.string().min(8),
-  address: z.string().optional().default(""),
-  birthday: z.string().optional().default(""),
-  tags: z.array(z.string()).optional().default([]),
-  notes: z.string().optional().default(""),
+  name: z.string().trim().min(2).max(80),
+  phone: z.string().trim().min(8).max(30),
+  address: z.string().trim().max(250).optional().default(""),
+  birthday: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || isValidCalendarDateISO(v),
+      "Data de aniversário inválida."
+    )
+    .optional()
+    .default(""),
+  tags: z.array(z.string().trim().max(30)).max(15).optional().default([]),
+  notes: z.string().trim().max(1000).optional().default(""),
 });
 
 export async function GET(request: Request) {
@@ -36,6 +50,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const csrfError = assertSameOrigin(request);
+    if (csrfError) return csrfError;
+
     const body = await request.json();
     const parsed = createCustomerSchema.safeParse(body);
     if (!parsed.success) {
@@ -52,8 +69,21 @@ export async function POST(request: Request) {
         { status: 401 }
       );
     }
+    const demoError = rejectDemoMutation(session.tenant.isDemo);
+    if (demoError) return demoError;
+
     const tenant = session.tenant;
     const d = parsed.data;
+    const existing = await findCustomerByPhone(tenant.id, d.phone);
+    if (existing) {
+      return NextResponse.json(
+        {
+          error: "Já existe uma cliente cadastrada com este WhatsApp.",
+          existingCustomer: existing,
+        },
+        { status: 409 }
+      );
+    }
     const customer = await prisma.customer.create({
       data: {
         tenantId: tenant.id,

@@ -35,6 +35,7 @@ export async function GET(
         "Cache-Control": "public, max-age=31536000, immutable",
         ETag: obj.etag,
         "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
       },
     });
   } catch (err) {

@@ -152,7 +152,19 @@ export function useAtelierSandbox() {
   const updateSimulatedOrder = useCallback(
     (
       orderId: string,
-      patch: Partial<Pick<SimulatedOrder, "status" | "depositPaid" | "notes">>
+      patch: Partial<
+        Pick<
+          SimulatedOrder,
+          | "status"
+          | "depositPaid"
+          | "notes"
+          | "deliveryDate"
+          | "deliveryTime"
+          | "deliveryType"
+          | "address"
+          | "totalAmount"
+        >
+      >
     ) => {
       commit((prev) => ({
         ...prev,

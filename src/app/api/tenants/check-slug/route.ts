@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionFromRequest } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { normalizeSlug, validateSlugFormat } from "@/lib/slugs";
 
 async function findFreeSuggestion(baseSlug: string): Promise<string> {
@@ -24,6 +25,25 @@ async function findFreeSuggestion(baseSlug: string): Promise<string> {
 
 export async function GET(request: Request) {
   try {
+    const rl = await checkRateLimit(request, {
+      scope: "check_slug",
+      limit: 30,
+      windowSec: 300,
+    });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        {
+          available: false,
+          normalized: "",
+          reason: "Muitas verificações em pouco tempo. Aguarde alguns instantes.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(Math.max(1, rl.retryAfterSec)) },
+        }
+      );
+    }
+
     const url = new URL(request.url);
     const raw = url.searchParams.get("slug") || "";
     const normalized = normalizeSlug(raw);

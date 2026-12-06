@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicCatalog } from "@/components/PublicCatalog";
@@ -9,10 +10,15 @@ import {
 } from "@/lib/atelier-sandbox";
 import { todayISO } from "@/lib/format";
 import { getSessionFromServerCookies } from "@/lib/auth";
+import { APP_URL } from "@/lib/site";
 import { RESERVED_SLUGS } from "@/lib/slugs";
 import { getPublicCatalogDataOrDemo } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
+
+const getCachedCatalog = cache((slug: string) =>
+  getPublicCatalogDataOrDemo(slug)
+);
 
 function resolveCatalogIdentity(
   slug: string,
@@ -56,7 +62,7 @@ export async function generateMetadata({
     return { title: "Confeitaria não encontrada — Confeita" };
   }
 
-  const data = await getPublicCatalogDataOrDemo(slug);
+  const data = await getCachedCatalog(slug);
   if (!data) {
     return { title: "Confeitaria não encontrada — Confeita" };
   }
@@ -137,7 +143,7 @@ export default async function PublicCatalogPage({
     notFound();
   }
 
-  const data = await getPublicCatalogDataOrDemo(slug);
+  const data = await getCachedCatalog(slug);
   if (!data) {
     notFound();
   }
@@ -181,23 +187,59 @@ export default async function PublicCatalogPage({
   };
 
   return (
-    <PublicCatalog
-      key={slug}
-      tenant={resolvedTenant}
-      products={data.products}
-      occupancy={data.occupancy}
-      initialToday={todayISO()}
-      initialCategory={query.cat || "Todos"}
-      initialProductId={query.product || null}
-      initialConfirmation={null}
-      initialNotice={query.notice || null}
-      initialTestMode={query.teste === "1"}
-      dbTenantSlug={data.dbTenantSlug}
-      requestedSlug={slug}
-      urlAtelier={urlAtelier}
-      urlPalette={urlPalette}
-      isRealStorefront={isRealStorefront}
-      showPreviewBar={showPreviewBar}
-    />
+    <>
+      {isRealStorefront && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Bakery",
+              name: resolvedTenant.name,
+              description:
+                resolvedTenant.bio ||
+                "Bolos e doces artesanais feitos sob encomenda.",
+              url: `${APP_URL}/${resolvedTenant.slug}`,
+              image:
+                resolvedTenant.coverUrl.startsWith("http")
+                  ? resolvedTenant.coverUrl
+                  : `${APP_URL}${resolvedTenant.coverUrl}`,
+              hasOfferCatalog: {
+                "@type": "OfferCatalog",
+                name: `Cardápio ${resolvedTenant.name}`,
+                itemListElement: data.products.slice(0, 30).map((p) => ({
+                  "@type": "Offer",
+                  itemOffered: {
+                    "@type": "Product",
+                    name: p.name,
+                    description: p.description,
+                  },
+                  price: p.basePrice.toFixed(2),
+                  priceCurrency: "BRL",
+                })),
+              },
+            }).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
+      <PublicCatalog
+        key={slug}
+        tenant={resolvedTenant}
+        products={data.products}
+        occupancy={data.occupancy}
+        initialToday={todayISO()}
+        initialCategory={query.cat || "Todos"}
+        initialProductId={query.product || null}
+        initialConfirmation={null}
+        initialNotice={query.notice || null}
+        initialTestMode={query.teste === "1"}
+        dbTenantSlug={data.dbTenantSlug}
+        requestedSlug={slug}
+        urlAtelier={urlAtelier}
+        urlPalette={urlPalette}
+        isRealStorefront={isRealStorefront}
+        showPreviewBar={showPreviewBar}
+      />
+    </>
   );
 }

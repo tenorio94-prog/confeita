@@ -33,16 +33,20 @@ export const metadata: Metadata = {
   description:
     "Organize agenda de entregas, encomendas personalizadas, histórico de clientes e catálogo online com pedidos no WhatsApp.",
   manifest: "/manifest.webmanifest",
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     type: "website",
     locale: "pt_BR",
+    url: "/",
     siteName: "Confeita",
     title: "Confeita — Gestão de Encomendas & Catálogo para Confeiteiras",
     description:
       "Transforme seu link da bio em pedidos organizados com sinal de 50% no Pix e comanda pronta no WhatsApp.",
     images: [
       {
-        url: "/images/hero-atelie.jpg",
+        url: "/images/og-confeita.jpg",
         width: 1200,
         height: 630,
         alt: "Confeita — Cardápio Online e Agenda para Confeiteiras",
@@ -54,7 +58,7 @@ export const metadata: Metadata = {
     title: "Confeita — Gestão de Encomendas para Confeiteiras",
     description:
       "Agenda de entregas, comandas vivas e catálogo online com pedidos no WhatsApp.",
-    images: ["/images/hero-atelie.jpg"],
+    images: ["/images/og-confeita.jpg"],
   },
   appleWebApp: {
     capable: true,

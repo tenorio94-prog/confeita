@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
 import {
+  addDaysISO,
   cleanPhone,
   formatBRL,
   formatBrPhoneInput,
@@ -180,6 +181,18 @@ export function PublicCatalog({
     [tenant, products]
   );
   const minDeliveryDate = getMinDeliveryDateISO(initialToday, tenant.minLeadHours);
+  const firstAvailableDate = useMemo(() => {
+    for (let i = 0; i < 30; i++) {
+      const candidate = addDaysISO(minDeliveryDate, i);
+      if ((occupancy[candidate] || 0) < tenant.dailyOrderLimit) {
+        return candidate;
+      }
+    }
+    return minDeliveryDate;
+  }, [minDeliveryDate, occupancy, tenant.dailyOrderLimit]);
+  const resolvedInitialCategory = visibleCategories.includes(initialCategory)
+    ? initialCategory
+    : "Todos";
 
   const [testGuided, setTestGuided] = useState(false);
   const [cart, setCart] = useState<CartEntry[]>([]);
@@ -192,13 +205,13 @@ export function PublicCatalog({
   const [customerPhone, setCustomerPhone] = useState("");
   const [deliveryTime, setDeliveryTime] = useState("15:00");
   const [address, setAddress] = useState("");
-  const [category, setCategory] = useState(initialCategory);
+  const [category, setCategory] = useState(resolvedInitialCategory);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(
     initialProductId
   );
   const [sizeIdx, setSizeIdx] = useState(0);
   const [qty, setQty] = useState(1);
-  const [deliveryDate, setDeliveryDate] = useState(minDeliveryDate);
+  const [deliveryDate, setDeliveryDate] = useState(firstAvailableDate);
   const [deliveryType, setDeliveryType] = useState<"retirada" | "entrega">(
     "retirada"
   );
@@ -227,8 +240,8 @@ export function PublicCatalog({
   }, [deliveryType]);
 
   useEffect(() => {
-    setCategory(initialCategory);
-  }, [initialCategory]);
+    setCategory(resolvedInitialCategory);
+  }, [resolvedInitialCategory]);
 
   useEffect(() => {
     if (
@@ -788,7 +801,11 @@ export function PublicCatalog({
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border-warm)] font-medium tabular-nums whitespace-nowrap shrink-0">
                 <Truck className="w-3.5 h-3.5 text-[var(--brand)]" />
                 {tenant.offersDelivery
-                  ? `Entrega (${formatBRL(tenant.deliveryFee)}) ou retirada gratuita${
+                  ? `${
+                      tenant.deliveryFee > 0
+                        ? `Entrega (${formatBRL(tenant.deliveryFee)})`
+                        : "Entrega grátis"
+                    } ou retirada gratuita${
                       tenant.pickupNeighborhood ? ` · ${tenant.pickupNeighborhood}` : ""
                     }`
                   : `Somente retirada${
@@ -829,6 +846,31 @@ export function PublicCatalog({
         </div>
 
         {/* Editorial Menu Grid */}
+        {products.length === 0 ? (
+          <div className="surface-card rounded-2xl py-12 px-6 text-center space-y-3">
+            <p className="font-display text-xl font-bold text-[var(--ink)]">
+              Cardápio em atualização
+            </p>
+            <p className="text-xs sm:text-sm text-[var(--ink-soft)] max-w-md mx-auto leading-relaxed">
+              Esta confeitaria está preparando os itens da vitrine. Fale diretamente pelo WhatsApp para fazer sua encomenda!
+            </p>
+            {hasStoreWhatsapp && (
+              <div className="pt-1">
+                <a
+                  href={`https://wa.me/${cleanPhone(tenant.whatsapp)}?text=${encodeURIComponent(
+                    `Olá ${effectiveName}! Vi seu link no Confeita e gostaria de fazer uma encomenda.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-zap px-5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center gap-2"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Chamar no WhatsApp</span>
+                </a>
+              </div>
+            )}
+          </div>
+        ) : (
         <div
           key={category}
           className="filter-fade grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6"
@@ -857,6 +899,8 @@ export function PublicCatalog({
                       <img
                         src={p.imageUrl}
                         alt={p.name}
+                        loading={idx < 2 ? "eager" : "lazy"}
+                        decoding="async"
                         className="w-full h-full object-cover ring-1 ring-black/5 group-hover:scale-[1.035] transition-transform duration-[380ms] ease-out"
                       />
                     </div>
@@ -891,9 +935,11 @@ export function PublicCatalog({
 
                   <div className="flex items-center justify-between gap-3 pt-3.5 border-t border-[var(--border-warm)]">
                     <div>
-                      <span className="text-[11px] uppercase tracking-[0.1em] text-[var(--ink-muted)] block">
-                        A partir de
-                      </span>
+                      {p.sizes.length > 1 && (
+                        <span className="text-[11px] uppercase tracking-[0.1em] text-[var(--ink-muted)] block">
+                          A partir de
+                        </span>
+                      )}
                       <span className="font-display text-2xl font-bold tabular-nums whitespace-nowrap text-[var(--ink)]">
                         {formatBRL(minPrice)}
                       </span>
@@ -915,6 +961,7 @@ export function PublicCatalog({
             );
           })}
         </div>
+        )}
 
         {/* Quiet Brand Attribution */}
         <footer className="pt-8 border-t border-[var(--border-warm)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
@@ -1347,7 +1394,10 @@ export function PublicCatalog({
                       },
                       {
                         value: "entrega",
-                        label: `Entrega (+ ${formatBRL(tenant.deliveryFee)})`,
+                        label:
+                          tenant.deliveryFee > 0
+                            ? `Entrega (+ ${formatBRL(tenant.deliveryFee)})`
+                            : "Entrega grátis",
                       },
                     ]}
                   />
@@ -1445,7 +1495,9 @@ export function PublicCatalog({
               {effectiveDeliveryType === "entrega" && (
                 <div className="flex items-center justify-between text-[var(--ink-soft)] tabular-nums">
                   <span>Taxa de entrega</span>
-                  <span>{formatBRL(cartDeliveryFee)}</span>
+                  <span>
+                    {cartDeliveryFee > 0 ? formatBRL(cartDeliveryFee) : "Grátis"}
+                  </span>
                 </div>
               )}
               <div className="pt-1.5 border-t border-[var(--border-warm)] flex items-center justify-between font-bold text-sm text-[var(--ink)] tabular-nums">

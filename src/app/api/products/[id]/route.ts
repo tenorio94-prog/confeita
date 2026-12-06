@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
+import { deleteMediaObjectByUrl } from "@/lib/media-storage";
 import { prisma } from "@/lib/prisma";
+import { assertSameOrigin, rejectDemoMutation } from "@/lib/security";
 import { serializeProduct } from "@/lib/tenant";
 
 const updateProductSchema = z.object({
@@ -38,6 +40,9 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const csrfError = assertSameOrigin(request);
+    if (csrfError) return csrfError;
+
     const session = await requireSession(request);
     if (!session) {
       return NextResponse.json(
@@ -45,6 +50,8 @@ export async function PATCH(
         { status: 401 }
       );
     }
+    const demoError = rejectDemoMutation(session.tenant.isDemo);
+    if (demoError) return demoError;
 
     const { id } = await context.params;
     const body = await request.json();
@@ -90,6 +97,20 @@ export async function PATCH(
         ...(sizes ? { sizesJson: JSON.stringify(sizes) } : {}),
       },
     });
+
+    if (rest.imageUrl && rest.imageUrl !== existing.imageUrl) {
+      const stillUsed = await prisma.product.count({
+        where: {
+          tenantId: session.tenant.id,
+          imageUrl: existing.imageUrl,
+          id: { not: existing.id },
+        },
+      });
+      if (stillUsed === 0) {
+        await deleteMediaObjectByUrl(existing.imageUrl, session.tenant.id);
+      }
+    }
+
     return NextResponse.json({ product: serializeProduct(updated) });
   } catch (err) {
     console.error("PATCH /api/products/[id] error:", err);
@@ -102,6 +123,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const csrfError = assertSameOrigin(request);
+    if (csrfError) return csrfError;
+
     const session = await requireSession(request);
     if (!session) {
       return NextResponse.json(
@@ -109,6 +133,8 @@ export async function DELETE(
         { status: 401 }
       );
     }
+    const demoError = rejectDemoMutation(session.tenant.isDemo);
+    if (demoError) return demoError;
 
     const { id } = await context.params;
     const existing = await prisma.product.findFirst({
@@ -119,6 +145,13 @@ export async function DELETE(
     }
 
     await prisma.product.delete({ where: { id: existing.id } });
+    const stillUsed = await prisma.product.count({
+      where: { tenantId: session.tenant.id, imageUrl: existing.imageUrl },
+    });
+    if (stillUsed === 0) {
+      await deleteMediaObjectByUrl(existing.imageUrl, session.tenant.id);
+    }
+
     return NextResponse.json({ deleted: true });
   } catch (err) {
     console.error("DELETE /api/products/[id] error:", err);

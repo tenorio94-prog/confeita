@@ -423,6 +423,11 @@ body {
   color: var(--ink-muted);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
 }
+.badge-cancelado {
+  background-color: var(--danger-soft);
+  color: var(--danger);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+}
 .badge-danger {
   background-color: var(--danger-soft);
   color: var(--danger);

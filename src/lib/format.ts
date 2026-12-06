@@ -38,47 +38,18 @@ export const STATUSES: {
   },
 ];
 
-export const MASSAS = [
-  "Baunilha Amanteigada",
-  "Chocolate 50% Cacau",
-  "Red Velvet",
-  "Massa Branca de Ninho",
-  "Pistache",
-];
+export const CANCELED_STATUS_META = {
+  id: "cancelado" as const,
+  label: "Cancelado",
+  shortLabel: "Cancelado",
+  badgeClass: "badge-cancelado",
+};
 
-export const RECHEIOS = [
-  "Ninho com Morango Fresco",
-  "Brigadeiro Belga Meio Amargo",
-  "Doce de Leite com Nozes",
-  "Creme de Pistache",
-  "Maracujá Trufado",
-  "Frutas Vermelhas",
-];
-
-export const CATEGORIES = [
-  "Todos",
-  "Bolos Decorados",
-  "Docinhos",
-  "Kits Festa",
-  "Sobremesas",
-];
+export const ALL_ORDER_STATUSES = [...STATUSES, CANCELED_STATUS_META];
 
 export function parseLocalISODate(isoDate: string): Date {
   const [y, m, d] = (isoDate || "").split("-").map(Number);
   return new Date(y || 2026, (m || 1) - 1, d || 1, 12, 0, 0);
-}
-
-export function addDays(baseDate: Date, days: number): Date {
-  const d = new Date(
-    baseDate.getFullYear(),
-    baseDate.getMonth(),
-    baseDate.getDate(),
-    12,
-    0,
-    0
-  );
-  d.setDate(d.getDate() + days);
-  return d;
 }
 
 export function toISODate(d: Date): string {
@@ -148,10 +119,6 @@ export function fromCents(cents: number): number {
   return cents / 100;
 }
 
-export function getHalfDeposit(totalAmount: number): number {
-  return fromCents(Math.round(toCents(totalAmount) / 2));
-}
-
 export function formatBRL(val: number): string {
   const n = Number(val);
   const safe = Number.isFinite(n) ? n : 0;
@@ -212,7 +179,7 @@ export function formatBrPhoneInput(raw: string): string {
 }
 
 export function getStatusMeta(status: OrderStatus) {
-  return STATUSES.find((s) => s.id === status) ?? STATUSES[0];
+  return ALL_ORDER_STATUSES.find((s) => s.id === status) ?? STATUSES[0];
 }
 
 export function getNextStatus(status: OrderStatus) {
@@ -224,78 +191,6 @@ export function getNextStatus(status: OrderStatus) {
 export function getOrderBalance(order: Pick<OrderDTO, "totalAmount" | "depositPaid">): number {
   return fromCents(
     Math.max(0, toCents(order.totalAmount) - toCents(order.depositPaid || 0))
-  );
-}
-
-export function buildOrderUpdateMessage(
-  order: OrderDTO,
-  customerName: string,
-  tenant: TenantDTO
-): string {
-  const firstName = customerName.split(" ")[0] || "Cliente";
-  const balance = getOrderBalance(order);
-  const itemsText = order.items
-    .map((it) => `• ${it.quantity}x ${it.itemName} (${it.sizeLabel})`)
-    .join("\n");
-
-  if (order.status === "orcamento") {
-    const pct =
-      typeof tenant.depositPercent === "number" && Number.isFinite(tenant.depositPercent)
-        ? tenant.depositPercent
-        : 50;
-    const deposit =
-      pct <= 0
-        ? 0
-        : pct >= 100
-        ? order.totalAmount
-        : fromCents(Math.round((toCents(order.totalAmount) * pct) / 100));
-    const paymentLine =
-      pct <= 0
-        ? `O pagamento combinamos aqui pelo WhatsApp.`
-        : pct >= 100
-        ? `Para confirmar sua vaga na agenda, o valor via Pix é de *${formatBRL(deposit)}*.\nChave Pix: ${tenant.pixKey || "(informar)"}`
-        : `Para garantir a sua vaga na agenda, o sinal de ${pct}% é de *${formatBRL(deposit)}*.\nChave Pix: ${tenant.pixKey || "(informar)"}`;
-    return (
-      `Olá ${firstName}! Recebi seu pedido ${order.code} aqui na *${tenant.name}* 🎂\n\n` +
-      `${itemsText}\n` +
-      `📅 Data: ${formatDateBR(order.deliveryDate)} às ${order.deliveryTime}\n` +
-      `💰 Total: ${formatBRL(order.totalAmount)}\n\n` +
-      `${paymentLine}\n\n` +
-      `Assim que enviar o comprovante já deixo confirmadinho!`
-    );
-  }
-
-  if (order.status === "confirmado") {
-    return (
-      `Oi ${firstName}! Passando para confirmar que seu pedido *${order.code}* está garantido na nossa agenda para *${formatDateBR(order.deliveryDate)} às ${order.deliveryTime}* ✅\n\n` +
-      `Sinal registrado: ${formatBRL(order.depositPaid)}\n` +
-      `Saldo na ${order.deliveryType === "entrega" ? "entrega" : "retirada"}: ${formatBRL(balance)}\n\n` +
-      `Qualquer detalhe adicional, pode me chamar aqui!`
-    );
-  }
-
-  if (order.status === "producao") {
-    return (
-      `Oi ${firstName}! Seu pedido *${order.code}* já está em produção aqui na cozinha 🥣✨ ` +
-      `Tudo sendo preparado com muito carinho para ${formatDateBR(order.deliveryDate)} às ${order.deliveryTime}!`
-    );
-  }
-
-  if (order.status === "pronto") {
-    const actionLine =
-      order.deliveryType === "entrega"
-        ? `Já está saindo para entrega no endereço combinado (${order.address}).`
-        : `Já está prontinho aguardando sua retirada aqui com a gente!`;
-    const balLine =
-      balance > 0
-        ? `\n\nSaldo pendente: *${formatBRL(balance)}* (Pix: ${tenant.pixKey}).`
-        : `\n\nPagamento já está 100% quitado! 💚`;
-    return `Oi ${firstName}! Boas notícias: seu pedido *${order.code}* ficou pronto! 🎉🎂\n${actionLine}${balLine}`;
-  }
-
-  return (
-    `Oi ${firstName}! Muito obrigada pela confiança na *${tenant.name}* 💛 ` +
-    `Espero que tenham amado o pedido ${order.code}! Se puder contar o que achou ou marcar a gente, vou adorar!`
   );
 }
 

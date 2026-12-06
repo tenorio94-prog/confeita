@@ -44,18 +44,37 @@ export async function POST(request: Request) {
     }
 
     const email = parsed.data.email.toLowerCase();
+    const emailHash = (await sha256Hex(email)).slice(0, 12);
+    const emailRl = await checkRateLimit(request, {
+      scope: `auth_magic_em:${emailHash}`,
+      limit: 3,
+      windowSec: 900,
+    });
+    if (!emailRl.allowed) {
+      return rateLimitResponse(
+        emailRl.retryAfterSec,
+        "Muitos pedidos de link para este e-mail. Aguarde alguns minutos."
+      );
+    }
+
     const user = await prisma.user.findUnique({
       where: { email },
       include: { tenant: { select: { name: true } } },
     });
 
+    const genericSuccessMessage =
+      "Se este e-mail estiver cadastrado, enviamos seu link de acesso!";
+
     if (!user) {
-      // Avoid leaking user existence loudly, but guide gently
       return NextResponse.json({
         ok: true,
-        message: "Se este e-mail estiver cadastrado, enviamos seu link de acesso.",
+        message: genericSuccessMessage,
       });
     }
+
+    await prisma.verificationToken
+      .deleteMany({ where: { email, purpose: "magic_login" } })
+      .catch(() => undefined);
 
     const rawToken = generateSecureToken(32);
     const tokenHash = await sha256Hex(rawToken);
@@ -90,7 +109,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      message: "Enviamos um link de acesso para o seu e-mail!",
+      message: genericSuccessMessage,
     });
   } catch (err) {
     console.error("POST /api/auth/magic-link error:", err);

@@ -7,8 +7,6 @@ const ALLOWED_EVENTS = [
   "visitou_hero",
   "personalizou_atelier",
   "simulou_pedido",
-  "criou_conta",
-  "recebeu_1o_pedido_real",
 ] as const;
 
 const eventSchema = z.object({
@@ -35,14 +33,16 @@ export async function POST(request: Request) {
     }
 
     const { event, slug, meta } = parsed.data;
+    const safeSlug = slug.slice(0, 80);
+    const safeMetaJson = JSON.stringify(meta).slice(0, 1000);
 
     // Structured log for Cloudflare Workers Observability
     console.log(
       JSON.stringify({
         type: "funnel_event",
         event,
-        slug,
-        meta,
+        slug: safeSlug,
+        meta: safeMetaJson,
         ts: new Date().toISOString(),
       })
     );
@@ -51,8 +51,8 @@ export async function POST(request: Request) {
       await prisma.analyticsEvent.create({
         data: {
           event,
-          slug: slug.slice(0, 80),
-          metaJson: JSON.stringify(meta).slice(0, 1000),
+          slug: safeSlug,
+          metaJson: safeMetaJson,
         },
       });
     } catch {

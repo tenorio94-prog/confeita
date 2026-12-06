@@ -19,7 +19,10 @@ import { serializeTenant } from "@/lib/tenant";
 const claimSchema = z.object({
   ownerName: z.string().trim().min(2, "Informe seu nome."),
   email: z.string().trim().email("Informe um e-mail válido."),
-  password: z.string().min(6, "A senha deve ter pelo menos 6 caracteres."),
+  password: z
+    .string()
+    .min(6, "A senha deve ter pelo menos 6 caracteres.")
+    .max(128, "Senha muito longa."),
   whatsapp: z.string().trim().min(8, "Informe um WhatsApp válido."),
   atelierName: z.string().trim().min(2, "Informe o nome da sua confeitaria."),
   slug: z.string().trim().min(3, "Escolha o link do seu catálogo."),

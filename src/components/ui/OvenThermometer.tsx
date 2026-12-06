@@ -27,7 +27,16 @@ export function OvenThermometer({
   const isLastSlot = remaining === 1;
 
   const visualDots = Math.min(safeLimit, 8);
-  const filledDots = Math.min(visualDots, clampedUsed);
+  const filledDots = isFull
+    ? visualDots
+    : clampedUsed === 0
+    ? 0
+    : safeLimit <= visualDots
+    ? clampedUsed
+    : Math.max(
+        1,
+        Math.min(visualDots - 1, Math.round((clampedUsed / safeLimit) * visualDots))
+      );
 
   const containerStyle = isFull
     ? "bg-[#FEE2E2] border-[#FCA5A5] text-[#991B1B]"

@@ -12,7 +12,7 @@ import { serializeTenant } from "@/lib/tenant";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Informe um e-mail válido."),
-  password: z.string().min(1, "Informe sua senha."),
+  password: z.string().min(1, "Informe sua senha.").max(128, "Senha muito longa."),
 });
 
 export async function POST(request: Request) {

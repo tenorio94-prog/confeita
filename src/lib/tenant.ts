@@ -1,5 +1,6 @@
 import { getSessionFromRequest, getSessionFromServerCookies } from "./auth";
 import { isBillingGatewayConfigured } from "./billing";
+import { todayISO } from "./format";
 import {
   buildEvergreenDemoData,
   getEvergreenDemoOccupancy,
@@ -373,7 +374,11 @@ export async function getPublicCatalogData(slug: string) {
     }),
     prisma.order.groupBy({
       by: ["deliveryDate"],
-      where: { tenantId: tenant.id },
+      where: {
+        tenantId: tenant.id,
+        deliveryDate: { gte: todayISO() },
+        status: { not: "cancelado" },
+      },
       _count: { _all: true },
     }),
   ]);

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { assertSameOrigin, rejectDemoMutation } from "@/lib/security";
 import { serializeTenant } from "@/lib/tenant";
 import { getTenantCategories } from "@/lib/tenant-config";
 
@@ -28,6 +29,9 @@ const categoryActionSchema = z.discriminatedUnion("action", [
 
 export async function POST(request: Request) {
   try {
+    const csrfError = assertSameOrigin(request);
+    if (csrfError) return csrfError;
+
     const session = await requireSession(request);
     if (!session) {
       return NextResponse.json(
@@ -35,6 +39,8 @@ export async function POST(request: Request) {
         { status: 401 }
       );
     }
+    const demoError = rejectDemoMutation(session.tenant.isDemo);
+    if (demoError) return demoError;
 
     const body = await request.json();
     const parsed = categoryActionSchema.safeParse(body);

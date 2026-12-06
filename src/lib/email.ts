@@ -43,7 +43,8 @@ export async function sendMagicLinkEmail(params: {
     return { ok: false, error: "RESEND_API_KEY não configurada." };
   }
 
-  const atelier = escapeHtml(params.atelierName?.trim() || "sua confeitaria");
+  const rawAtelier = params.atelierName?.trim() || "sua confeitaria";
+  const atelier = escapeHtml(rawAtelier);
   const safeUrl = escapeHtml(params.magicUrl);
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#FAF6F0; padding:32px 16px; color:#1A1816;">
@@ -73,7 +74,7 @@ export async function sendMagicLinkEmail(params: {
       body: JSON.stringify({
         from,
         to: [params.to],
-        subject: `Seu acesso ao painel — ${atelier} | Confeita`,
+        subject: `Seu acesso ao painel — ${rawAtelier} | Confeita`,
         html,
       }),
     });

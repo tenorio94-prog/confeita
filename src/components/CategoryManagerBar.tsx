@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronDown,
   FolderPlus,
   Pencil,
   Plus,
@@ -41,6 +42,7 @@ export function CategoryManagerBar({
   const [moveToCat, setMoveToCat] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   function countProducts(cat: string): number {
     return products.filter((p) => p.category === cat).length;
@@ -177,24 +179,41 @@ export function CategoryManagerBar({
             Crie, renomeie, ordene ou apague as abas que aparecem na sua loja.
           </p>
         </div>
-        {!creating && (
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => {
-              if (isDemoMode) {
-                onRequireAuth();
-                return;
-              }
-              setCreating(true);
-              setError(null);
-            }}
-            className="btn-ghost px-3 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+            onClick={() => setMobileOpen((v) => !v)}
+            className="sm:hidden btn-ghost px-3 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1"
           >
-            <FolderPlus className="w-3.5 h-3.5 text-[var(--brand)]" />
-            <span>Nova categoria</span>
+            <span>Gerenciar ({categories.length})</span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                mobileOpen ? "rotate-180" : ""
+              }`}
+            />
           </button>
-        )}
+          {!creating && (
+            <button
+              type="button"
+              onClick={() => {
+                if (isDemoMode) {
+                  onRequireAuth();
+                  return;
+                }
+                setMobileOpen(true);
+                setCreating(true);
+                setError(null);
+              }}
+              className="btn-ghost px-3 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <FolderPlus className="w-3.5 h-3.5 text-[var(--brand)]" />
+              <span>Nova categoria</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      <div className={mobileOpen ? "space-y-3" : "hidden sm:block space-y-3"}>
 
       {error && (
         <div className="rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] px-3 py-2 text-xs font-semibold">
@@ -366,6 +385,7 @@ export function CategoryManagerBar({
             </div>
           );
         })}
+      </div>
       </div>
     </div>
   );

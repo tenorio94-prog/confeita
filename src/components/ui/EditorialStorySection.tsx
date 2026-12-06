@@ -48,6 +48,8 @@ export function EditorialStorySection({
                 <img
                   src="/images/bolo-artesanal.jpg"
                   alt="Bolo artesanal decorado"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>

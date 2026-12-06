@@ -226,12 +226,29 @@ export function writeSandboxToStorage(next: AtelierSandboxState): void {
 
 export function patchSimulatedOrderStatus(
   order: SimulatedOrder,
-  patch: Partial<Pick<SimulatedOrder, "status" | "depositPaid" | "notes">>
+  patch: Partial<
+    Pick<
+      SimulatedOrder,
+      | "status"
+      | "depositPaid"
+      | "notes"
+      | "deliveryDate"
+      | "deliveryTime"
+      | "deliveryType"
+      | "address"
+      | "totalAmount"
+    >
+  >
 ): SimulatedOrder {
   return {
     ...order,
     ...(patch.status ? { status: patch.status as OrderStatus } : {}),
     ...(patch.depositPaid !== undefined ? { depositPaid: patch.depositPaid } : {}),
     ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
+    ...(patch.deliveryDate ? { deliveryDate: patch.deliveryDate } : {}),
+    ...(patch.deliveryTime ? { deliveryTime: patch.deliveryTime } : {}),
+    ...(patch.deliveryType ? { deliveryType: patch.deliveryType } : {}),
+    ...(patch.address !== undefined ? { address: patch.address } : {}),
+    ...(patch.totalAmount !== undefined ? { totalAmount: patch.totalAmount } : {}),
   };
 }

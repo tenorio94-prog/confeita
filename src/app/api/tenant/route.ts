@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
+import { deleteMediaObjectByUrl } from "@/lib/media-storage";
 import { prisma } from "@/lib/prisma";
+import { assertSameOrigin, rejectDemoMutation } from "@/lib/security";
 import { validateSlugFormat } from "@/lib/slugs";
 import { serializeTenant } from "@/lib/tenant";
 
@@ -36,7 +38,10 @@ const updateTenantSchema = z.object({
     .string()
     .trim()
     .refine(
-      (val) => val === "" || val.startsWith("/") || val.startsWith("https://"),
+      (val) =>
+        val === "" ||
+        (val.startsWith("/") && !val.startsWith("//")) ||
+        val.startsWith("https://"),
       "URL de avatar inválida."
     )
     .optional(),
@@ -44,7 +49,9 @@ const updateTenantSchema = z.object({
     .string()
     .trim()
     .refine(
-      (val) => val.startsWith("/") || val.startsWith("https://"),
+      (val) =>
+        (val.startsWith("/") && !val.startsWith("//")) ||
+        val.startsWith("https://"),
       "URL de capa inválida."
     )
     .optional(),
@@ -52,6 +59,9 @@ const updateTenantSchema = z.object({
 
 export async function PATCH(request: Request) {
   try {
+    const csrfError = assertSameOrigin(request);
+    if (csrfError) return csrfError;
+
     const session = await requireSession(request);
     if (!session) {
       return NextResponse.json(
@@ -59,6 +69,8 @@ export async function PATCH(request: Request) {
         { status: 401 }
       );
     }
+    const demoError = rejectDemoMutation(session.tenant.isDemo);
+    if (demoError) return demoError;
 
     const body = await request.json();
     const parsed = updateTenantSchema.safeParse(body);
@@ -100,10 +112,20 @@ export async function PATCH(request: Request) {
       data.slug = slugCheck.slug;
     }
 
+    const oldAvatarUrl = session.tenant.avatarUrl;
+    const oldCoverUrl = session.tenant.coverUrl;
+
     const updated = await prisma.tenant.update({
       where: { id: session.tenant.id },
       data,
     });
+
+    if (rest.avatarUrl !== undefined && rest.avatarUrl !== oldAvatarUrl) {
+      await deleteMediaObjectByUrl(oldAvatarUrl, session.tenant.id);
+    }
+    if (rest.coverUrl !== undefined && rest.coverUrl !== oldCoverUrl) {
+      await deleteMediaObjectByUrl(oldCoverUrl, session.tenant.id);
+    }
 
     return NextResponse.json({ tenant: serializeTenant(updated) });
   } catch (err) {

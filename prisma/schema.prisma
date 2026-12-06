@@ -50,6 +50,8 @@ model Tenant {
   products    Product[]
   orders      Order[]
   mediaAssets MediaAsset[]
+
+  @@index([billingSubscriptionId])
 }
 
 model User {
@@ -159,6 +161,7 @@ model Order {
 
   @@unique([tenantId, code])
   @@index([tenantId, deliveryDate])
+  @@index([tenantId, createdAt])
   @@index([customerId])
 }
 
@@ -176,6 +179,7 @@ model OrderItem {
   product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
 
   @@index([orderId])
+  @@index([productId])
 }
 
 model AnalyticsEvent {

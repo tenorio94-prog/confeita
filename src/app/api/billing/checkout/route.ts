@@ -8,6 +8,7 @@ import {
 import { computeTenantBillingSummary } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { assertSameOrigin } from "@/lib/security";
 import { APP_URL, IS_PRODUCTION } from "@/lib/site";
 
 const checkoutSchema = z.object({
@@ -18,6 +19,9 @@ const checkoutSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const csrfError = assertSameOrigin(request);
+    if (csrfError) return csrfError;
+
     const rl = await checkRateLimit(request, {
       scope: "billing_checkout",
       limit: 10,

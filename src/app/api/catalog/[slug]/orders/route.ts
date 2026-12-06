@@ -132,7 +132,11 @@ export async function POST(
 
     if (!tenant.isDemo) {
       const dayCount = await prisma.order.count({
-        where: { tenantId: tenant.id, deliveryDate: d.deliveryDate },
+        where: {
+          tenantId: tenant.id,
+          deliveryDate: d.deliveryDate,
+          status: { not: "cancelado" },
+        },
       });
       if (dayCount >= tenant.dailyOrderLimit) {
         return NextResponse.json(

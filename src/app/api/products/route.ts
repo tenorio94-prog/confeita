@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { assertSameOrigin, rejectDemoMutation } from "@/lib/security";
 import { serializeProduct } from "@/lib/tenant";
 
 const createProductSchema = z.object({
@@ -49,6 +50,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const csrfError = assertSameOrigin(request);
+    if (csrfError) return csrfError;
+
     const body = await request.json();
     const parsed = createProductSchema.safeParse(body);
     if (!parsed.success) {
@@ -61,6 +65,9 @@ export async function POST(request: Request) {
         { status: 401 }
       );
     }
+    const demoError = rejectDemoMutation(session.tenant.isDemo);
+    if (demoError) return demoError;
+
     const tenant = session.tenant;
     const d = parsed.data;
     if (d.sizes && d.sizes.some((s) => d.basePrice + s.delta <= 0)) {

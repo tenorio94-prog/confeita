@@ -1,8 +1,16 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { hashPassword, requireSession, verifyPassword } from "@/lib/auth";
+import {
+  buildClearSessionCookieHeader,
+  hashPassword,
+  isRequestSecure,
+  requireSession,
+  verifyPassword,
+} from "@/lib/auth";
+import { deleteMediaObjectByUrl } from "@/lib/media-storage";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { assertSameOrigin } from "@/lib/security";
 
 const optionalTrimmed = (minLen: number, maxLen: number, msg: string) =>
   z.preprocess(
@@ -28,6 +36,9 @@ const accountSchema = z.object({
 
 export async function PATCH(request: Request) {
   try {
+    const csrfError = assertSameOrigin(request);
+    if (csrfError) return csrfError;
+
     const rl = await checkRateLimit(request, {
       scope: "auth_account",
       limit: 15,
@@ -133,6 +144,14 @@ export async function PATCH(request: Request) {
       },
     });
 
+    if (updateData.passwordHash) {
+      await prisma.session
+        .deleteMany({
+          where: { userId: dbUser.id, id: { not: session.sessionId } },
+        })
+        .catch(() => undefined);
+    }
+
     const message =
       updateData.passwordHash && updateData.name
         ? "Senha e dados da conta atualizados!"
@@ -155,6 +174,135 @@ export async function PATCH(request: Request) {
     console.error("PATCH /api/auth/account error:", err);
     return NextResponse.json(
       { error: "Não foi possível atualizar sua conta agora." },
+      { status: 500 }
+    );
+  }
+}
+
+const deleteAccountSchema = z.object({
+  currentPassword: z.string().max(128).optional(),
+  confirmation: z.string().trim().max(40).optional(),
+});
+
+export async function DELETE(request: Request) {
+  try {
+    const csrfError = assertSameOrigin(request);
+    if (csrfError) return csrfError;
+
+    const rl = await checkRateLimit(request, {
+      scope: "auth_account_delete",
+      limit: 5,
+      windowSec: 3600,
+    });
+    if (!rl.allowed) {
+      return rateLimitResponse(
+        rl.retryAfterSec,
+        "Muitas tentativas de exclusão. Aguarde alguns minutos."
+      );
+    }
+
+    const session = await requireSession(request);
+    if (!session) {
+      return NextResponse.json(
+        { error: "Faça login para excluir sua conta." },
+        { status: 401 }
+      );
+    }
+
+    if (session.tenant.isDemo) {
+      return NextResponse.json(
+        { error: "A conta de demonstração não pode ser excluída." },
+        { status: 400 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const parsed = deleteAccountSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Dados inválidos para exclusão." },
+        { status: 400 }
+      );
+    }
+
+    const dbUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        email: true,
+        passwordHash: true,
+        tenantId: true,
+      },
+    });
+    if (!dbUser) {
+      return NextResponse.json(
+        { error: "Conta não encontrada." },
+        { status: 404 }
+      );
+    }
+
+    if (dbUser.passwordHash) {
+      if (
+        !parsed.data.currentPassword ||
+        !(await verifyPassword(parsed.data.currentPassword, dbUser.passwordHash))
+      ) {
+        return NextResponse.json(
+          { error: "Senha atual incorreta." },
+          { status: 400 }
+        );
+      }
+    } else {
+      if ((parsed.data.confirmation || "").trim().toUpperCase() !== "EXCLUIR") {
+        return NextResponse.json(
+          { error: 'Digite "EXCLUIR" para confirmar a exclusão da conta.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    const [tenantMedia, productsMedia, assets] = await Promise.all([
+      prisma.tenant.findUnique({
+        where: { id: dbUser.tenantId },
+        select: { avatarUrl: true, coverUrl: true },
+      }),
+      prisma.product.findMany({
+        where: { tenantId: dbUser.tenantId },
+        select: { imageUrl: true },
+      }),
+      prisma.mediaAsset.findMany({
+        where: { tenantId: dbUser.tenantId },
+        select: { key: true },
+      }),
+    ]);
+
+    const urlsToClean = new Set<string>();
+    if (tenantMedia?.avatarUrl) urlsToClean.add(tenantMedia.avatarUrl);
+    if (tenantMedia?.coverUrl) urlsToClean.add(tenantMedia.coverUrl);
+    for (const p of productsMedia) {
+      if (p.imageUrl) urlsToClean.add(p.imageUrl);
+    }
+    for (const a of assets) {
+      if (a.key) urlsToClean.add(`/api/media/${a.key}`);
+    }
+    for (const url of urlsToClean) {
+      await deleteMediaObjectByUrl(url, dbUser.tenantId);
+    }
+
+    await prisma.tenant.delete({ where: { id: dbUser.tenantId } });
+    await prisma.verificationToken
+      .deleteMany({ where: { email: dbUser.email.toLowerCase() } })
+      .catch(() => undefined);
+
+    const response = NextResponse.json({ ok: true });
+    response.headers.append(
+      "Set-Cookie",
+      buildClearSessionCookieHeader(isRequestSecure(request))
+    );
+    return response;
+  } catch (err) {
+    console.error("DELETE /api/auth/account error:", err);
+    return NextResponse.json(
+      { error: "Não foi possível excluir sua conta agora." },
       { status: 500 }
     );
   }

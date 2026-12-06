@@ -10,11 +10,15 @@ import {
 import { getTenantBillingStateFromDb } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { assertSameOrigin, rejectDemoMutation } from "@/lib/security";
 
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
 
 export async function POST(request: Request) {
   try {
+    const csrfError = assertSameOrigin(request);
+    if (csrfError) return csrfError;
+
     const rl = await checkRateLimit(request, {
       scope: "upload",
       limit: 30,
@@ -34,6 +38,8 @@ export async function POST(request: Request) {
         { status: 401 }
       );
     }
+    const demoError = rejectDemoMutation(session.tenant.isDemo);
+    if (demoError) return demoError;
 
     if (!isR2Configured()) {
       const billing = await getTenantBillingStateFromDb(

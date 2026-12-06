@@ -3,7 +3,8 @@ export type OrderStatus =
   | "confirmado"
   | "producao"
   | "pronto"
-  | "entregue";
+  | "entregue"
+  | "cancelado";
 
 export type DeliveryType = "retirada" | "entrega";
 

@@ -17,12 +17,31 @@ import { OvenSpectrumBand } from "@/components/ui/OvenSpectrumBand";
 import { ScrollProgressBar } from "@/components/ui/ScrollProgressBar";
 import { getSessionFromServerCookies } from "@/lib/auth";
 import { validatePromoCoupon } from "@/lib/promo-coupons";
-import { buildSupportWhatsAppUrl } from "@/lib/site";
+import { APP_URL, buildSupportWhatsAppUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
 const DEMO_NAME = "Doceria da Marina";
 const DEMO_SLUG = "doceria-marina";
+
+const LANDING_FAQS = [
+  {
+    q: "Preciso de CNPJ para usar o Confeita?",
+    a: "Não. Você pode começar com seu CPF, e-mail e WhatsApp pessoal em menos de 1 minuto.",
+  },
+  {
+    q: "Como recebo o sinal de 50% no Pix?",
+    a: "O Confeita não retém seu dinheiro. Ao confirmar o pedido, você envia a mensagem pronta com a sua própria chave Pix direto no WhatsApp da cliente.",
+  },
+  {
+    q: "Minha cliente precisa baixar algum aplicativo?",
+    a: "Nada. Ela abre o link da sua confeitaria direto no navegador do celular, escolhe sabor, massa, recheio e data e envia o pedido pronto.",
+  },
+  {
+    q: "Posso ficar no plano grátis ou cancelar quando quiser?",
+    a: "Sim. O plano grátis inclui até 10 encomendas por mês para sempre. Se testar um plano pago por 7 dias e não quiser continuar, é só cancelar antes da cobrança.",
+  },
+];
 
 export default async function LandingPage({
   searchParams,
@@ -419,24 +438,7 @@ export default async function LandingPage({
           </div>
 
           <div className="rounded-2xl bg-[var(--surface)] border border-[var(--border-warm)] divide-y divide-[var(--border-warm)]">
-            {[
-              {
-                q: "Preciso de CNPJ para usar o Confeita?",
-                a: "Não. Você pode começar com seu CPF, e-mail e WhatsApp pessoal em menos de 1 minuto.",
-              },
-              {
-                q: "Como recebo o sinal de 50% no Pix?",
-                a: "O Confeita não retém seu dinheiro. Ao confirmar o pedido, você envia a mensagem pronta com a sua própria chave Pix direto no WhatsApp da cliente.",
-              },
-              {
-                q: "Minha cliente precisa baixar algum aplicativo?",
-                a: "Nada. Ela abre o link da sua confeitaria direto no navegador do celular, escolhe sabor, massa, recheio e data e envia o pedido pronto.",
-              },
-              {
-                q: "Posso ficar no plano grátis ou cancelar quando quiser?",
-                a: "Sim. O plano grátis inclui até 10 encomendas por mês para sempre. Se testar um plano pago por 7 dias e não quiser continuar, é só cancelar antes da cobrança.",
-              },
-            ].map((item) => (
+            {LANDING_FAQS.map((item) => (
               <details key={item.q} className="group px-5 py-4">
                 <summary className="flex items-center justify-between gap-3 cursor-pointer list-none text-sm font-bold text-[var(--ink)]">
                   <span>{item.q}</span>
@@ -494,6 +496,8 @@ export default async function LandingPage({
                   <img
                     src="/images/cta-confeiteira.jpg"
                     alt="Confeiteira artesanal sorrindo segurando bolo decorado"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full aspect-[4/3] object-cover object-center"
                   />
                   <div className="absolute bottom-3 left-3 max-w-[calc(100%-24px)] bg-white/95 backdrop-blur-sm text-[#1A1816] rounded-xl px-3.5 py-2 shadow-[0_12px_28px_-14px_rgba(20,12,10,0.45)] flex items-center gap-2">
@@ -543,6 +547,42 @@ export default async function LandingPage({
           <p>© 2026 Confeita · Gestão de encomendas para confeiteiras.</p>
         </div>
       </footer>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "SoftwareApplication",
+                name: "Confeita",
+                applicationCategory: "BusinessApplication",
+                operatingSystem: "Web",
+                url: APP_URL,
+                description:
+                  "Cardápio online e gestão de encomendas, agenda com limite diário, histórico de clientes e cobrança de sinal no Pix para confeiteiras artesanais.",
+                offers: {
+                  "@type": "Offer",
+                  price: "0",
+                  priceCurrency: "BRL",
+                },
+              },
+              {
+                "@type": "FAQPage",
+                mainEntity: LANDING_FAQS.map((f) => ({
+                  "@type": "Question",
+                  name: f.q,
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: f.a,
+                  },
+                })),
+              },
+            ],
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
     </div>
   );
 }

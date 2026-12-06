@@ -5,9 +5,13 @@ import {
   isRequestSecure,
   parseCookieTokenFromHeader,
 } from "@/lib/auth";
+import { assertSameOrigin } from "@/lib/security";
 
 export async function POST(request: Request) {
   try {
+    const csrfError = assertSameOrigin(request);
+    if (csrfError) return csrfError;
+
     const rawToken = parseCookieTokenFromHeader(request.headers.get("cookie"));
     if (rawToken) {
       await deleteSessionByToken(rawToken);

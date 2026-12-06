@@ -19,6 +19,7 @@ interface R2ObjectBodyLike {
 interface R2BucketLike {
   put(key: string, value: ArrayBuffer | Uint8Array, options?: R2PutOptions): Promise<unknown>;
   get(key: string): Promise<R2ObjectBodyLike | null>;
+  delete?(key: string): Promise<void>;
 }
 
 const SAFE_MEDIA_KEY_RE =
@@ -176,4 +177,41 @@ export async function readMediaObject(key: string): Promise<{
     contentType: row.contentType,
     etag: `"${row.id}"`,
   };
+}
+
+export function extractOwnedMediaKey(
+  url: string | null | undefined,
+  tenantId: string
+): string | null {
+  if (!url || !url.startsWith("/api/media/")) return null;
+  const key = url.slice("/api/media/".length);
+  if (!SAFE_MEDIA_KEY_RE.test(key)) return null;
+  const cleanTenant = tenantId.replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!cleanTenant || !key.startsWith(`${cleanTenant}/`)) return null;
+  return key;
+}
+
+export async function deleteMediaObjectByUrl(
+  url: string | null | undefined,
+  tenantId: string
+): Promise<void> {
+  const key = extractOwnedMediaKey(url, tenantId);
+  if (!key) return;
+
+  const bucket = getR2Bucket();
+  if (bucket?.delete) {
+    try {
+      await bucket.delete(key);
+    } catch {
+      // non-fatal
+    }
+  }
+
+  try {
+    await prisma.mediaAsset.deleteMany({
+      where: { tenantId, key },
+    });
+  } catch {
+    // non-fatal
+  }
 }

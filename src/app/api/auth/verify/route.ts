@@ -5,16 +5,35 @@ import {
   sha256Hex,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
+
+function redirectWithNoStore(location: string, extraCookie?: string): Response {
+  const headers = new Headers();
+  headers.set("Location", location);
+  headers.set("Cache-Control", "no-store");
+  if (extraCookie) {
+    headers.append("Set-Cookie", extraCookie);
+  }
+  return new Response(null, { status: 303, headers });
+}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const rawToken = url.searchParams.get("token") || "";
 
+  const rl = await checkRateLimit(request, {
+    scope: "auth_verify",
+    limit: 20,
+    windowSec: 900,
+  });
+  if (!rl.allowed) {
+    return redirectWithNoStore(
+      "/entrar?error=Muitas+tentativas.+Aguarde+alguns+minutos."
+    );
+  }
+
   if (!rawToken) {
-    return new Response(null, {
-      status: 303,
-      headers: { Location: "/entrar?error=Link+inválido+ou+expirado." },
-    });
+    return redirectWithNoStore("/entrar?error=Link+inválido+ou+expirado.");
   }
 
   try {
@@ -23,30 +42,41 @@ export async function GET(request: Request) {
       where: { tokenHash },
     });
 
-    if (!record || record.expiresAt.getTime() <= Date.now()) {
+    if (
+      !record ||
+      record.purpose !== "magic_login" ||
+      record.expiresAt.getTime() <= Date.now()
+    ) {
       if (record) {
         await prisma.verificationToken
           .deleteMany({ where: { id: record.id } })
           .catch(() => undefined);
       }
-      return new Response(null, {
-        status: 303,
-        headers: { Location: "/entrar?error=Link+expirado.+Solicite+um+novo+acesso." },
-      });
+      return redirectWithNoStore(
+        "/entrar?error=Link+expirado.+Solicite+um+novo+acesso."
+      );
     }
 
-    // Consume single-use token
-    await prisma.verificationToken.deleteMany({ where: { id: record.id } });
+    // Consume single-use token atomically
+    const consumed = await prisma.verificationToken.deleteMany({
+      where: {
+        id: record.id,
+        purpose: "magic_login",
+        expiresAt: { gt: new Date() },
+      },
+    });
+    if (consumed.count !== 1) {
+      return redirectWithNoStore(
+        "/entrar?error=Link+expirado+ou+já+utilizado.+Solicite+um+novo+acesso."
+      );
+    }
 
     const user = await prisma.user.findUnique({
       where: { email: record.email.toLowerCase() },
     });
 
     if (!user) {
-      return new Response(null, {
-        status: 303,
-        headers: { Location: "/entrar?error=Conta+não+encontrada." },
-      });
+      return redirectWithNoStore("/entrar?error=Conta+não+encontrada.");
     }
 
     await prisma.user.update({
@@ -59,22 +89,14 @@ export async function GET(request: Request) {
       user.tenantId
     );
 
-    const headers = new Headers();
-    headers.set(
-      "Location",
-      "/painel?notice=Login+realizado+com+sucesso!"
-    );
-    headers.append(
-      "Set-Cookie",
+    return redirectWithNoStore(
+      "/painel?notice=Login+realizado+com+sucesso!",
       buildSessionCookieHeader(sessionToken, isRequestSecure(request))
     );
-
-    return new Response(null, { status: 303, headers });
   } catch (err) {
     console.error("GET /api/auth/verify error:", err);
-    return new Response(null, {
-      status: 303,
-      headers: { Location: "/entrar?error=Não+foi+possível+validar+seu+acesso." },
-    });
+    return redirectWithNoStore(
+      "/entrar?error=Não+foi+possível+validar+seu+acesso."
+    );
   }
 }

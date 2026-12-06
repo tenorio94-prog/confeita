@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Eye, EyeOff, Loader2, ShieldCheck, Trash2 } from "lucide-react";
 import type { AuthUserDTO } from "@/lib/types";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
 
@@ -23,6 +23,45 @@ export function AccountSettingsModal({
   const [showNew, setShowNew] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dangerOpen, setDangerOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function handleDeleteAccount() {
+    setDeleteError(null);
+    if (user.hasPassword && !deletePassword) {
+      setDeleteError("Informe sua senha atual para excluir a conta.");
+      return;
+    }
+    if (!user.hasPassword && deleteConfirmText.trim().toUpperCase() !== "EXCLUIR") {
+      setDeleteError('Digite "EXCLUIR" para confirmar a exclusão.');
+      return;
+    }
+    setDeleting(true);
+    try {
+      const res = await fetch("/api/auth/account", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          user.hasPassword
+            ? { currentPassword: deletePassword }
+            : { confirmation: deleteConfirmText.trim() }
+        ),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setDeleteError(data.error || "Não foi possível excluir sua conta agora.");
+        return;
+      }
+      window.location.assign("/?notice=Conta+excluida+com+sucesso");
+    } catch {
+      setDeleteError("Falha de conexão ao excluir conta.");
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -239,6 +278,73 @@ export function AccountSettingsModal({
             {error}
           </div>
         )}
+
+        {/* Zona de perigo (LGPD Art. 18) */}
+        <div className="pt-3 border-t border-[var(--border-warm)] space-y-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setDangerOpen((v) => !v);
+              setDeleteError(null);
+            }}
+            className="text-xs font-bold text-[#991B1B] hover:underline cursor-pointer inline-flex items-center gap-1.5"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>
+              {dangerOpen ? "Ocultar exclusão de conta" : "Excluir minha conta (LGPD)"}
+            </span>
+          </button>
+
+          {dangerOpen && (
+            <div className="rounded-2xl bg-[#FEE2E2]/60 border border-[#FCA5A5] p-3.5 space-y-3">
+              <div className="flex items-start gap-2 text-xs text-[#991B1B]">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <p className="leading-relaxed">
+                  <strong>Ação irreversível:</strong> apaga sua confeitaria,
+                  cardápio, clientes, fotos e pedidos cadastrados.
+                </p>
+              </div>
+              {user.hasPassword ? (
+                <input
+                  type="password"
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  placeholder="Digite sua senha atual para confirmar"
+                  className="input-field w-full px-3 min-h-[40px] rounded-xl text-xs bg-white"
+                />
+              ) : (
+                <input
+                  type="text"
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder='Digite "EXCLUIR" para confirmar'
+                  className="input-field w-full px-3 min-h-[40px] rounded-xl text-xs bg-white"
+                />
+              )}
+              {deleteError && (
+                <p className="text-xs font-semibold text-[#991B1B]">{deleteError}</p>
+              )}
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleDeleteAccount}
+                className="w-full min-h-[40px] rounded-xl bg-[#991B1B] text-white text-xs font-bold hover:opacity-90 cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+              >
+                {deleting ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Excluindo conta...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Excluir minha conta definitivamente</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </BottomSheetModal>
   );

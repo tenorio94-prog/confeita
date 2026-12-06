@@ -84,6 +84,7 @@ export interface TenantPlanFields {
 export interface OrderTimestampRow {
   id: string;
   createdAt: Date | string;
+  status?: string;
 }
 
 function normalizePlanTier(val: string | null | undefined): PlanTier {
@@ -121,6 +122,7 @@ export function computeTenantBillingSummary(
 
   const monthOrders = allTenantOrders
     .filter((o) => {
+      if (o.status === "cancelado") return false;
       const dt = o.createdAt instanceof Date ? o.createdAt : new Date(o.createdAt);
       return dt.getTime() >= startUtc.getTime() && dt.getTime() < endUtc.getTime();
     })
@@ -226,6 +228,7 @@ export async function getTenantBillingStateFromDb(
   const monthOrders = await prisma.order.findMany({
     where: {
       tenantId: tenant.id,
+      status: { not: "cancelado" },
       createdAt: {
         gte: startUtc,
         lt: endUtc,
@@ -234,6 +237,7 @@ export async function getTenantBillingStateFromDb(
     select: {
       id: true,
       createdAt: true,
+      status: true,
     },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });

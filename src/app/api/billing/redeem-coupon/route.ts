@@ -9,6 +9,7 @@ import {
   validatePromoCoupon,
 } from "@/lib/promo-coupons";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { assertSameOrigin } from "@/lib/security";
 
 const redeemSchema = z.object({
   code: z.string().trim().min(1, "Digite o código do cupom.").max(40),
@@ -16,6 +17,9 @@ const redeemSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const csrfError = assertSameOrigin(request);
+    if (csrfError) return csrfError;
+
     const rl = await checkRateLimit(request, {
       scope: "redeem_coupon",
       limit: 10,

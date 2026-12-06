@@ -5,10 +5,14 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
+  Ban,
   Check,
   Copy,
   MapPin,
   MessageCircle,
+  Pencil,
+  Printer,
+  RotateCcw,
   Store,
   Trash2,
 } from "lucide-react";
@@ -27,11 +31,35 @@ import { getDepositAmount } from "@/lib/tenant-config";
 import type { CustomerDTO, OrderDTO, TenantDTO } from "@/lib/types";
 import { AtelierStamp, TicketNotchDivider } from "./ui/AtelierArt";
 import { BottomSheetModal } from "./ui/BottomSheetModal";
+import { CustomSelect } from "./ui/CustomSelect";
+import { PtBrDateField, PtBrTimeField } from "./ui/PtBrDateTimeFields";
 import { StatusBadge } from "./ui/StatusBadge";
 import {
   composeWhatsAppMessage,
   type MessageTone,
 } from "./WhatsAppPreviewSheet";
+
+export type OrderEditablePatch = Partial<
+  Pick<
+    OrderDTO,
+    | "status"
+    | "depositPaid"
+    | "deliveryDate"
+    | "deliveryTime"
+    | "deliveryType"
+    | "address"
+    | "totalAmount"
+    | "notes"
+  >
+>;
+
+function escapeHtmlText(str: string): string {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 interface OrderDetailModalProps {
   order: OrderDTO & { isSimulated?: boolean };
@@ -40,7 +68,7 @@ interface OrderDetailModalProps {
   currentHref: string;
   closeHref: string;
   onClose: () => void;
-  onPatchOrder?: (patch: Partial<Pick<OrderDTO, "status" | "depositPaid">>) => void;
+  onPatchOrder?: (patch: OrderEditablePatch) => void;
   onDeleteSimulated?: () => void;
   onOpenWhatsAppSheet?: (mode: "charge_deposit" | "notify_ready") => void;
   isDemoMode?: boolean;
@@ -63,6 +91,18 @@ export function OrderDetailModal({
   const [justStamped, setJustStamped] = useState(false);
   const [waTone, setWaTone] = useState<MessageTone>("carinhoso");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editDate, setEditDate] = useState(order.deliveryDate);
+  const [editTime, setEditTime] = useState(order.deliveryTime);
+  const [editDeliveryType, setEditDeliveryType] = useState<"retirada" | "entrega">(
+    order.deliveryType
+  );
+  const [editAddress, setEditAddress] = useState(order.address || "");
+  const [editTotal, setEditTotal] = useState(String(order.totalAmount));
+  const [editDeposit, setEditDeposit] = useState(String(order.depositPaid || 0));
+  const [editNotes, setEditNotes] = useState(order.notes || "");
+  const [editError, setEditError] = useState<string | null>(null);
 
   const st = getStatusMeta(order.status);
   const balance = getOrderBalance(order);
@@ -108,7 +148,7 @@ export function OrderDetailModal({
   )}`;
 
   async function applyInteractivePatch(
-    patch: Partial<Pick<OrderDTO, "status" | "depositPaid">>,
+    patch: OrderEditablePatch,
     triggerStamp = false
   ) {
     if (triggerStamp) {
@@ -118,6 +158,120 @@ export function OrderDetailModal({
       setJustStamped(true);
     }
     onPatchOrder?.(patch);
+  }
+
+  function startEditing() {
+    setEditDate(order.deliveryDate);
+    setEditTime(order.deliveryTime);
+    setEditDeliveryType(order.deliveryType);
+    setEditAddress(order.address || "");
+    setEditTotal(String(order.totalAmount));
+    setEditDeposit(String(order.depositPaid || 0));
+    setEditNotes(order.notes || "");
+    setEditError(null);
+    setEditing(true);
+  }
+
+  function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    const parsedTotal = Number(String(editTotal).replace(",", "."));
+    const parsedDeposit = Number(String(editDeposit || "0").replace(",", "."));
+    if (!Number.isFinite(parsedTotal) || parsedTotal <= 0) {
+      setEditError("Informe um valor total maior que zero.");
+      return;
+    }
+    if (!Number.isFinite(parsedDeposit) || parsedDeposit < 0 || parsedDeposit > parsedTotal) {
+      setEditError("O valor pago deve estar entre R$ 0 e o valor total.");
+      return;
+    }
+    if (!editDate || !/^\d{4}-\d{2}-\d{2}$/.test(editDate)) {
+      setEditError("Informe uma data válida.");
+      return;
+    }
+    if (!editTime || !/^\d{2}:\d{2}$/.test(editTime)) {
+      setEditError("Informe um horário válido.");
+      return;
+    }
+
+    const effectiveType = tenant.offersDelivery ? editDeliveryType : "retirada";
+    const resolvedAddress =
+      effectiveType === "entrega"
+        ? editAddress.trim() || customer.address || "Endereço a confirmar"
+        : "Retirada no local";
+
+    setEditError(null);
+    applyInteractivePatch({
+      deliveryDate: editDate,
+      deliveryTime: editTime,
+      deliveryType: effectiveType,
+      address: resolvedAddress,
+      totalAmount: Number(parsedTotal.toFixed(2)),
+      depositPaid: Number(parsedDeposit.toFixed(2)),
+      notes: editNotes.trim(),
+    });
+    setEditing(false);
+  }
+
+  function handlePrintComanda() {
+    if (typeof window === "undefined") return;
+    const win = window.open("", "_blank", "width=420,height=680");
+    if (!win) return;
+    const allergyHtml = allergy
+      ? `<div style="background:#FEE2E2;border:1px solid #FCA5A5;color:#991B1B;padding:8px 10px;border-radius:8px;font-weight:700;font-size:12px;margin:10px 0;">⚠️ ${escapeHtmlText(allergy.label)}</div>`
+      : "";
+    const itemsHtml = order.items
+      .map((it) => {
+        const customParts = [
+          it.customization?.massa ? `Massa: ${escapeHtmlText(it.customization.massa)}` : "",
+          it.customization?.recheio ? `Recheio: ${escapeHtmlText(it.customization.recheio)}` : "",
+          it.customization?.tema ? `Tema/Obs: ${escapeHtmlText(it.customization.tema)}` : "",
+        ].filter(Boolean);
+        return `<div style="padding:8px 0;border-bottom:1px dashed #D6CFC7;">
+          <div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;">
+            <span>${it.quantity}x ${escapeHtmlText(it.itemName)} (${escapeHtmlText(it.sizeLabel)})</span>
+            <span>${escapeHtmlText(formatBRL(it.unitPrice * it.quantity))}</span>
+          </div>
+          ${customParts.map((p) => `<div style="font-size:12px;color:#5C554E;margin-top:2px;">${p}</div>`).join("")}
+        </div>`;
+      })
+      .join("");
+    win.document.write(`<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Comanda ${escapeHtmlText(order.code)}</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1A1816; padding: 20px; max-width: 360px; margin: 0 auto; }
+  .muted { color: #706860; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+  h1 { font-size: 20px; margin: 4px 0; }
+  .box { background: #FAF6F0; border: 1px solid #E8E0D5; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 12px; }
+  @media print { body { padding: 0; } }
+</style>
+</head>
+<body>
+  <div class="muted">${escapeHtmlText(tenant.name)} · COMANDA DE PRODUÇÃO</div>
+  <h1>${escapeHtmlText(order.code)} · ${escapeHtmlText(st.label)}</h1>
+  <div style="font-size:13px;font-weight:700;">${escapeHtmlText(customer.name)}</div>
+  <div style="font-size:12px;color:#5C554E;">${escapeHtmlText(customer.phone)}</div>
+  ${allergyHtml}
+  <div class="box">
+    <div><strong>Data:</strong> ${escapeHtmlText(formatDateBR(order.deliveryDate))} às ${escapeHtmlText(order.deliveryTime)}</div>
+    <div style="margin-top:4px;"><strong>${order.deliveryType === "entrega" ? "Entrega" : "Retirada"}:</strong> ${escapeHtmlText(order.address || "Retirada no local")}</div>
+    ${order.notes ? `<div style="margin-top:4px;"><strong>Obs:</strong> ${escapeHtmlText(order.notes)}</div>` : ""}
+  </div>
+  <div style="margin-top:12px;">
+    <div class="muted" style="margin-bottom:4px;">Itens</div>
+    ${itemsHtml}
+  </div>
+  <div class="box" style="margin-top:12px;">
+    <div style="display:flex;justify-content:space-between;"><span>Total:</span><strong>${escapeHtmlText(formatBRL(order.totalAmount))}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span>Pago:</span><strong>${escapeHtmlText(formatBRL(order.depositPaid))}</strong></div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px;padding-top:4px;border-top:1px solid #E8E0D5;"><span>Falta:</span><strong>${escapeHtmlText(formatBRL(balance))}</strong></div>
+  </div>
+  <script>window.onload = function() { window.print(); };</script>
+</body>
+</html>`);
+    win.document.close();
   }
 
   const stampLabel =
@@ -163,20 +317,42 @@ export function OrderDetailModal({
       onClose={onClose}
       maxWidth="2xl"
       headerExtra={
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
-            {order.code}
-          </span>
-          <StatusBadge status={order.status} />
-          {order.source === "catalogo" && (
-            <span className="whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--surface-subtle)] text-[var(--ink-soft)]">
-              Via catálogo
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold tabular-nums whitespace-nowrap text-[var(--ink-muted)]">
+              {order.code}
             </span>
-          )}
+            <StatusBadge status={order.status} />
+            {order.source === "catalogo" && (
+              <span className="whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--surface-subtle)] text-[var(--ink-soft)]">
+                Via catálogo
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5">
+            {(!isDemoMode || order.isSimulated) && !editing && (
+              <button
+                type="button"
+                onClick={startEditing}
+                className="btn-ghost px-2.5 min-h-[34px] rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Pencil className="w-3 h-3" />
+                <span>Editar</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handlePrintComanda}
+              className="btn-ghost px-2.5 min-h-[34px] rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Printer className="w-3 h-3" />
+              <span>Comanda</span>
+            </button>
+          </div>
         </div>
       }
       footer={
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           {order.isSimulated ? (
             <button
               type="button"
@@ -212,18 +388,51 @@ export function OrderDetailModal({
                 onClick={() => setConfirmingDelete(false)}
                 className="btn-ghost px-3 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
               >
-                Cancelar
+                Voltar
+              </button>
+            </div>
+          ) : confirmingCancel ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  applyInteractivePatch({ status: "cancelado" });
+                  setConfirmingCancel(false);
+                }}
+                className="px-3.5 min-h-[44px] rounded-xl text-xs font-bold bg-[#92400E] text-white hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer"
+              >
+                <Ban className="w-3.5 h-3.5" />
+                <span>Confirmar cancelamento</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingCancel(false)}
+                className="btn-ghost px-3 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer"
+              >
+                Voltar
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmingDelete(true)}
-              className="px-4 min-h-[44px] rounded-xl text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger-soft)] transition-colors flex items-center gap-1.5 cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Excluir</span>
-            </button>
+            <div className="flex items-center gap-2">
+              {order.status !== "entregue" && order.status !== "cancelado" && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingCancel(true)}
+                  className="px-3.5 min-h-[44px] rounded-xl text-xs font-bold text-[#92400E] border border-[#FCD34D] bg-[#FEF3C7]/60 hover:bg-[#FEF3C7] transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Ban className="w-3.5 h-3.5" />
+                  <span>Cancelar pedido</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setConfirmingDelete(true)}
+                className="px-3.5 min-h-[44px] rounded-xl text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/35 hover:bg-[var(--danger-soft)] transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Excluir</span>
+              </button>
+            </div>
           )}
           <Link
             href={closeHref}
@@ -243,8 +452,172 @@ export function OrderDetailModal({
         </div>
       )}
 
+      {/* Formulário inline de edição da encomenda */}
+      {editing && (
+        <form
+          onSubmit={handleSaveEdit}
+          className="rounded-2xl bg-[var(--bg-page)] border border-[var(--brand)]/35 p-4 space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[var(--ink)]">
+              Editar dados da encomenda
+            </span>
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+            >
+              Cancelar edição
+            </button>
+          </div>
+          {editError && (
+            <div className="rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] px-3 py-2 text-xs font-semibold">
+              {editError}
+            </div>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--ink-soft)] mb-1">
+                Data
+              </label>
+              <PtBrDateField
+                name="editDeliveryDate"
+                value={editDate}
+                onChangeISO={(iso) => iso && setEditDate(iso)}
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--ink-soft)] mb-1">
+                Horário
+              </label>
+              <PtBrTimeField
+                name="editDeliveryTime"
+                value={editTime}
+                onChange={setEditTime}
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--ink-soft)] mb-1">
+                Modalidade
+              </label>
+              {tenant.offersDelivery ? (
+                <CustomSelect
+                  value={editDeliveryType}
+                  onChange={(v) =>
+                    setEditDeliveryType(v === "entrega" ? "entrega" : "retirada")
+                  }
+                  ariaLabel="Modalidade"
+                  options={[
+                    { value: "retirada", label: "Retirada" },
+                    { value: "entrega", label: "Entrega" },
+                  ]}
+                />
+              ) : (
+                <div className="input-field px-3 min-h-[42px] rounded-xl text-xs font-semibold flex items-center bg-[var(--surface-subtle)]">
+                  Retirada
+                </div>
+              )}
+            </div>
+          </div>
+
+          {tenant.offersDelivery && editDeliveryType === "entrega" && (
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--ink-soft)] mb-1">
+                Endereço de entrega
+              </label>
+              <input
+                type="text"
+                value={editAddress}
+                onChange={(e) => setEditAddress(e.target.value)}
+                placeholder="Rua, número, complemento e bairro"
+                className="input-field w-full px-3 min-h-[42px] rounded-xl text-xs sm:text-sm"
+              />
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--ink-soft)] mb-1">
+                Total (R$)
+              </label>
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={editTotal}
+                onChange={(e) => setEditTotal(e.target.value)}
+                required
+                className="input-field w-full px-3 min-h-[42px] rounded-xl text-xs sm:text-sm font-bold tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--ink-soft)] mb-1">
+                Valor já pago (R$)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={editDeposit}
+                onChange={(e) => setEditDeposit(e.target.value)}
+                className="input-field w-full px-3 min-h-[42px] rounded-xl text-xs sm:text-sm tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-[var(--ink-soft)] mb-1">
+              Observações e alergias
+            </label>
+            <textarea
+              rows={2}
+              value={editNotes}
+              onChange={(e) => setEditNotes(e.target.value)}
+              className="input-field w-full px-3 py-2 rounded-xl text-xs sm:text-sm"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className="btn-ghost px-4 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="btn-brand px-4 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer"
+            >
+              Salvar alterações
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Banner de pedido cancelado */}
+      {order.status === "cancelado" && (
+        <div className="rounded-2xl bg-[#FEE2E2]/70 border border-[#FCA5A5] p-3.5 flex flex-wrap items-center justify-between gap-2.5 text-xs text-[#991B1B]">
+          <div>
+            <strong className="block">Pedido cancelado</strong>
+            <span>A vaga desta data foi liberada na sua agenda.</span>
+          </div>
+          {(!isDemoMode || order.isSimulated) && (
+            <button
+              type="button"
+              onClick={() => applyInteractivePatch({ status: "orcamento" })}
+              className="btn-ghost px-3.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reabrir como Orçamento</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Próxima ação contextual exata por status */}
-      {order.status !== "entregue" && (
+      {order.status !== "entregue" && order.status !== "cancelado" && (
         <div className="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-warm)] p-3.5 flex flex-wrap items-center justify-between gap-2.5">
           <div className="text-xs text-[var(--ink-soft)]">
             <span className="font-bold text-[var(--ink)] block">
@@ -373,7 +746,7 @@ export function OrderDetailModal({
                 action="/api/actions"
                 onSubmit={(e) => {
                   setAdvancingStatus(s.id);
-                  if (order.isSimulated) {
+                  if (order.isSimulated || onPatchOrder) {
                     e.preventDefault();
                     applyInteractivePatch({ status: s.id });
                   }
@@ -531,7 +904,7 @@ export function OrderDetailModal({
           )}
         </div>
 
-        {balance > 0 && (
+        {balance > 0 && order.status !== "cancelado" && (
           <>
             <TicketNotchDivider notchBg="#FFFFFF" className="-mx-4" />
             <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
