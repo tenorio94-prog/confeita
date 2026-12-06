@@ -9,9 +9,9 @@ import {
   LogOut,
   MessageCircle,
   SlidersHorizontal,
-  Sparkles,
   User,
   UserCog,
+  UserPlus,
 } from "lucide-react";
 import { formatTrialEndShortBR } from "@/lib/promo-coupons";
 import { buildSupportWhatsAppUrl } from "@/lib/site";
@@ -184,7 +184,7 @@ export function UserAccountMenu({
             onClick={() => runAndClose(() => onOpenAuth?.())}
             className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-[13px] lg:text-xs font-bold text-[var(--brand)] hover:bg-[var(--brand-soft)]/60 transition-colors cursor-pointer"
           >
-            <Sparkles className="w-4 h-4 shrink-0" />
+            <UserPlus className="w-4 h-4 shrink-0" />
             <span>Criar conta grátis</span>
           </button>
           <Link

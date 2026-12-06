@@ -88,9 +88,6 @@ export function HeroAtelierMirror({
       {/* Coluna esquerda: Título do simulador + controles interativos */}
       <div className="lg:col-span-6 space-y-5">
         <div className="space-y-3">
-          <p className="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--ink-muted)]">
-            Teste ao vivo
-          </p>
           <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.06] text-[var(--ink)]">
             Veja sua confeitaria pronta em 30 segundos
           </h2>
@@ -135,8 +132,8 @@ export function HeroAtelierMirror({
           </div>
 
           <div>
-            <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[var(--ink-muted)] mb-2">
-              Escolha a cor do seu cardápio
+            <p className="text-xs font-bold text-[var(--ink)] mb-2">
+              Cor do cardápio
             </p>
             <div className="flex flex-wrap items-center gap-2">
               {PALETTE_LIST.map((pal) => {
@@ -220,10 +217,10 @@ export function HeroAtelierMirror({
           >
             <div className="flex items-center justify-between gap-2">
               <span
-                className="text-[10px] uppercase tracking-[0.14em] font-bold"
+                className="text-xs font-semibold"
                 style={{ color: activePalette.accent }}
               >
-                Catálogo sob encomenda
+                Cardápio sob encomenda
               </span>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-[#7A2E1C]/12 text-[10px] font-bold text-[#1A1816] tabular-nums whitespace-nowrap">
                 <Clock className="w-3 h-3" style={{ color: activePalette.accent }} />

@@ -7,7 +7,6 @@ import {
   Loader2,
   MessageCircle,
   ShieldCheck,
-  Sparkles,
   Ticket,
 } from "lucide-react";
 import { PLAN_PRICING } from "@/lib/plan-pricing";
@@ -355,8 +354,7 @@ export function UpgradePlanModal({
                 : "border-[var(--border-warm)] bg-[var(--surface)] hover:border-[var(--border-input)]"
             }`}
           >
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--brand)] text-white text-[10px] font-bold uppercase tracking-[0.1em] mb-2">
-              <Sparkles className="w-3 h-3" />
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[var(--brand)] text-white text-[10px] font-bold uppercase tracking-[0.1em] mb-2">
               Mais vantajoso · {PLAN_PRICING.pro_yearly.discountPercent}% OFF
             </span>
             <div className="font-display text-lg font-bold text-[var(--ink)]">

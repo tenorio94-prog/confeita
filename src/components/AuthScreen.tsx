@@ -9,7 +9,6 @@ import {
   EyeOff,
   Loader2,
   Mail,
-  Sparkles,
   Ticket,
 } from "lucide-react";
 import { ConfeitaLogo } from "./BrandMark";
@@ -295,10 +294,6 @@ export function AuthScreen({
       <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
         <div className="w-full max-w-md surface-card rounded-3xl p-6 sm:p-8 space-y-6">
           <div className="space-y-2 text-center">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.08em] bg-[var(--tint-porcelain)] text-[var(--brand)]">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Sua confeitaria no ar</span>
-            </span>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink)]">
               {mode === "register"
                 ? "Crie sua confeitaria grátis"

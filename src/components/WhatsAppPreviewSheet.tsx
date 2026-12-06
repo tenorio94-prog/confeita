@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, ExternalLink, MessageCircle, Sparkles } from "lucide-react";
+import { Check, Copy, ExternalLink, MessageCircle } from "lucide-react";
 import {
   cleanPhone,
   formatBRL,
@@ -336,7 +336,7 @@ export function WhatsAppPreviewSheet({
       <div className="rounded-2xl bg-[#E6F3EC]/65 border border-[#B6DEC9] p-3.5 space-y-2">
         <div className="flex items-center justify-between text-[11px] font-bold text-[#1F5B40]">
           <span className="inline-flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5" />
+            <MessageCircle className="w-3.5 h-3.5" />
             Prévia editável para WhatsApp
           </span>
           <span className="tabular-nums">

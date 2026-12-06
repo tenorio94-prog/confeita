@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     siteName: "Confeita",
     title: "Confeita — Gestão de Encomendas & Catálogo para Confeiteiras",
     description:
-      "Transforme seu link da bio em pedidos organizados com sinal de 50% no Pix e comanda pronta no WhatsApp.",
+      "Cardápio online para confeiteiras: receba encomendas com sabor, data e sinal de 50% no Pix direto no WhatsApp.",
     images: [
       {
         url: "/images/og-confeita.jpg",

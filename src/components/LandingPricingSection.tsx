@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 
 export function LandingPricingSection({
   couponCode,
@@ -13,15 +13,9 @@ export function LandingPricingSection({
   return (
     <section
       id="planos"
-      className="max-w-6xl mx-auto px-5 sm:px-8 py-14 lg:py-20 space-y-8"
+      className="max-w-6xl mx-auto px-5 sm:px-8 py-10 lg:py-16 space-y-8"
     >
       <div className="space-y-3">
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--ink-muted)]">
-            03 / Planos sem pegadinha
-          </span>
-          <span className="h-px flex-1 bg-[#7A2E1C]/12" />
-        </div>
         <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.06] max-w-2xl text-[var(--ink)]">
           Comece grátis — e só pague quando sua cozinha estiver lotada.
         </h2>
@@ -128,8 +122,7 @@ export function LandingPricingSection({
         {/* 3. Plano Profissional Anual (Protagonista claro com borda terracota) */}
         <div className="bg-white text-[var(--ink)] rounded-3xl p-6 sm:p-7 border-2 border-[var(--brand)] shadow-[0_18px_40px_-18px_rgba(140,59,43,0.22)] flex flex-col justify-between gap-6 relative">
           <div className="space-y-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#2F5D46] text-white">
-              <Sparkles className="w-3.5 h-3.5" />
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#2F5D46] text-white">
               Mais vantajoso · Economize 60%
             </span>
             <h3 className="font-display text-2xl font-bold text-[var(--ink)]">
@@ -177,7 +170,7 @@ export function LandingPricingSection({
               <ArrowRight className="w-4 h-4 shrink-0" />
             </Link>
             <p className="text-[11px] text-center text-[var(--ink-muted)]">
-              7 dias grátis no Pix ou cartão · Cancele em 1 clique.
+              7 dias de teste antes da primeira cobrança.
             </p>
           </div>
         </div>

@@ -843,7 +843,7 @@ export function PublicCatalog({
                 key={p.id}
                 as="article"
                 delay={(idx % 4) * 60}
-                className="surface-card rounded-2xl overflow-hidden flex flex-col hover:-translate-y-0.5 hover:border-[var(--border-input)] hover:shadow-[0_14px_30px_-14px_rgba(26,24,22,0.16)] transition-[transform,border-color,box-shadow] duration-200 ease-out group"
+                className="surface-card rounded-2xl overflow-hidden flex flex-col"
               >
                 <div className="p-2.5 pb-0">
                   <div className="img-clip-frame relative aspect-[4/3] w-full rounded-xl overflow-hidden bg-[var(--bg-page)]">
@@ -853,12 +853,9 @@ export function PublicCatalog({
                         alt={p.name}
                         loading={idx < 2 ? "eager" : "lazy"}
                         decoding="async"
-                        className="w-full h-full object-cover ring-1 ring-black/5 group-hover:scale-[1.035] transition-transform duration-[380ms] ease-out"
+                        className="w-full h-full object-cover ring-1 ring-black/5"
                       />
                     </div>
-                    <span className="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-full bg-[var(--surface)]/92 backdrop-blur-xs border border-[var(--border-warm)] editorial-index text-[var(--ink)]">
-                      {p.category}
-                    </span>
                     {qtyInCart > 0 && (
                       <span className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-full bg-[var(--brand)] text-white text-[11px] font-bold tabular-nums shadow-xs">
                         {qtyInCart} na sacola
@@ -868,18 +865,14 @@ export function PublicCatalog({
                 </div>
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      {p.customizable ? (
-                        <span className="editorial-index text-[var(--brand)]">
-                          Personalize massa e recheio
-                        </span>
-                      ) : (
-                        <span className="editorial-index">Pronto para encomenda</span>
-                      )}
-                    </div>
-                    <h2 className="font-display text-xl font-bold mt-1.5">
+                    <h2 className="font-display text-xl font-bold">
                       {p.name}
                     </h2>
+                    {p.customizable && (
+                      <p className="text-xs font-medium text-[var(--brand)] mt-1">
+                        Personalize massa e recheio
+                      </p>
+                    )}
                     <p className="text-xs sm:text-sm text-[var(--ink-soft)] mt-1.5 leading-relaxed">
                       {p.description}
                     </p>
@@ -888,7 +881,7 @@ export function PublicCatalog({
                   <div className="flex items-center justify-between gap-3 pt-3.5 border-t border-[var(--border-warm)]">
                     <div>
                       {p.sizes.length > 1 && (
-                        <span className="text-[11px] uppercase tracking-[0.1em] text-[var(--ink-muted)] block">
+                        <span className="text-xs text-[var(--ink-muted)] block">
                           A partir de
                         </span>
                       )}

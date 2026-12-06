@@ -166,18 +166,12 @@ export default async function LandingPage({
           </div>
         </section>
 
-        {/* ==================== 01 / COMO FUNCIONA NA PRÁTICA ==================== */}
+        {/* ==================== COMO FUNCIONA NA PRÁTICA ==================== */}
         <section
           id="como-funciona"
-          className="max-w-6xl mx-auto px-5 sm:px-8 py-14 lg:py-20 space-y-10"
+          className="max-w-6xl mx-auto px-5 sm:px-8 py-10 lg:py-16 space-y-8"
         >
-          <div className="max-w-2xl space-y-3">
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--ink-muted)]">
-                01 / Como funciona na prática
-              </span>
-              <span className="h-px flex-1 bg-[#7A2E1C]/12" />
-            </div>
+          <div className="max-w-2xl">
             <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.06] text-[var(--ink)]">
               Do link na bio até a entrega sem perder um detalhe.
             </h2>
@@ -189,34 +183,26 @@ export default async function LandingPage({
           />
         </section>
 
-        {/* ==================== 02 / POR DENTRO DO PAINEL ==================== */}
+        {/* ==================== POR DENTRO DO PAINEL ==================== */}
         <section
           id="por-dentro"
           className="border-y border-[#7A2E1C]/10 bg-[#F5EFE7]"
         >
-          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-14 lg:py-20 space-y-8">
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--ink-muted)]">
-                  02 / Por dentro do painel
-                </span>
-                <span className="h-px flex-1 bg-[#7A2E1C]/12" />
-              </div>
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.06] max-w-2xl text-[var(--ink)]">
-                  Pensado para a rotina real entre forno e atendimento.
-                </h2>
-                <Link
-                  href={
-                    activeCoupon
-                      ? `/painel?cupom=${encodeURIComponent(activeCoupon.code)}`
-                      : "/painel"
-                  }
-                  className="btn-secondary-warm px-5 min-h-[48px] rounded-xl text-xs font-bold inline-flex items-center"
-                >
-                  Ver painel de exemplo
-                </Link>
-              </div>
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-10 lg:py-16 space-y-8">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.06] max-w-2xl text-[var(--ink)]">
+                Pensado para a rotina real entre forno e atendimento.
+              </h2>
+              <Link
+                href={
+                  activeCoupon
+                    ? `/painel?cupom=${encodeURIComponent(activeCoupon.code)}`
+                    : "/painel"
+                }
+                className="btn-secondary-warm px-5 min-h-[48px] rounded-xl text-xs font-bold inline-flex items-center"
+              >
+                Ver painel de exemplo
+              </Link>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -324,51 +310,39 @@ export default async function LandingPage({
                 </div>
               </div>
 
-              {/* Faixa compacta: detalhes da cozinha real */}
-              <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="rounded-2xl bg-white border border-[#7A2E1C]/12 p-4 flex items-start gap-3">
-                  <span className="w-8 h-8 rounded-full bg-[#FEE2E2] text-[#991B1B] inline-flex items-center justify-center shrink-0 mt-0.5">
-                    <AlertTriangle className="w-4 h-4" />
-                  </span>
-                  <div className="space-y-1 min-w-0">
-                    <h4 className="font-display text-base font-bold text-[var(--ink)]">
-                      Alerta automático de alergia
-                    </h4>
-                    <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
-                      Palavras como “sem lactose” ou “amendoim” acendem uma fita
-                      vermelha no topo da comanda.
-                    </p>
-                  </div>
+              {/* Faixa editorial simples: detalhes da cozinha real (sem quadradinhos coloridos nem cards repetidos) */}
+              <div className="lg:col-span-12 border-t border-[#7A2E1C]/12 pt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="space-y-1.5">
+                  <h4 className="font-display text-base font-bold text-[var(--ink)] inline-flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-[#991B1B] shrink-0" />
+                    <span>Alerta automático de alergia</span>
+                  </h4>
+                  <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed">
+                    Palavras como “sem lactose” ou “amendoim” acendem uma fita
+                    vermelha no topo da comanda.
+                  </p>
                 </div>
 
-                <div className="rounded-2xl bg-white border border-[#7A2E1C]/12 p-4 flex items-start gap-3">
-                  <span className="w-8 h-8 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] inline-flex items-center justify-center shrink-0 mt-0.5">
-                    <Users className="w-4 h-4" />
-                  </span>
-                  <div className="space-y-1 min-w-0">
-                    <h4 className="font-display text-base font-bold text-[var(--ink)]">
-                      Histórico de clientes
-                    </h4>
-                    <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
-                      Cada pedido salva telefone, encomendas anteriores e o
-                      recheio favorito sem cadastro manual.
-                    </p>
-                  </div>
+                <div className="space-y-1.5">
+                  <h4 className="font-display text-base font-bold text-[var(--ink)] inline-flex items-center gap-2">
+                    <Users className="w-4 h-4 text-[var(--brand)] shrink-0" />
+                    <span>Histórico de clientes</span>
+                  </h4>
+                  <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed">
+                    Cada pedido salva telefone, encomendas anteriores e o
+                    recheio favorito sem cadastro manual.
+                  </p>
                 </div>
 
-                <div className="rounded-2xl bg-white border border-[#7A2E1C]/12 p-4 flex items-start gap-3">
-                  <span className="w-8 h-8 rounded-full bg-[#E6F3EC] text-[#1F5B40] inline-flex items-center justify-center shrink-0 mt-0.5">
-                    <SlidersHorizontal className="w-4 h-4" />
-                  </span>
-                  <div className="space-y-1 min-w-0">
-                    <h4 className="font-display text-base font-bold text-[var(--ink)]">
-                      Regras flexíveis e pedido manual
-                    </h4>
-                    <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
-                      Cobre 30%, 50% ou 100%, pause itens em 1 toque e lance
-                      encomendas recebidas por áudio.
-                    </p>
-                  </div>
+                <div className="space-y-1.5">
+                  <h4 className="font-display text-base font-bold text-[var(--ink)] inline-flex items-center gap-2">
+                    <SlidersHorizontal className="w-4 h-4 text-[#1F5B40] shrink-0" />
+                    <span>Regras flexíveis e pedido manual</span>
+                  </h4>
+                  <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed">
+                    Cobre 30%, 50% ou 100%, pause itens em 1 toque e lance
+                    encomendas recebidas por áudio.
+                  </p>
                 </div>
               </div>
             </div>
@@ -379,11 +353,8 @@ export default async function LandingPage({
         <LandingPricingSection couponCode={activeCoupon?.code || null} />
 
         {/* ==================== DÚVIDAS FREQUENTES ==================== */}
-        <section className="max-w-4xl mx-auto px-5 sm:px-8 pb-16 lg:pb-24 space-y-6">
-          <div className="space-y-2 text-center">
-            <span className="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--ink-muted)]">
-              Dúvidas comuns
-            </span>
+        <section className="max-w-4xl mx-auto px-5 sm:px-8 pb-12 lg:pb-16 space-y-6">
+          <div className="text-center">
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-[var(--ink)]">
               Antes de começar, sem letra miúda
             </h2>
@@ -404,15 +375,11 @@ export default async function LandingPage({
           </div>
         </section>
 
-        {/* ==================== 04 / BANNER FINAL HUMANO ==================== */}
-        <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-14 lg:pb-20">
+        {/* ==================== BANNER FINAL HUMANO ==================== */}
+        <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-12 lg:pb-16">
           <div className="rounded-3xl bg-[var(--surface-espresso)] text-[#FAF6F0] border border-[#7A2E1C]/25 shadow-[0_18px_40px_-16px_rgba(26,24,22,0.35)] overflow-hidden p-6 sm:p-10 lg:p-12">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
               <div className="lg:col-span-7 space-y-5 text-left">
-                <span className="inline-block text-xs font-semibold uppercase tracking-[0.14em] text-[#D7C9BE]">
-                  04 / Próximo passo
-                </span>
-
                 <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.06] text-white">
                   Pronta para tirar as encomendas do caderninho?
                 </h2>
@@ -447,24 +414,14 @@ export default async function LandingPage({
                 </div>
               </div>
 
-              <div className="lg:col-span-5 relative">
+              <div className="lg:col-span-5">
                 <div className="relative rounded-2xl overflow-hidden border border-white/12 bg-[#3A2B26]">
                   <img
                     src="/images/cta-confeiteira.jpg"
                     alt="Confeiteira artesanal sorrindo segurando bolo decorado"
-                    loading="lazy"
                     decoding="async"
                     className="w-full aspect-[4/3] object-cover object-center"
                   />
-                  <div className="absolute bottom-3 left-3 max-w-[calc(100%-24px)] bg-white/95 backdrop-blur-sm text-[#1A1816] rounded-xl px-3.5 py-2 shadow-[0_12px_28px_-14px_rgba(20,12,10,0.45)] flex items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="w-2.5 h-2.5 rounded-full bg-[#2F5D46] shrink-0"
-                    />
-                    <span className="text-xs font-bold tabular-nums truncate">
-                      Comanda #CF-1045 · Pronto para entrega
-                    </span>
-                  </div>
                 </div>
               </div>
             </div>

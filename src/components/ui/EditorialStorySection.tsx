@@ -1,4 +1,4 @@
-import { Check, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { Check, MessageCircle, ShieldCheck } from "lucide-react";
 
 interface EditorialStorySectionProps {
   tenantName: string;
@@ -10,18 +10,10 @@ export function EditorialStorySection({
   tenantSlug,
 }: EditorialStorySectionProps) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-      {/* 01 Link na bio */}
-      <div className="rounded-3xl bg-white border border-[#7A2E1C]/12 shadow-[0_10px_24px_-14px_rgba(110,45,28,0.12)] p-5 sm:p-6 flex flex-col justify-between gap-5">
-        <div className="space-y-2.5">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full font-display text-xs font-bold tabular-nums bg-[#EFE6DC] text-[var(--ink-soft)] border border-[#7A2E1C]/12 shrink-0">
-              01
-            </span>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-              Link na bio
-            </span>
-          </div>
+    <div className="rounded-3xl bg-white border border-[#7A2E1C]/12 shadow-[0_10px_24px_-14px_rgba(110,45,28,0.12)] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#7A2E1C]/12 overflow-hidden">
+      {/* Coluna 1: Link na bio */}
+      <div className="p-5 sm:p-6 flex flex-col justify-between gap-5">
+        <div className="space-y-2">
           <h3 className="font-display text-xl font-bold text-[#1A1816] leading-snug">
             Seu cardápio com a sua cara
           </h3>
@@ -35,7 +27,7 @@ export function EditorialStorySection({
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[var(--ink-muted)]">
             <span className="truncate">/{tenantSlug}</span>
             <span className="inline-flex items-center gap-1 text-[#2F5D46] shrink-0">
-              <Sparkles className="w-3 h-3" />
+              <Check className="w-3 h-3" />
               {tenantName}
             </span>
           </div>
@@ -50,17 +42,9 @@ export function EditorialStorySection({
         </div>
       </div>
 
-      {/* 02 Sinal no Pix */}
-      <div className="rounded-3xl bg-white border border-[#7A2E1C]/12 shadow-[0_10px_24px_-14px_rgba(110,45,28,0.12)] p-5 sm:p-6 flex flex-col justify-between gap-5">
-        <div className="space-y-2.5">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full font-display text-xs font-bold tabular-nums bg-[#EFE6DC] text-[var(--ink-soft)] border border-[#7A2E1C]/12 shrink-0">
-              02
-            </span>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-              Sinal no Pix
-            </span>
-          </div>
+      {/* Coluna 2: Sinal no Pix */}
+      <div className="p-5 sm:p-6 flex flex-col justify-between gap-5">
+        <div className="space-y-2">
           <h3 className="font-display text-xl font-bold text-[#1A1816] leading-snug">
             Pedido pronto no WhatsApp
           </h3>
@@ -89,17 +73,9 @@ export function EditorialStorySection({
         </div>
       </div>
 
-      {/* 03 Forno protegido */}
-      <div className="rounded-3xl bg-white border border-[#7A2E1C]/12 shadow-[0_10px_24px_-14px_rgba(110,45,28,0.12)] p-5 sm:p-6 flex flex-col justify-between gap-5">
-        <div className="space-y-2.5">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full font-display text-xs font-bold tabular-nums bg-[#EFE6DC] text-[var(--ink-soft)] border border-[#7A2E1C]/12 shrink-0">
-              03
-            </span>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-              Forno protegido
-            </span>
-          </div>
+      {/* Coluna 3: Forno protegido */}
+      <div className="p-5 sm:p-6 flex flex-col justify-between gap-5">
+        <div className="space-y-2">
           <h3 className="font-display text-xl font-bold text-[#1A1816] leading-snug">
             Agenda com limite diário
           </h3>

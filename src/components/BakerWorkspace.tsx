@@ -28,7 +28,6 @@ import {
   Search,
   Settings2,
   Smartphone,
-  Sparkles,
   Store,
   Users,
   X,
@@ -1313,7 +1312,7 @@ export function BakerWorkspace({
                     onClick={() => setUpgradeModalOpen(true)}
                     className="btn-secondary-warm w-full min-h-[36px] px-2 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-[var(--brand)]" />
+                    <ArrowRight className="w-3.5 h-3.5 text-[var(--brand)]" />
                     <span>Testar 7 dias grátis</span>
                   </button>
                 </>
@@ -1526,7 +1525,7 @@ export function BakerWorkspace({
             <div className="flex items-center gap-2 shrink-0">
               <Link
                 href="/entrar?mode=login"
-                className="font-bold text-[var(--ink-soft)] hover:text-[var(--ink)] underline whitespace-nowrap"
+                className="font-bold text-[var(--ink-soft)] hover:text-[var(--ink)] underline whitespace-nowrap min-h-[44px] lg:min-h-0 inline-flex items-center px-1.5"
               >
                 Entrar
               </Link>
@@ -1823,7 +1822,7 @@ export function BakerWorkspace({
                   type="button"
                   onClick={() => setMobileCashExpanded((v) => !v)}
                   aria-expanded={mobileCashExpanded}
-                  className="w-full min-h-[40px] px-3.5 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer text-left"
+                  className="w-full min-h-[44px] px-3.5 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer text-left"
                 >
                   <span className="tabular-nums truncate">
                     <strong className="text-[var(--ink)]">
@@ -1850,7 +1849,7 @@ export function BakerWorkspace({
                         <button
                           type="button"
                           onClick={() => setCashPeriod("week")}
-                          className={`px-2.5 min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                          className={`px-2.5 min-h-[44px] lg:min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                             cashPeriod === "week"
                               ? "bg-white text-[var(--ink)] shadow-xs"
                               : "text-[var(--ink-muted)]"
@@ -1861,7 +1860,7 @@ export function BakerWorkspace({
                         <button
                           type="button"
                           onClick={() => setCashPeriod("month")}
-                          className={`px-2.5 min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                          className={`px-2.5 min-h-[44px] lg:min-h-[28px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                             cashPeriod === "month"
                               ? "bg-white text-[var(--ink)] shadow-xs"
                               : "text-[var(--ink-muted)]"
@@ -1957,7 +1956,7 @@ export function BakerWorkspace({
                       <button
                         type="button"
                         onClick={() => setCashPeriod("week")}
-                        className={`px-2.5 min-h-[26px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                        className={`px-2.5 min-h-[44px] lg:min-h-[26px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                           cashPeriod === "week"
                             ? "bg-white text-[var(--ink)] shadow-xs"
                             : "text-[var(--ink-muted)]"
@@ -1968,7 +1967,7 @@ export function BakerWorkspace({
                       <button
                         type="button"
                         onClick={() => setCashPeriod("month")}
-                        className={`px-2.5 min-h-[26px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                        className={`px-2.5 min-h-[44px] lg:min-h-[26px] rounded-md text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                           cashPeriod === "month"
                             ? "bg-white text-[var(--ink)] shadow-xs"
                             : "text-[var(--ink-muted)]"
@@ -4079,8 +4078,7 @@ export function BakerWorkspace({
                                   <Link
                                     href={orderHref}
                                     onClick={() => setActiveOrderId(o.id)}
-                                    className="group/open surface-card rounded-2xl p-4 sm:p-5 border-l-4 hover:border-[var(--border-input)] transition-[border-color,box-shadow] duration-150 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer"
-                                    style={{ borderLeftColor: statusColor }}
+                                    className="group/open surface-card rounded-2xl p-4 sm:p-5 hover:border-[var(--border-input)] transition-[border-color,box-shadow] duration-150 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer"
                                   >
                                     <div className="min-w-0 flex-1">
                                       <div className="flex flex-wrap items-center gap-2">
