@@ -8,6 +8,7 @@ import {
   type FormEventHandler,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 
@@ -18,6 +19,7 @@ interface BottomSheetModalProps {
   closeHref?: string;
   onClose: () => void;
   maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl";
+  portal?: boolean;
   footer?: ReactNode;
   children: ReactNode;
   formProps?: {
@@ -44,6 +46,7 @@ export function BottomSheetModal({
   closeHref,
   onClose,
   maxWidth = "lg",
+  portal = false,
   footer,
   children,
   formProps,
@@ -127,7 +130,11 @@ export function BottomSheetModal({
     <>
       <div
         style={{ backgroundColor: "#FFFFFF" }}
-        className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-6 sm:px-6 space-y-4 bg-white"
+        className={`flex-1 overflow-y-auto overscroll-contain px-5 pt-4 sm:px-6 space-y-4 bg-white ${
+          footer
+            ? "pb-6"
+            : "pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] md:pb-6"
+        }`}
       >
         {children}
       </div>
@@ -145,7 +152,7 @@ export function BottomSheetModal({
 
   const panelClass = `relative z-10 ${closing ? "sheet-exit" : "sheet-enter"} modal-surface bg-white w-full ${WIDTH_CLASS[maxWidth]} rounded-t-3xl md:rounded-3xl max-h-[92dvh] md:max-h-[88vh] flex flex-col overflow-hidden`;
 
-  return (
+  const modalTree = (
     <div
       className="fixed inset-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-4 overscroll-contain overflow-hidden isolate"
       role="dialog"
@@ -193,4 +200,8 @@ export function BottomSheetModal({
       )}
     </div>
   );
+
+  return portal && typeof document !== "undefined"
+    ? createPortal(modalTree, document.body)
+    : modalTree;
 }

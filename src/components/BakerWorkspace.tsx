@@ -739,6 +739,7 @@ export function BakerWorkspace({
   }
 
   async function handleLogout() {
+    setNotice("Saindo da conta...");
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
     window.location.href = "/entrar?mode=login";
   }
@@ -1410,24 +1411,25 @@ export function BakerWorkspace({
       </aside>
 
       {/* ==================== MOBILE TOP BAR ==================== */}
-      <header className="lg:hidden sticky top-0 z-30 bg-[var(--bg-page)]/92 backdrop-blur-md border-b border-[var(--border-warm)] px-4 pb-2.5 safe-pt-header flex items-center justify-between gap-2">
-        <Link href="/">
+      <header className="lg:hidden sticky top-0 z-30 bg-[var(--bg-page)]/92 backdrop-blur-md border-b border-[var(--border-warm)] px-3 sm:px-4 pb-2.5 safe-pt-header flex items-center justify-between gap-2">
+        <Link href="/" className="shrink-0">
           <ConfeitaLogo size="sm" />
         </Link>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <Link
             href={storefrontHref}
-            className="btn-ghost px-2.5 min-h-[44px] rounded-xl text-xs font-bold flex items-center gap-1.5"
+            aria-label="Abrir cardápio"
+            className="btn-ghost px-2.5 min-h-[44px] rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
           >
-            <Store className="w-3.5 h-3.5 text-[var(--brand)]" />
-            <span>Cardápio</span>
+            <Store className="w-3.5 h-3.5 text-[var(--brand)] shrink-0" />
+            <span className="hidden min-[400px]:inline">Cardápio</span>
           </Link>
           <Link
             href={newOrderHref}
             onClick={(e) => openNewOrderOrUpgrade(e)}
-            className="btn-brand px-3 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1"
+            className="btn-brand px-2.5 sm:px-3 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1 whitespace-nowrap"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>Encomenda</span>
           </Link>
           <UserAccountMenu

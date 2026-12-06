@@ -135,7 +135,7 @@ export function UserAccountMenu({
       <button
         type="button"
         onClick={() => runAndClose(onOpenPlan)}
-        className="w-full min-h-[42px] px-3 rounded-xl flex items-center justify-between gap-2 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
+        className="w-full min-h-[44px] px-3 rounded-xl flex items-center justify-between gap-2 text-[13px] lg:text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
       >
         <span className="inline-flex items-center gap-2.5 min-w-0">
           <Crown className="w-4 h-4 text-[var(--brand)] shrink-0" />
@@ -156,7 +156,7 @@ export function UserAccountMenu({
         <button
           type="button"
           onClick={() => runAndClose(onOpenAccount)}
-          className="w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
+          className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-[13px] lg:text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
         >
           <UserCog className="w-4 h-4 text-[var(--ink-soft)] shrink-0" />
           <span className="truncate">Minha conta e senha</span>
@@ -166,7 +166,7 @@ export function UserAccountMenu({
       <button
         type="button"
         onClick={() => runAndClose(onOpenStoreSettings)}
-        className="w-full min-h-[42px] px-3 rounded-xl flex items-center justify-between gap-2 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
+        className="w-full min-h-[44px] px-3 rounded-xl flex items-center justify-between gap-2 text-[13px] lg:text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
       >
         <span className="inline-flex items-center gap-2.5 min-w-0">
           <SlidersHorizontal className="w-4 h-4 text-[var(--ink-soft)] shrink-0" />
@@ -182,7 +182,7 @@ export function UserAccountMenu({
           <button
             type="button"
             onClick={() => runAndClose(() => onOpenAuth?.())}
-            className="w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[var(--brand)] hover:bg-[var(--brand-soft)]/60 transition-colors cursor-pointer"
+            className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-[13px] lg:text-xs font-bold text-[var(--brand)] hover:bg-[var(--brand-soft)]/60 transition-colors cursor-pointer"
           >
             <Sparkles className="w-4 h-4 shrink-0" />
             <span>Criar conta grátis</span>
@@ -190,7 +190,7 @@ export function UserAccountMenu({
           <Link
             href="/entrar?mode=login"
             onClick={() => setOpen(false)}
-            className="w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors"
+            className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-[13px] lg:text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors"
           >
             <LogIn className="w-4 h-4 text-[var(--ink-soft)] shrink-0" />
             <span>Já tenho conta</span>
@@ -205,7 +205,7 @@ export function UserAccountMenu({
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => setOpen(false)}
-        className="w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors"
+        className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-[13px] lg:text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors"
       >
         <MessageCircle className="w-4 h-4 text-[#1F5B40] shrink-0" />
         <span>Ajuda e suporte</span>
@@ -235,7 +235,7 @@ export function UserAccountMenu({
           <button
             type="button"
             onClick={() => runAndClose(onLogout)}
-            className="w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[var(--danger)] hover:bg-[var(--danger-soft)] transition-colors cursor-pointer"
+            className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-[13px] lg:text-xs font-bold text-[var(--danger)] hover:bg-[var(--danger-soft)] transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4 shrink-0" />
             <span>Sair da conta</span>
@@ -271,6 +271,7 @@ export function UserAccountMenu({
 
         {open && (
           <BottomSheetModal
+            portal
             title={isDemoMode ? "Sua conta" : user?.name || tenant.name}
             subtitle={isDemoMode ? "Modo demonstração" : user?.email || ""}
             onClose={() => setOpen(false)}
