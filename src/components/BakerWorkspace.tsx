@@ -2399,41 +2399,25 @@ export function BakerWorkspace({
                                             {formatOrderBagSummary(order.items)}
                                           </p>
                                         </div>
-                                        <div className="text-right shrink-0">
-                                          <span className="font-display text-base font-bold tabular-nums whitespace-nowrap text-[var(--ink)] block">
+                                        <div className="text-right shrink-0 tabular-nums">
+                                          <span className="font-display text-base font-bold whitespace-nowrap text-[var(--ink)] block">
                                             {formatBRL(order.totalAmount)}
                                           </span>
-                                          {!isPaid && depTarget > 0 && (
-                                            <span className="text-[11px] font-semibold tabular-nums text-[var(--ink-muted)] whitespace-nowrap">
+                                          {isFullyPaid ? (
+                                            <span className="text-[11px] font-semibold text-[var(--success)] whitespace-nowrap">
+                                              Quitado
+                                            </span>
+                                          ) : bal > 0 ? (
+                                            <span className="text-[11px] font-semibold text-[var(--warning)] whitespace-nowrap">
+                                              Falta {formatBRL(bal)}
+                                            </span>
+                                          ) : !isPaid && depTarget > 0 ? (
+                                            <span className="text-[11px] font-semibold text-[var(--ink-muted)] whitespace-nowrap">
                                               Sinal {formatBRL(depTarget)}
                                             </span>
-                                          )}
+                                          ) : null}
                                         </div>
                                       </div>
-
-                                      {isFullyPaid ? (
-                                        <div>
-                                          <span
-                                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold uppercase tracking-[0.12em] ${
-                                              justStamped ? "paid-stamp-animate" : ""
-                                            }`}
-                                          >
-                                            <Check className="w-3 h-3" />
-                                            QUITADO · 100%
-                                          </span>
-                                        </div>
-                                      ) : isPaid && (
-                                        <div>
-                                          <span
-                                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold uppercase tracking-[0.12em] ${
-                                              justStamped ? "paid-stamp-animate" : ""
-                                            }`}
-                                          >
-                                            <Check className="w-3 h-3" />
-                                            SINAL PAGO · PIX
-                                          </span>
-                                        </div>
-                                      )}
                                     </div>
 
                                     <div className="px-4 pb-4 space-y-2">
@@ -2603,7 +2587,6 @@ export function BakerWorkspace({
                         );
                       }
                       const cust = getCustomer(order.customerId);
-                      const nextSt = getNextStatus(order.status);
                       const bal = getOrderBalance(order);
                       const first = order.items[0];
                       const itemNotes = order.items
@@ -2612,11 +2595,7 @@ export function BakerWorkspace({
                       const allergy = detectAllergyAlert(
                         `${order.notes} ${cust.notes} ${itemNotes}`
                       );
-                      const depTarget = getDepositAmount(order.totalAmount, depositPct);
                       const isFullyPaid = bal <= 0;
-                      const isPaid =
-                        depositPct > 0 &&
-                        toCents(order.depositPaid) >= toCents(depTarget);
                       const isSimulatedTarget = Boolean(
                         celebrationCode && order.code === celebrationCode
                       );
@@ -2681,19 +2660,10 @@ export function BakerWorkspace({
                                 </span>
                                 {order.deliveryDate < tISO &&
                                   order.status !== "entregue" && (
-                                    <span className="px-2 py-0.5 rounded-md border border-[#FCD34D] bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold uppercase tracking-[0.1em] whitespace-nowrap">
-                                      Atrasado
+                                    <span className="text-[11px] font-semibold text-[#92400E] whitespace-nowrap">
+                                      · Atrasado
                                     </span>
                                   )}
-                                {isFullyPaid ? (
-                                  <span className="px-2 py-0.5 rounded-md border border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold uppercase tracking-[0.1em] whitespace-nowrap">
-                                    Quitado · 100%
-                                  </span>
-                                ) : isPaid && (
-                                  <span className="px-2 py-0.5 rounded-md border border-[#B6DEC9] bg-[#E6F3EC] text-[#1F5B40] text-[10px] font-bold uppercase tracking-[0.1em] whitespace-nowrap">
-                                    Sinal Pago
-                                  </span>
-                                )}
                               </div>
                               <p className="text-sm font-bold mt-1.5 text-[var(--ink)]">
                                 {cust.name}
@@ -2701,25 +2671,28 @@ export function BakerWorkspace({
                               <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-snug line-clamp-2">
                                 {formatOrderBagSummary(order.items)}
                               </p>
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-[var(--ink-muted)]">
+                              <div className="flex items-center gap-2 mt-1.5 text-xs text-[var(--ink-muted)]">
                                 <span className="px-2 py-0.5 rounded-full bg-[var(--surface-subtle)] text-[var(--ink-soft)] font-medium">
                                   {order.deliveryType === "entrega"
                                     ? "Entrega"
                                     : "Retirada"}
                                 </span>
-                                <span className="tabular-nums whitespace-nowrap font-bold text-[var(--ink)]">
-                                  {formatBRL(order.totalAmount)}
-                                </span>
-                                {bal > 0 ? (
-                                  <span className="tabular-nums whitespace-nowrap font-semibold text-[var(--warning)]">
-                                    Falta {formatBRL(bal)}
-                                  </span>
-                                ) : (
-                                  <span className="whitespace-nowrap font-semibold text-[var(--success)]">
-                                    Pago
-                                  </span>
-                                )}
                               </div>
+                            </div>
+
+                            <div className="text-right shrink-0 min-w-[96px] tabular-nums pr-1 self-center">
+                              <div className="font-display text-sm sm:text-base font-bold text-[var(--ink)] whitespace-nowrap">
+                                {formatBRL(order.totalAmount)}
+                              </div>
+                              {isFullyPaid ? (
+                                <div className="text-[11px] font-semibold text-[var(--success)] whitespace-nowrap">
+                                  Quitado
+                                </div>
+                              ) : (
+                                <div className="text-[11px] font-semibold text-[var(--warning)] whitespace-nowrap">
+                                  Falta {formatBRL(bal)}
+                                </div>
+                              )}
                             </div>
                           </Link>
 
@@ -2792,9 +2765,18 @@ export function BakerWorkspace({
                                 if (order.isSimulated) e.preventDefault();
                                 setActiveOrderId(order.id);
                               }}
-                              className="btn-ghost px-4 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center"
+                              aria-label="Abrir ficha do pedido"
+                              className={`btn-ghost min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-bold cursor-pointer inline-flex items-center justify-center ${
+                                order.status === "entregue" || order.status === "cancelado"
+                                  ? "px-4"
+                                  : "w-9 px-0"
+                              }`}
                             >
-                              Ficha
+                              {order.status === "entregue" || order.status === "cancelado" ? (
+                                "Ficha"
+                              ) : (
+                                <ChevronRight className="w-4 h-4" />
+                              )}
                             </Link>
                           </div>
                           </div>

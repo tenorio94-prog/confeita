@@ -194,15 +194,20 @@ export function PublicCatalog({
     ? initialCategory
     : "Todos";
 
-  const [testGuided, setTestGuided] = useState(false);
+  const isGuidedDemo = initialTestMode && !isRealStorefront;
+  const [testGuided, setTestGuided] = useState(isGuidedDemo);
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [selectedMassa, setSelectedMassa] = useState<string>(tenantBatters[0]);
   const [selectedRecheio, setSelectedRecheio] = useState<string>(tenantFillings[0]);
   const [itemNote, setItemNote] = useState("");
   const [checkoutNotes, setCheckoutNotes] = useState("");
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerName, setCustomerName] = useState(() =>
+    isGuidedDemo ? "Clara Mendes" : ""
+  );
+  const [customerPhone, setCustomerPhone] = useState(() =>
+    isGuidedDemo ? "(11) 98765-4321" : ""
+  );
   const [deliveryTime, setDeliveryTime] = useState("15:00");
   const [address, setAddress] = useState("");
   const [category, setCategory] = useState(resolvedInitialCategory);
@@ -224,7 +229,6 @@ export function PublicCatalog({
   >({});
   const [copied, setCopied] = useState(false);
   const addressWrapRef = useRef<HTMLDivElement>(null);
-  const didInitTestModeRef = useRef(false);
   const lastInitialProductIdRef = useRef<string | null>(initialProductId);
 
   useEffect(() => {
@@ -242,64 +246,6 @@ export function PublicCatalog({
   useEffect(() => {
     setCategory(resolvedInitialCategory);
   }, [resolvedInitialCategory]);
-
-  useEffect(() => {
-    if (
-      initialTestMode &&
-      products.length > 0 &&
-      !initialProductId &&
-      !didInitTestModeRef.current
-    ) {
-      didInitTestModeRef.current = true;
-      const firstProd = products[0];
-      const idx15 = firstProd.sizes.findIndex((s) => s.label.includes("1,5"));
-      const firstSize =
-        firstProd.sizes[idx15 >= 0 ? idx15 : 0] ?? { label: "Padrão", delta: 0 };
-
-      const seedItems: CartEntry[] = [
-        {
-          cartId: `seed_${firstProd.id}`,
-          productId: firstProd.id,
-          itemName: firstProd.name,
-          sizeLabel: firstSize.label,
-          quantity: 1,
-          unitPrice: firstProd.basePrice + firstSize.delta,
-          imageUrl: firstProd.imageUrl,
-          customization: firstProd.customizable
-            ? { massa: tenantBatters[0], recheio: tenantFillings[0] }
-            : {},
-        },
-      ];
-
-      const secondProd = products.find((p) => p.id !== firstProd.id);
-      if (secondProd) {
-        const secondSize = secondProd.sizes[0] ?? { label: "Padrão", delta: 0 };
-        seedItems.push({
-          cartId: `seed_${secondProd.id}`,
-          productId: secondProd.id,
-          itemName: secondProd.name,
-          sizeLabel: secondSize.label,
-          quantity: 1,
-          unitPrice: secondProd.basePrice + secondSize.delta,
-          imageUrl: secondProd.imageUrl,
-          customization: secondProd.customizable
-            ? { massa: tenantBatters[0], recheio: tenantFillings[0] }
-            : {},
-        });
-      }
-
-      setCart(seedItems);
-      setCartOpen(true);
-      setSelectedProductId(null);
-      setDeliveryDate(initialToday);
-      setDeliveryTime("16:30");
-      setDeliveryType("retirada");
-      setCheckoutNotes("Aniversariante tem intolerância à lactose");
-      setCustomerName("Clara Mendes");
-      setCustomerPhone("(11) 98765-4321");
-      setTestGuided(true);
-    }
-  }, [initialTestMode, products, initialProductId, initialToday, tenantBatters, tenantFillings]);
 
   useEffect(() => {
     if (!initialProductId || lastInitialProductIdRef.current === initialProductId) {
@@ -698,9 +644,13 @@ export function PublicCatalog({
         <div className="bg-[var(--surface-subtle)] border-b border-[var(--border-warm)]">
           <div className="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-medium text-[var(--ink-muted)]">
-              {!tenant.whatsapp.trim()
-                ? "Complete seu WhatsApp no painel para receber pedidos"
-                : "Assim sua cliente vê seu cardápio"}
+              {testGuided
+                ? cart.length === 0
+                  ? "Modo teste · Escolha um produto abaixo para simular um pedido"
+                  : "Modo teste · Abra a sacola para finalizar e ver o pedido no painel"
+                : !tenant.whatsapp.trim()
+                  ? "Complete seu WhatsApp no painel para receber pedidos"
+                  : "Assim sua cliente vê seu cardápio"}
             </span>
             <Link
               href="/painel"
@@ -1147,7 +1097,7 @@ export function PublicCatalog({
             <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold">
               <ShoppingBag className="w-4 h-4 shrink-0" />
               <span>
-                Ver sacola ({cartItemCount}{" "}
+                {testGuided ? "Abrir sacola e testar pedido" : "Ver sacola"} ({cartItemCount}{" "}
                 {cartItemCount === 1 ? "item" : "itens"})
               </span>
             </span>

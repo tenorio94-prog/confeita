@@ -186,7 +186,7 @@ export function HeroAtelierMirror({
             href={testHref}
             className="group/cta btn-brand w-full sm:w-auto px-6 min-h-[48px] rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2"
           >
-            <span>Testar com minha confeitaria</span>
+            <span>Abrir meu cardápio de teste</span>
             <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 ease-out group-hover/cta:translate-x-[3px]" />
           </Link>
           <p className="text-xs font-medium text-[var(--ink-soft)]">

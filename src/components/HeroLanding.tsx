@@ -2,18 +2,18 @@ import { ArrowRight, Calendar, Check } from "lucide-react";
 
 export function HeroLanding() {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
       {/* Esquerda: mensagem direta + CTA único que rola até o simulador */}
-      <div className="lg:col-span-6 space-y-5">
+      <div className="lg:col-span-7 space-y-5">
         <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[var(--ink-muted)]">
           Para quem vende bolos e doces pelo WhatsApp
         </p>
 
-        <h1 className="font-display text-[30px] sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.06] text-[var(--ink)]">
-          Chega de anotar encomenda no caderninho e se perder no WhatsApp.
+        <h1 className="font-display text-[30px] sm:text-5xl lg:text-[48px] font-bold tracking-tight leading-[1.06] text-[var(--ink)] text-balance">
+          Chega de anotar encomenda no caderninho e no WhatsApp.
         </h1>
 
-        <p className="text-base sm:text-lg text-[var(--ink-soft)] leading-relaxed max-w-lg">
+        <p className="text-base sm:text-lg text-[var(--ink-soft)] leading-relaxed max-w-xl">
           Crie seu cardápio online grátis, receba pedidos completos com sabor e
           data e cobre os 50% do Pix em 1 toque.
         </p>
@@ -35,12 +35,12 @@ export function HeroLanding() {
       </div>
 
       {/* Direita: fotografia editorial real + apenas 2 micro-cards do Confeita */}
-      <div className="lg:col-span-6 relative overflow-visible my-6 lg:my-0">
+      <div className="lg:col-span-5 relative overflow-visible my-6 lg:my-0">
         <div className="relative rounded-3xl overflow-hidden border border-[#7A2E1C]/12 shadow-[0_12px_28px_-14px_rgba(110,45,28,0.16)] bg-[#EFE7DC]">
           <img
             src="/images/hero-confeiteira.jpg"
             alt="Confeiteira artesanal finalizando bolo com frutas frescas em cozinha iluminada"
-            className="w-full aspect-[4/3] lg:aspect-[4/3.8] object-cover object-center"
+            className="w-full aspect-[4/3] lg:aspect-[4/4.1] object-cover object-center"
           />
         </div>
 

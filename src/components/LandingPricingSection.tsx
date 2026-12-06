@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Sparkles } from "lucide-react";
 
 export function LandingPricingSection({
   couponCode,
@@ -13,12 +13,12 @@ export function LandingPricingSection({
   return (
     <section
       id="planos"
-      className="max-w-6xl mx-auto px-5 sm:px-8 py-20 lg:py-28 space-y-10"
+      className="max-w-6xl mx-auto px-5 sm:px-8 py-14 lg:py-20 space-y-8"
     >
       <div className="space-y-3">
         <div className="flex items-center gap-3">
           <span className="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--ink-muted)]">
-            04 / Planos sem pegadinha
+            03 / Planos sem pegadinha
           </span>
           <span className="h-px flex-1 bg-[#7A2E1C]/12" />
         </div>
@@ -136,25 +136,21 @@ export function LandingPricingSection({
               Profissional Anual
             </h3>
             <div className="space-y-1">
-              <p className="text-xs text-[var(--ink-muted)] line-through tabular-nums">
-                De R$ 49,90/mês
-              </p>
-              <div className="flex items-baseline gap-1.5">
+              <div className="flex items-baseline gap-2 flex-wrap">
                 <span className="font-display text-4xl font-bold tabular-nums text-[var(--ink)]">
                   R$ 19,90
                 </span>
                 <span className="text-sm font-semibold text-[var(--ink-soft)]">
                   /mês
                 </span>
+                <span className="text-xs text-[var(--ink-muted)] line-through tabular-nums">
+                  R$ 49,90
+                </span>
               </div>
-              <p className="text-xs font-semibold text-[var(--ink-muted)] tabular-nums">
-                Cobrança anual de R$ 238,80 (equivale a R$ 19,90/mês)
+              <p className="text-xs font-medium text-[var(--ink-muted)] tabular-nums">
+                Cobrança anual de R$ 238,80 · economize R$ 360/ano
               </p>
             </div>
-
-            <p className="text-sm font-semibold text-[var(--success)]">
-              Economize R$ 360 por ano — menos de R$ 0,70/dia.
-            </p>
             <ul className="space-y-2.5 pt-1 text-xs sm:text-sm text-[var(--ink-soft)]">
               <li className="flex items-start gap-2">
                 <Check className="w-4 h-4 text-[#2F5D46] shrink-0 mt-0.5" />
@@ -171,21 +167,19 @@ export function LandingPricingSection({
                 <span>Histórico completo de clientes</span>
               </li>
             </ul>
-            <div className="rounded-xl bg-[var(--bg-page)] border border-[var(--border-warm)] px-3.5 py-2.5 text-xs font-semibold text-[var(--ink-soft)] flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#2F5D46] shrink-0 mt-0.5" />
-              <span>
-                7 dias grátis com Pix Recorrente ou cartão · Cancele em 1
-                mensagem no WhatsApp antes dos 7 dias.
-              </span>
-            </div>
           </div>
-          <Link
-            href={registerHref}
-            className="btn-brand w-full min-h-[48px] rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2"
-          >
-            <span>Testar anual 7 dias grátis</span>
-            <ArrowRight className="w-4 h-4 shrink-0" />
-          </Link>
+          <div className="space-y-2">
+            <Link
+              href={registerHref}
+              className="btn-brand w-full min-h-[48px] rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2"
+            >
+              <span>Testar anual 7 dias grátis</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </Link>
+            <p className="text-[11px] text-center text-[var(--ink-muted)]">
+              7 dias grátis no Pix ou cartão · Cancele em 1 clique.
+            </p>
+          </div>
         </div>
       </div>
     </section>
